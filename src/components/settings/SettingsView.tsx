@@ -152,6 +152,11 @@ export default function SettingsView() {
             {tab === 'app' && <AppSection />}
           </main>
         </div>
+        {/* the public legal pages */}
+        <p className="mt-6 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-slate-500">
+          <Link href="/privacy" target="_blank" className="hover:text-violet-700">Privacy Policy</Link>
+          <Link href="/terms" target="_blank" className="hover:text-violet-700">Terms of Service</Link>
+        </p>
       </div>
     </div>
   );

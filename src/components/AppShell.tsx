@@ -62,8 +62,10 @@ export default function AppShell({ children }: { children: ReactNode }) {
   }, [toggleCollapsed]);
 
   const isAuthRoute = pathname?.startsWith('/login') ?? false;
-  /* /docs (status board + guide) opens without signing in, so you can check the app even when login is broken */
-  const isPublicRoute = pathname === '/docs' || (pathname?.startsWith('/docs/') ?? false);
+  /* /docs (status board + guide) opens without signing in, so you can check the app even when login is broken;
+     /privacy and /terms are public too — Google's OAuth review and meeting invitees must be able to read them */
+  const isPublicRoute = pathname === '/docs' || (pathname?.startsWith('/docs/') ?? false)
+    || pathname === '/privacy' || pathname === '/terms';
 
   useEffect(() => {
     if (isLoading || isPublicRoute) return;

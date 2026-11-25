@@ -1,4 +1,5 @@
 // src/app/login/page.tsx
+import Link from 'next/link';
 import { CalendarClock } from 'lucide-react';
 import LoginForm from '@/components/auth/LoginForm';
 import styles from '@/styles/Login.module.css';
@@ -66,6 +67,8 @@ export default function LoginPage() {
 
       <p className={styles.copyright}>
         © {new Date().getFullYear()} Civillist. All rights reserved.
+        {' · '}<Link href="/privacy" className={styles.link}>Privacy Policy</Link>
+        {' · '}<Link href="/terms" className={styles.link}>Terms of Service</Link>
       </p>
     </div>
   );
