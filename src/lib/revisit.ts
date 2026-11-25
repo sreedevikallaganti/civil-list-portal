@@ -82,13 +82,56 @@ export function personKey(m: { officer_id?: string; officer_name?: string }): st
   return n ? `name:${n}` : '';
 }
 
+/* ---------------- history with one person ---------------- */
+
+export interface PersonHistory {
+  total: number;              // past meetings (not cancelled)
+  past: any[];                // newest first
+  upcoming: any[];            // soonest first (not cancelled)
+  lastMetAt: Date | null;
+  openFollowUp: { date: string; notes: string; overdue: boolean } | null;
+}
+
+/** Every meeting with this person — matched by officer id, else by email, else by name. */
+export function personHistory(
+  meetings: any[],
+  person: { officer_id?: string; officer_name?: string; email?: string },
+  opts: { excludeId?: string; now?: Date } = {},
+): PersonHistory {
+  const now = opts.now || new Date();
+  const id = String(person.officer_id || '').trim();
+  const email = String(person.email || '').trim().toLowerCase();
+  const name = personKey({ officer_name: person.officer_name });
+  const isThem = (m: any) => {
+    if (id && m?.officer_id) return m.officer_id === id;
+    if (email && m?.email) return String(m.email).trim().toLowerCase() === email;
+    return !!name && personKey({ officer_name: m?.officer_name }) === name;
+  };
+  const mine = meetings.filter((m) => m && m.id !== opts.excludeId && statusOf(m) !== 'cancelled' && isThem(m));
+  const time = (m: any) => meetingStart(m)?.getTime() || 0;
+  const past = mine.filter((m) => { const t = meetingStart(m); return !!t && t <= now; }).sort((a, b) => time(b) - time(a));
+  const upcoming = mine.filter((m) => { const t = meetingStart(m); return !!t && t > now; }).sort((a, b) => time(a) - time(b));
+
+  const latest = past[0];
+  const fuDate = String(latest?.follow_up_date || '').slice(0, 10);
+  const fuNotes = String(latest?.follow_up_notes || latest?.followup_notes || '').trim();
+  return {
+    total: past.length,
+    past,
+    upcoming,
+    lastMetAt: latest ? meetingStart(latest) : null,
+    openFollowUp: latest && (fuDate || fuNotes) ? { date: fuDate, notes: fuNotes, overdue: !!fuDate && fuDate < todayISO() } : null,
+  };
+}
+
 export function findPeopleToRevisit(
   meetings: any[],
-  /* exclude: person keys (id:… / name:…) or emails as `email:x@y.com` */
-  opts: { city: string | null; date: string; exclude?: string[]; now?: Date },
+  /* exclude: person keys (id:… / name:…) or emails as `email:x@y.com`
+     includeHome: also for the home city (the meeting form lists them inline; the popup doesn't) */
+  opts: { city: string | null; date: string; exclude?: string[]; now?: Date; includeHome?: boolean },
 ): RevisitPerson[] {
   const { city, date } = opts;
-  if (!city || isHomeCity(city) || !/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return [];
+  if (!city || (!opts.includeHome && isHomeCity(city)) || !/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return [];
   const now = opts.now || new Date();
   const today = todayISO();
   const exclude = new Set((opts.exclude || []).filter(Boolean));

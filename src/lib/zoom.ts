@@ -10,7 +10,11 @@ import { APP_TIMEZONE } from './appConfig';
 const env = (k: string) => (process.env[k] || '').trim();
 const API = 'https://api.zoom.us/v2';
 
-export const zoomConfigured = () => !!(env('ZOOM_ACCOUNT_ID') && env('ZOOM_CLIENT_ID') && env('ZOOM_CLIENT_SECRET'));
+/** ZOOM_ENABLED=false switches Zoom off everywhere (the keys can stay in .env.local for later). */
+export const zoomEnabled = () => !/^(false|0|no|off)$/i.test(env('ZOOM_ENABLED'));
+
+export const zoomConfigured = () =>
+  zoomEnabled() && !!(env('ZOOM_ACCOUNT_ID') && env('ZOOM_CLIENT_ID') && env('ZOOM_CLIENT_SECRET'));
 
 export class ZoomError extends Error {
   constructor(message: string, public status = 500) { super(message); }

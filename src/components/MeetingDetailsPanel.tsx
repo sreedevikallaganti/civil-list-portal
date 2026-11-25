@@ -464,11 +464,11 @@ export default function MeetingDetailsPanel({
               </button>
               {!/cancel|reject/i.test(String(d.status || '')) && (() => {
                 const cls = 'inline-flex items-center justify-center gap-1.5 rounded-full border border-violet-200 bg-violet-50 px-4 py-2.5 text-xs font-semibold text-violet-700 transition-all duration-200 hover:-translate-y-0.5 hover:bg-violet-100 active:scale-[0.98]';
-                const tip = d.follow_up_date ? 'Schedule the follow-up — person, place and planned date filled in' : 'Schedule a follow-up meeting with the same person';
+                const tip = d.follow_up_date ? 'Change the follow-up date and notes' : 'Add a follow-up date and notes';
                 const inner = <><CalendarPlus className="h-3.5 w-3.5" /><span className="hidden sm:inline">Follow-up</span></>;
                 return onFollowUp
                   ? <button onClick={() => onFollowUp(d)} data-tooltip={tip} className={cls}>{inner}</button>
-                  : <Link href={`/meetings?followup=${d.id}`} data-tooltip={tip} className={cls}>{inner}</Link>;
+                  : <Link href={`/meetings?edit=${d.id}&section=followup`} data-tooltip={tip} className={cls}>{inner}</Link>;
               })()}
               {(() => {
                 const cls = 'inline-flex items-center justify-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-600 transition-all duration-200 hover:-translate-y-0.5 hover:border-violet-200 hover:text-violet-700 active:scale-[0.98]';

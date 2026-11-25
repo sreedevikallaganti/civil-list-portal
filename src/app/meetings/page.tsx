@@ -35,7 +35,7 @@ import {
 } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
-  CalendarClock, CheckCircle2, XCircle, Clock, MapPin, Search, Plus, Trash2, X, ChevronRight, ChevronLeft, ChevronDown, Briefcase, Tag, FileText, ArrowUpDown, Loader2, CalendarDays, StickyNote, Check, AlertTriangle, Route, Command, Star,
+  CalendarClock, CheckCircle2, XCircle, Clock, MapPin, Search, Plus, Trash2, X, ChevronRight, ChevronLeft, ChevronDown, Briefcase, Tag, FileText, ArrowUpDown, Loader2, CalendarDays, StickyNote, Check, AlertTriangle, Route, Command, Star, ClipboardList,
 } from 'lucide-react';
 import { useAssistantEnabled } from '@/components/meetings/AssistantDrawer';
 import { askAI } from '@/components/AssistantLauncher';
@@ -65,6 +65,7 @@ import {
 import {
   cityKey, cityLabel, findCity, isHomeCity,
 } from '@/lib/cities';
+import { buildFollowUps } from '@/lib/followUps';
 import {
   useAuth,
 } from '@/contexts/AuthContext';
@@ -116,6 +117,8 @@ function MeetingsPageContent() {
   const [whenFilter, setWhenFilter] = useState<When>('all');
 
   const [isPanelOpen, setIsPanelOpen] = useState(false);
+  /* 'followup' → the edit panel opens at its Follow up section ("Follow-up" on a meeting) */
+  const [panelFocus, setPanelFocus] = useState<'followup' | undefined>(undefined);
   const [editingMeeting, setEditingMeeting] = useState<any>(null);
 
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -157,6 +160,11 @@ const [notesPopover, setNotesPopover] = useState<{ id: string; pos: PopoverPos; 
   const [historyPerson, setHistoryPerson] = useState<Participant | null>(null);
   const [keyPeopleOpen, setKeyPeopleOpen] = useState(false);
   const keyPeopleCount = useKeyPeopleCount();
+  /* follow-ups due (overdue, today, next 7 days) — the badge on the Follow-ups button */
+  const followUpsDue = useMemo(() => {
+    const due = buildFollowUps(meetings).filter((f) => f.state === 'overdue' || f.state === 'today' || f.state === 'week');
+    return { total: due.length, overdue: due.some((f) => f.state === 'overdue') };
+  }, [meetings]);
   const [duplicateSource, setDuplicateSource] = useState<any>(null);
   const [pendingDelete, setPendingDelete] = useState<{ records: any[]; message: string; startedAt: number } | null>(null);
   const pendingDeleteRef = useRef<{ records: any[]; timer: ReturnType<typeof setTimeout> } | null>(null);
@@ -193,6 +201,7 @@ const [notesPopover, setNotesPopover] = useState<{ id: string; pos: PopoverPos; 
        ?schedule=<meetingId>&date=&city=         → new meeting with that person, on that visit
        ?person=<IAS|IPS|Contact>:<id>&date=&city= → new meeting with a directory person
        ?followup=<meetingId>                     → follow-up meeting for that meeting
+       ?edit=<meetingId>&section=followup        → edit that meeting at its Follow up section
        ?batch=<IAS:id,IPS:id…>&year=&mode=online|offline&city= → one batch meet with all of them
        ?aidraft=<JSON MeetingDraft>              → a meeting drafted by the AI assistant (any page)
        ?filter=<status>                          → filter the list */
@@ -206,7 +215,13 @@ const [notesPopover, setNotesPopover] = useState<{ id: string; pos: PopoverPos; 
     };
     const byId = (id: string) => meetings.find((m) => m.id === id);
 
-    if (q.get('open')) {
+    if (q.get('edit') && q.get('section') === 'followup') {
+      // "Follow-up" from another page → edit that meeting at its Follow up section
+      const id = q.get('edit')!;
+      const m = byId(id);
+      if (m) editFollowUp(m);
+      else fetchFreshMeeting(id).then((r) => r && editFollowUp(r));
+    } else if (q.get('open')) {
       const id = q.get('open')!;
       const m = byId(id);
       if (m) setSelectedMeeting(m);
@@ -511,7 +526,19 @@ async function loadData({ silent = false }: { silent?: boolean } = {}) {
     setUpdateMeeting(fresh || snapshot);
   };
 
+  /* "Follow-up" on a meeting: edit it, opened at the Follow up section (date + notes) */
+  const editFollowUp = async (m: any) => {
+    if (!editable) return viewOnly();
+    setSelectedMeeting(null);
+    const fresh = await fetchFreshMeeting(m.id);
+    setEditingMeeting(fresh || m);
+    setDuplicateSource(null);
+    setPanelFocus('followup');
+    setIsPanelOpen(true);
+  };
+
   const handlePanelSaved = () => {
+    setPanelFocus(undefined);
     setIsPanelOpen(false);
     setEditingMeeting(null);
     setDuplicateSource(null);
@@ -519,6 +546,7 @@ async function loadData({ silent = false }: { silent?: boolean } = {}) {
   };
 
   const handlePanelClosed = () => {
+    setPanelFocus(undefined);
     setIsPanelOpen(false);
     setEditingMeeting(null);
     setDuplicateSource(null);
@@ -1024,6 +1052,17 @@ function openNotesPopover(e: React.MouseEvent, meeting: any, text: string) {
               <Star className="h-3.5 w-3.5" /> Key persons
               {keyPeopleCount > 0 && (
                 <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-slate-600">{keyPeopleCount}</span>
+              )}
+            </button>
+
+            <button
+              onClick={() => router.push('/follow-ups')}
+              data-tooltip="Follow-ups — overdue, due this week, booked and done"
+              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-600 transition-colors hover:border-violet-200 hover:text-violet-600"
+            >
+              <ClipboardList className="h-3.5 w-3.5" /> Follow-ups
+              {followUpsDue.total > 0 && (
+                <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${followUpsDue.overdue ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}`}>{followUpsDue.total}</span>
               )}
             </button>
 
@@ -1777,7 +1816,7 @@ function openNotesPopover(e: React.MouseEvent, meeting: any, text: string) {
           onClose={() => { setSelectedMeeting(null); setOpenNotesOnPanel(false); }}
           onEdit={() => handleEdit()}
           onUpdate={() => handleOpenUpdate()}
-          onFollowUp={(m) => (editable ? scheduleFollowUp(m) : viewOnly())}
+          onFollowUp={(m) => editFollowUp(m)}
           onDuplicate={(m) => openDuplicate(m)}
           onDelete={() => (editable ? setShowDeleteConfirm(true) : viewOnly())}
           onViewHistory={(person) => setHistoryPerson(person)}
@@ -1883,6 +1922,7 @@ function openNotesPopover(e: React.MouseEvent, meeting: any, text: string) {
           onSuccess={handlePanelSaved}
           pastMeetings={meetings}
           onSavedMeeting={handleMeetingSaved}
+          focusSection={editingMeeting ? panelFocus : undefined}
         />
       )}
 

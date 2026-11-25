@@ -96,4 +96,17 @@ describe('buildNotifications', () => {
     const data = [mtg('x', { meeting_date: '2026-09-29', meeting_time: '14:00', status: 'Cancelled' })];
     expect(buildNotifications(data, new Map(), NOW)).toHaveLength(0);
   });
+
+  it('follow-ups show on their date (not before), open the Follow-ups page, and stop once the person is met again', () => {
+    const fu = (date: string, extra: any[] = []) =>
+      buildNotifications([mtg('f', { meeting_date: '2026-09-01', status: 'Completed', minutes: 'ok', follow_up_date: date }), ...extra], new Map(), NOW)
+        .filter((n) => n.kind === 'followup');
+    expect(fu('2026-09-30')).toHaveLength(0); // tomorrow — not yet
+    const due = fu('2026-09-29');
+    expect(due).toHaveLength(1);
+    expect(due[0].href).toBe('/follow-ups?meeting=f');
+    expect(due[0].body).toMatch(/^Due today/);
+    // a later meeting with the same person booked → nothing to remind
+    expect(fu('2026-09-29', [mtg('g', { officer_id: 'p-f', meeting_date: '2026-10-05' })])).toHaveLength(0);
+  });
 });

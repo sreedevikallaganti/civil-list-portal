@@ -85,7 +85,8 @@ import { showShareMeeting } from '@/components/meetings/ShareMeetingHost';
 import type { ManualShare } from '@/lib/meetingShare';
 import { videoLabel, videoPlatform, type VideoPlatform } from '@/lib/videoCall';
 import { CITIES, cityKey, cityLabel, findCity } from '@/lib/cities';
-import { findPeopleToRevisit, personKey } from '@/lib/revisit';
+import { findPeopleToRevisit, personHistory, personKey, type RevisitPerson } from '@/lib/revisit';
+import { CityPeopleCard, PersonHistoryCard } from '@/components/meetings/MeetingContextCards';
 import { AGENDA_MAX, cleanName, nameError, phoneError, textError } from '@/lib/validation';
 import PhoneInput from '@/components/PhoneInput';
 import { logActivity, meetingLabel } from '@/lib/activity';
@@ -132,6 +133,8 @@ interface CreateMeetingPanelProps {
   pastMeetings?: any[];
   /* called after a successful save: saved fields + id + __isNew */
   onSavedMeeting?: (rec: any) => void;
+  /* open straight at this part of the form — 'followup' = step 2, the Follow up section */
+  focusSection?: 'followup';
 }
 
 interface Officer {
@@ -1048,6 +1051,7 @@ export default function CreateMeetingPanel({
   duplicateFrom,
   pastMeetings,
   onSavedMeeting,
+  focusSection,
 }: CreateMeetingPanelProps) {
   /* Accept BOTH prop names so every page works */
   const editSource = meetingToEdit ?? editingMeeting ?? null;
@@ -1141,6 +1145,9 @@ export default function CreateMeetingPanel({
   const originalStatusRef = useRef<string>('');
 
   const goStep = (s: 1 | 2) => { stepRef.current = s; setStep(s); };
+  /* "Follow-up" on a meeting → open at the Follow up section, highlighted for a moment */
+  const [flashFollowUp, setFlashFollowUp] = useState(false);
+  const focusDoneRef = useRef(false);
 
   /* ---------------- data loading (with cache) ---------------- */
 
@@ -1269,6 +1276,20 @@ export default function CreateMeetingPanel({
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, editingId]);
+
+  /* focusSection='followup': once the meeting is loaded, jump to step 2 → Follow up */
+  useEffect(() => {
+    if (!isOpen) { focusDoneRef.current = false; return; }
+    if (focusSection !== 'followup' || focusDoneRef.current) return;
+    if (editSource && !(formData.officer_name || formData.agenda || formData.meeting_date)) return; // still loading
+    focusDoneRef.current = true;
+    goStep(2);
+    setFlashFollowUp(true);
+    const scroll = setTimeout(() => document.getElementById('cmp-sec-followup')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
+    const unflash = setTimeout(() => setFlashFollowUp(false), 2600);
+    return () => { clearTimeout(scroll); clearTimeout(unflash); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, focusSection, formData.officer_name, formData.agenda, formData.meeting_date]);
 
   /* load both pools when the panel opens */
   useEffect(() => { if (isOpen) { fetchOfficers(); fetchEmployees(); fetchAssociates(); } }, [isOpen]);
@@ -1593,14 +1614,66 @@ export default function CreateMeetingPanel({
 
   /* ---------------- "met before" hint ---------------- */
 
+  /* every meeting, for the history / same-city cards — the Meetings page passes them in,
+     other pages (Dashboard, Calendar, Employees…) don't, so load them here once per opening */
+  const [loadedMeetings, setLoadedMeetings] = useState<any[] | null>(null);
+  useEffect(() => {
+    if (!isOpen || pastMeetings) return;
+    let cancelled = false;
+    pb.collection('meetings')
+      .getFullList({
+        fields: 'id,officer_id,officer_name,officer_type,designation,email,contact_number,meeting_date,meeting_time,city,location,agenda,notes,status,priority,follow_up_date,follow_up_notes,followup_notes',
+        requestKey: null,
+      })
+      .then((list) => { if (!cancelled) setLoadedMeetings(list); })
+      .catch(() => { if (!cancelled) setLoadedMeetings([]); });
+    return () => { cancelled = true; };
+  }, [isOpen, pastMeetings]);
+  const allMeetings = pastMeetings ?? loadedMeetings;
+
+  /* history with the main participant */
+  const history = useMemo(
+    () => (allMeetings && (formData.officer_id || formData.officer_name)
+      ? personHistory(allMeetings, formData, { excludeId: editingId || undefined })
+      : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [allMeetings, formData.officer_id, formData.officer_name, formData.email, editingId],
+  );
+
+  /* others met before in this meeting's city (home city included) */
   const formCityKey = cityKey(formData.city) || findCity(formData.location)?.key || null;
-  const revisitCount = !isEditMode && pastMeetings?.length && formData.meeting_date
-    ? findPeopleToRevisit(pastMeetings, {
-        city: formCityKey,
-        date: formData.meeting_date,
-        exclude: [personKey(formData), ...extraOfficers.map((o) => `id:${o.id}`)],
-      }).length
-    : 0;
+  const inMeetingKeys = new Set([
+    personKey(formData),
+    ...extraOfficers.map((o) => (o.id.startsWith('walkin:') ? o.id.slice(7) : `id:${o.id}`)),
+  ]);
+  const cityPeople: RevisitPerson[] = useMemo(
+    () => (allMeetings?.length && formData.meeting_date
+      ? findPeopleToRevisit(allMeetings, {
+          city: formCityKey,
+          date: formData.meeting_date,
+          exclude: [personKey(formData), ...(formData.email ? [`email:${formData.email.trim().toLowerCase()}`] : [])],
+          includeHome: true,
+        })
+      : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [allMeetings, formCityKey, formData.meeting_date, formData.officer_id, formData.officer_name, formData.email],
+  );
+
+  /* "Add" on a same-city person — use their directory record when there is one, so the invite has their email */
+  const handleAddCityPerson = async (p: RevisitPerson) => {
+    const m = p.lastMeeting || {};
+    const id = String(m.officer_id || '');
+    const svc = serviceOf(m.officer_type);
+    let o: Officer | undefined = id ? officers.find((x) => x.id === id) : undefined;
+    if (!o && id) {
+      const rec = await pb.collection(svc ? OFFICER_COLLECTION[svc] : 'other_contacts').getOne(id, { requestKey: null }).catch(() => null);
+      if (rec) o = mapOfficer(rec, svc ?? 'Other');
+    }
+    handleAddExtraOfficer(o ?? {
+      id: id || `walkin:${p.key}`, name: p.name, type: svc ?? 'Other',
+      designation: p.designation, email: p.email, contact_number: p.phone,
+    });
+  };
 
   /* fill City from the address when it names a known city */
   const handleLocationBlur = () => {
@@ -2552,6 +2625,14 @@ export default function CreateMeetingPanel({
                 <FieldError message={errors.officer} />
                 {selectedOfficer && (
                   <>
+                    {/* every earlier / upcoming meeting with this person, and any open follow-up */}
+                    <div className="c-fade-up mt-3">
+                      <PersonHistoryCard
+                        name={selectedOfficer.name || formData.officer_name}
+                        history={history ?? { total: 0, past: [], upcoming: [], lastMetAt: null, openFollowUp: null }}
+                        loading={!allMeetings}
+                      />
+                    </div>
                     {/* same-batch IAS / IPS officers — add any of them to this meeting */}
                     {selectedOfficer.type !== 'Other' && (
                       <div className="mt-3">
@@ -2910,11 +2991,16 @@ export default function CreateMeetingPanel({
                 <datalist id="cmp-city-options">
                   {CITIES.map((c) => <option key={c.key} value={c.label} />)}
                 </datalist>
-                {revisitCount > 0 && (
-                  <p className="c-fade-in mt-2 flex items-center gap-1.5 rounded-xl bg-violet-50 px-3 py-2 text-[11px] font-semibold text-violet-700 ring-1 ring-inset ring-violet-500/15">
-                    <Users className="h-3.5 w-3.5 shrink-0" />
-                    You’ve met {revisitCount} {revisitCount === 1 ? 'person' : 'people'} in {cityLabel(formCityKey ?? '', formData.city)} before — we’ll suggest them after you save.
-                  </p>
+                {!isEditMode && formCityKey && (
+                  <CityPeopleCard
+                    city={cityLabel(formCityKey, formData.city)}
+                    people={cityPeople}
+                    addedKeys={inMeetingKeys}
+                    onAdd={selectedOfficer ? handleAddCityPerson : undefined}
+                  />
+                )}
+                {!isEditMode && formCityKey && cityPeople.length > 0 && !selectedOfficer && (
+                  <p className="mt-1 text-[11px] text-slate-400">Pick the main participant first to add anyone from this list.</p>
                 )}
                 <FieldError message={errors.place} />
               </div>
@@ -2942,9 +3028,10 @@ export default function CreateMeetingPanel({
 
               {/* Follow up — relative + z-20 so the mini calendar popover
                   paints above the "More details" card below it */}
-              <div id="cmp-sec-followup" className="c-fade-up relative z-20 rounded-2xl border border-slate-200 bg-white p-3.5">
+              <div id="cmp-sec-followup" className={`c-fade-up relative z-20 scroll-mt-4 rounded-2xl border bg-white p-3.5 transition-all duration-500 ${
+                flashFollowUp ? 'border-violet-400 ring-4 ring-violet-500/25' : 'border-slate-200'}`}>
                 <SectionHead icon={Flag} title="Follow up" optional size="lg"
-                  sub="Status, follow-up date & documents" />
+                  sub="Status, follow-up date & notes, documents" />
 
                 <p className="mb-1.5 text-[11px] font-semibold text-slate-500">
                   Status <span className="font-normal text-slate-400">(optional — Scheduled pre-selected)</span>
@@ -2976,6 +3063,17 @@ export default function CreateMeetingPanel({
                   Included in the Google Calendar sync when syncing is enabled.
                 </p>
                 <FieldError message={errors.follow_up} />
+
+                <p className="mb-1.5 mt-3 text-[11px] font-semibold text-slate-500">
+                  Follow-up notes <span className="font-normal text-slate-400">(optional — shown in Follow-ups)</span>
+                </p>
+                <textarea
+                  value={formData.follow_up_notes}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, follow_up_notes: e.target.value }))}
+                  rows={3}
+                  placeholder="Next steps, things to follow up on…"
+                  className={`${inputCls} resize-y`}
+                />
 
                 <p className="mb-1.5 mt-3 text-[11px] font-semibold text-slate-500">Documents</p>
                 <DocumentDropzone
@@ -3012,20 +3110,6 @@ export default function CreateMeetingPanel({
 
                 {showMoreDetails && (
                   <div className="c-fade-in mt-2 space-y-3">
-                    {/* follow-up notes */}
-                    <div className="rounded-2xl border border-slate-200 bg-white p-3">
-                      <p className="mb-2 text-[11px] font-semibold text-slate-500">
-                        Follow-up notes <span className="font-normal text-slate-400">(optional)</span>
-                      </p>
-                      <textarea
-                        value={formData.follow_up_notes}
-                        onChange={(e) => setFormData((prev) => ({ ...prev, follow_up_notes: e.target.value }))}
-                        rows={3}
-                        placeholder="Next steps, things to follow up on…"
-                        className={`${inputCls} resize-y`}
-                      />
-                    </div>
-
                     {/* attendees */}
                     <div className="rounded-2xl border border-slate-200 bg-white p-3">
                       <p className="mb-2 text-[11px] font-semibold text-slate-500">Other attendees (emails)</p>

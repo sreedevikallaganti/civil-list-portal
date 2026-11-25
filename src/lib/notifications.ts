@@ -7,6 +7,7 @@
 import { meetingStartsAt } from '@/lib/meetingRules';
 import { occasions, postingChanges, type LivePerson } from '@/lib/liveDirectory';
 import { metBeforeFor, tripDates, upcomingTrips, isoDay, type Trip } from '@/lib/trips';
+import { buildFollowUps } from '@/lib/followUps';
 
 export type NotificationKind =
   | 'starting' | 'today' | 'trip' | 'followup' | 'overdue' | 'minutes' | 'occasion' | 'posting';
@@ -86,23 +87,17 @@ export function buildNotifications(meetings: any[], people: Map<string, LivePers
     });
   }
 
-  /* 4. follow-ups due today or overdue (latest meeting per person only) */
-  const latestByPerson = new Map<string, any>();
-  for (const m of live) {
-    const k = m.officer_id || m.officer_name;
-    if (!k) continue;
-    const prev = latestByPerson.get(k);
-    if (!prev || String(m.meeting_date) > String(prev.meeting_date)) latestByPerson.set(k, m);
-  }
-  for (const m of latestByPerson.values()) {
-    const fu = String(m.follow_up_date || '').slice(0, 10);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(fu) || fu > today || !isMine(m, me)) continue;
-    const overdue = fu < today;
+  /* 4. follow-ups due today or overdue — same rules as the Follow-ups page (lib/followUps):
+        nothing once a later meeting with the person is booked or held */
+  for (const f of buildFollowUps(live, now)) {
+    if ((f.state !== 'today' && f.state !== 'overdue') || !isMine(f.meeting, me)) continue;
+    const m = f.meeting;
+    const overdue = f.state === 'overdue';
     out.push({
-      id: `followup:${m.id}:${fu}`, kind: 'followup', urgent: overdue, at: Date.parse(`${fu}T09:00:00`),
+      id: `followup:${m.id}:${f.date}`, kind: 'followup', urgent: overdue, at: Date.parse(`${f.date}T09:00:00`),
       title: `Follow up${who(m)}`,
-      body: `${overdue ? 'Was due' : 'Due today'}${overdue ? ` ${new Date(`${fu}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}` : ''} · ${String(m.follow_up_notes || m.agenda || '').slice(0, 90)}`,
-      href: openMeeting(m),
+      body: `${overdue ? 'Was due' : 'Due today'}${overdue ? ` ${new Date(`${f.date}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}` : ''} · ${String(f.notes || m.agenda || '').slice(0, 90)}`,
+      href: `/follow-ups?meeting=${encodeURIComponent(m.id)}`,
     });
   }
 

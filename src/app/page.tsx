@@ -1000,7 +1000,7 @@ export default function DashboardPage() {
 
   /* PERF: warm up the routes users jump to from here */
   useEffect(() => {
-    ["/meetings", "/calendar", "/officers", "/reports", "/recap"].forEach((path) => router.prefetch(path));
+    ["/meetings", "/follow-ups", "/calendar", "/officers", "/reports", "/recap"].forEach((path) => router.prefetch(path));
   }, [router]);
 
   /* Greeting / date / logged-in user */
@@ -1544,7 +1544,8 @@ export default function DashboardPage() {
                 }
                 accent="rose"
                 loading={loading}
-                tooltip="Follow-up dates that have passed or fall in the next 7 days"
+                onClick={() => goTo("/follow-ups")}
+                tooltip="Follow-up dates that have passed or fall in the next 7 days — click to open Follow-ups"
                 delay={80}
               />
               <StatCard

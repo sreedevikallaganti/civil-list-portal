@@ -5,7 +5,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireUser } from '@/lib/serverAuth';
 import { zoomMeetingId } from '@/lib/videoCall';
-import { createZoomMeeting, deleteZoomMeeting, updateZoomMeeting, ZoomError } from '@/lib/zoom';
+import { createZoomMeeting, deleteZoomMeeting, updateZoomMeeting, zoomConfigured, ZoomError } from '@/lib/zoom';
 
 export const runtime = 'nodejs';
 
@@ -28,6 +28,8 @@ export async function POST(req: NextRequest) {
     }
     const input = { agenda, date: String(date).slice(0, 10), time, duration: Number(duration) || 30, notes };
     const id = zoomMeetingId(existingLink);
+    // Zoom switched off (ZOOM_ENABLED=false): an existing Zoom link stays as it is — it still works
+    if (!zoomConfigured() && id) return NextResponse.json({ joinUrl: existingLink, skipped: true });
     if (id && await updateZoomMeeting(id, input)) return NextResponse.json({ joinUrl: existingLink, updated: true });
     const { joinUrl } = await createZoomMeeting(input); // new, or the old one was deleted in Zoom
     return NextResponse.json({ joinUrl, created: true });
@@ -43,6 +45,7 @@ export async function DELETE(req: NextRequest) {
     const { link } = await req.json();
     const id = zoomMeetingId(link);
     if (!id) return NextResponse.json({ ok: true, skipped: true }); // not a Zoom link
+    if (!zoomConfigured()) return NextResponse.json({ ok: true, skipped: true }); // Zoom switched off — nothing to remove
     await deleteZoomMeeting(id);
     return NextResponse.json({ ok: true });
   } catch (err) {

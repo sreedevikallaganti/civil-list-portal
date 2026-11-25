@@ -4,7 +4,7 @@
    by title, person, designation or city, and jump to any page or action. */
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { CalendarDays, CalendarHeart, CornerDownLeft, FileText, LayoutList, Plus, Search, Sparkles, Users } from 'lucide-react';
+import { CalendarDays, CalendarHeart, ClipboardList, CornerDownLeft, FileText, LayoutList, Plus, Search, Sparkles, Users } from 'lucide-react';
 import { meetingStartsAt } from '@/lib/meetingRules';
 import { useNow } from '@/lib/useNow';
 
@@ -27,6 +27,7 @@ export default function CommandPalette({
     { id: 'a-new', group: 'Actions', label: 'New meeting', hint: 'N', icon: <Plus className="h-4 w-4" />, run: onCreate },
     { id: 'a-meetings', group: 'Actions', label: 'All meetings', icon: <LayoutList className="h-4 w-4" />, run: () => goTo('/meetings') },
     { id: 'a-calendar', group: 'Actions', label: 'Calendar', icon: <CalendarDays className="h-4 w-4" />, run: () => goTo('/calendar') },
+    { id: 'a-followups', group: 'Actions', label: 'Follow-ups — overdue, due this week, booked', icon: <ClipboardList className="h-4 w-4" />, run: () => goTo('/follow-ups') },
     { id: 'a-occasions', group: 'Actions', label: 'Occasions — birthdays, retirements, special days', icon: <CalendarHeart className="h-4 w-4" />, run: () => goTo('/occasions') },
     // Meeting Map — hidden until the feature is confirmed
     //     { id: 'a-map', group: 'Actions', label: 'Meeting map — places visited', icon: <MapPinned className="h-4 w-4" />, run: () => goTo('/map') },
