@@ -5,8 +5,9 @@ import {
   Search, ChevronLeft, ChevronRight, ChevronDown, User, Shield, Briefcase,
   MapPin, GraduationCap, X, Mail, Phone, Users, Building2,
   Plus, Database, Loader2, ArrowRight, ArrowUpRight, Contact, Pencil, Trash2, AlertCircle,
-  CalendarDays, TrendingUp, Star,
+  CalendarDays, CalendarPlus, TrendingUp, Star,
 } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import { useAuth } from '@/contexts/AuthContext';
 import { canEdit } from '@/lib/roles';
 import KeyPeoplePanel, { useKeyPeopleCount } from '@/components/meetings/KeyPeoplePanel';
@@ -19,6 +20,9 @@ import { logActivity } from '@/lib/activity';
 import CreateOfficerPanel from '@/components/CreateOfficerPanel';
 import Tooltip from '@/components/Tooltip';
 import KeyPersonStar, { KeyPersonToggle } from '@/components/KeyPersonStar';
+
+/* the meeting form — loaded only when "Schedule meeting" is clicked */
+const CreateMeetingPanel = dynamic(() => import('@/components/CreateMeetingPanel'), { ssr: false });
 import {
   CADRES, OFFICER_COLLECTION, OFFICER_SERVICES, OFFICER_STATUSES, SERVICE_FULL_NAME, cadreFilter, officerSearchFilter,
   pbQuote, serviceOf, toDirectoryOfficer, type OfficerService,
@@ -44,7 +48,7 @@ const COLUMN_HELP: Record<string, string> = {
   Status: 'Serving, on deputation, under training, awaiting posting or under suspension.',
   'Current Position': 'Present posting / designation.',
   Type: 'IAS — Administrative · IPS — Police · IFS — Forest · IRS — Revenue Service.',
-  Actions: 'Edit the record, or delete it permanently (asks to confirm).',
+  Actions: 'Schedule a meeting with them, edit the record, or delete it permanently (asks to confirm).',
   Category: 'Kind of contact (e.g. Government, Private, Media).',
   Designation: 'The contact’s role or title.',
   Organization: 'Department, company or organisation.',
@@ -349,7 +353,7 @@ function AnimatedNumber({ value }: { value: number }) {
 export default function OfficersPage() {
   const { user } = useAuth();
   const [keyPeopleOpen, setKeyPeopleOpen] = useState(false);
-  const keyPeopleCount = useKeyPeopleCount();
+  const keyPeopleCount = useKeyPeopleCount('officers');
   const [officers, setOfficers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -546,6 +550,25 @@ export default function OfficersPage() {
     setEditingOfficer(officer);
     setPanelOfficerType(officer.type);
     setIsPanelOpen(true);
+  };
+
+  /* "Schedule meeting" — opens the New Meeting form with this officer / contact already picked */
+  const [scheduleWith, setScheduleWith] = useState<any>(null);
+  const scheduleMeeting = (officer: any) => {
+    setSelectedOfficer(null);
+    setScheduleWith({
+      officer_type: officer.type || 'Other',
+      officer_id: officer.id,
+      officer_name: officer.name || '',
+      designation: officer.designation || officer.current_position || '',
+      department: officer.department || '',
+      contact_number: officer.contact_number || officer.phone || '',
+      email: officer.email || '',
+      current_position: officer.current_position || officer.designation || '',
+      batch_year: officer.batch_year ? String(officer.batch_year) : '',
+      cadre: officer.cadre || '',
+      state: officer.state || '',
+    });
   };
 
   const handleDelete = (officer: any) => {
@@ -899,21 +922,21 @@ export default function OfficersPage() {
                 <div className="sticky top-0 z-10 hidden grid-cols-12 gap-4 border-b border-slate-200/80 bg-slate-50/95 px-6 backdrop-blur py-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 md:grid">
                   <ColumnHead label="Name" className="col-span-3" />
                   <ColumnHead label="Category" className="col-span-2" />
-                  <ColumnHead label="Designation" className="col-span-3" />
+                  <ColumnHead label="Designation" className="col-span-2" />
                   <ColumnHead label="Organization" className="col-span-2" />
                   <ColumnHead label="Contact" className="col-span-1" />
-                  <ColumnHead label="Actions" className="col-span-1 text-center" />
+                  <ColumnHead label="Actions" className="col-span-2 text-center" />
                 </div>
               ) : (
                 <div className="sticky top-0 z-10 hidden grid-cols-12 gap-4 border-b border-slate-200/80 bg-slate-50/95 px-6 backdrop-blur py-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 md:grid">
                   <ColumnHead label="Name" className={nameSpan} />
-                  <ColumnHead label="Officer ID" className="col-span-2" />
+                  <ColumnHead label="Officer ID" className="col-span-1" />
                   <ColumnHead label="Batch" className="col-span-1 text-center" />
                   <ColumnHead label="Cadre" className="col-span-1" />
                   <ColumnHead label="Status" className="col-span-1" />
                   <ColumnHead label="Current Position" className={positionSpan} />
                   {selectedType === 'all' && <ColumnHead label="Type" className="col-span-1 text-center" />}
-                  <ColumnHead label="Actions" className="col-span-1 text-center" />
+                  <ColumnHead label="Actions" className="col-span-2 text-center" />
                 </div>
               )}
 
@@ -978,7 +1001,7 @@ export default function OfficersPage() {
                               <div className="col-span-2 min-w-0 text-xs text-slate-600">
                                 <Tooltip content={cellTip('Category', officer.category)} className="block truncate">{officer.category || '—'}</Tooltip>
                               </div>
-                              <div className="col-span-3 min-w-0 text-sm font-medium text-slate-800">
+                              <div className="col-span-2 min-w-0 text-sm font-medium text-slate-800">
                                 <Tooltip content={cellTip('Designation', officer.designation)} className="block truncate">{officer.designation || '—'}</Tooltip>
                               </div>
                               <div className="col-span-2 min-w-0 text-sm text-slate-600">
@@ -989,7 +1012,13 @@ export default function OfficersPage() {
                               <div className="col-span-1 min-w-0 text-xs text-slate-600">
                                 <Tooltip content={cellTip('Phone', officer.contact_number)} className="block truncate">{officer.contact_number || '—'}</Tooltip>
                               </div>
-                              <div className="col-span-1 flex items-center justify-center gap-1">
+                              <div className="col-span-2 flex items-center justify-center gap-1">
+                                <Tooltip content={`Schedule a meeting with ${officer.name || 'this contact'}`}>
+                                  <button onClick={(e) => { e.stopPropagation(); scheduleMeeting(officer); }} aria-label="Schedule meeting"
+                                    className="rounded-lg p-1.5 text-slate-400 transition-all duration-200 hover:scale-110 hover:bg-violet-50 hover:text-violet-600">
+                                    <CalendarPlus className="h-4 w-4" />
+                                  </button>
+                                </Tooltip>
                                 <Tooltip content={`Edit ${officer.name || 'contact'}`}>
                                   <button onClick={(e) => { e.stopPropagation(); handleEdit(officer); }} aria-label="Edit contact"
                                     className="rounded-lg p-1.5 text-slate-400 transition-all duration-200 hover:scale-110 hover:bg-sky-50 hover:text-sky-600">
@@ -1029,7 +1058,7 @@ export default function OfficersPage() {
                                   </div>
                                 </div>
                               </div>
-                              <div className="col-span-2 min-w-0 font-mono text-xs text-slate-500">
+                              <div className="col-span-1 min-w-0 truncate font-mono text-xs text-slate-500">
                                 <Tooltip content={cellTip('Officer ID', officer.officer_id)} className="block truncate">
                                   {officer.officer_id || '—'}
                                 </Tooltip>
@@ -1066,7 +1095,13 @@ export default function OfficersPage() {
                                   </Tooltip>
                                 </div>
                               )}
-                              <div className="col-span-1 flex items-center justify-center gap-0.5">
+                              <div className="col-span-2 flex items-center justify-center gap-0.5">
+                                <Tooltip content={`Schedule a meeting with ${officer.name || 'this officer'}`}>
+                                  <button onClick={(e) => { e.stopPropagation(); scheduleMeeting(officer); }} aria-label="Schedule meeting"
+                                    className="rounded-lg p-1.5 text-slate-400 transition-all duration-200 hover:scale-110 hover:bg-violet-50 hover:text-violet-600">
+                                    <CalendarPlus className="h-4 w-4" />
+                                  </button>
+                                </Tooltip>
                                 <KeyPersonToggle refId={`${officer.type}:${officer.id}`} name={officer.name || ''} role={officer.current_position || officer.designation || ''} />
                                 <Tooltip content={`Edit ${officer.name || 'officer'}`}>
                                   <button onClick={(e) => { e.stopPropagation(); handleEdit(officer); }} aria-label="Edit officer"
@@ -1105,6 +1140,10 @@ export default function OfficersPage() {
                                     {officer.contact_number && <span>{officer.contact_number}</span>}
                                   </div>
                                   <div className="mt-2.5 flex items-center gap-2">
+                                    <button onClick={(e) => { e.stopPropagation(); scheduleMeeting(officer); }}
+                                      className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-3 py-1.5 text-[11px] font-semibold text-violet-700 transition-colors hover:bg-violet-100 active:scale-95">
+                                      <CalendarPlus className="h-3 w-3" /> Schedule
+                                    </button>
                                     <button onClick={(e) => { e.stopPropagation(); handleEdit(officer); }}
                                       className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-3 py-1.5 text-[11px] font-semibold text-sky-700 transition-colors hover:bg-sky-100 active:scale-95">
                                       <Pencil className="h-3 w-3" /> Edit
@@ -1144,6 +1183,10 @@ export default function OfficersPage() {
                                     {officer.status && <span>{officer.status}</span>}
                                   </div>
                                   <div className="mt-2.5 flex items-center gap-2">
+                                    <button onClick={(e) => { e.stopPropagation(); scheduleMeeting(officer); }}
+                                      className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-3 py-1.5 text-[11px] font-semibold text-violet-700 transition-colors hover:bg-violet-100 active:scale-95">
+                                      <CalendarPlus className="h-3 w-3" /> Schedule
+                                    </button>
                                     <KeyPersonToggle refId={`${officer.type}:${officer.id}`} name={officer.name || ''} role={officer.current_position || officer.designation || ''} />
                                     <button onClick={(e) => { e.stopPropagation(); handleEdit(officer); }}
                                       className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-3 py-1.5 text-[11px] font-semibold text-sky-700 transition-colors hover:bg-sky-100 active:scale-95">
@@ -1325,6 +1368,14 @@ export default function OfficersPage() {
               <div className="flex flex-shrink-0 gap-2.5 border-t border-slate-200 bg-white p-4">
                 <button
                   type="button"
+                  onClick={() => scheduleMeeting(selectedOfficer)}
+                  className="flex flex-1 items-center justify-center gap-2 rounded-full bg-violet-600 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-violet-700"
+                >
+                  <CalendarPlus className="h-4 w-4" />
+                  Schedule
+                </button>
+                <button
+                  type="button"
                   onClick={() => handleEdit(selectedOfficer)}
                   className="flex flex-1 items-center justify-center gap-2 rounded-full bg-slate-900 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-slate-800"
                 >
@@ -1348,6 +1399,7 @@ export default function OfficersPage() {
       {/* ------------------------- Key persons ------------------------- */}
       {keyPeopleOpen && (
         <KeyPeoplePanel
+          scope="officers"
           editable={canEdit(user)}
           onClose={() => setKeyPeopleOpen(false)}
           onOpenOfficer={(ref) => { setKeyPeopleOpen(false); openRef(ref); }}
@@ -1409,6 +1461,17 @@ export default function OfficersPage() {
   onClose={() => { setIsPanelOpen(false); setEditingOfficer(null); }}
   onSuccess={() => { setIsPanelOpen(false); setEditingOfficer(null); loadData(currentPage); refreshCounts(); }}
 />
+
+      {/* ---------------- Schedule a meeting with this officer / contact ---------------- */}
+      {scheduleWith && (
+        <CreateMeetingPanel
+          key={`schedule-${scheduleWith.officer_id}`}
+          isOpen
+          duplicateFrom={scheduleWith}
+          onClose={() => setScheduleWith(null)}
+          onSuccess={() => setScheduleWith(null)}
+        />
+      )}
     </div>
   );
 }

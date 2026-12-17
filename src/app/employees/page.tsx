@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Search, ChevronLeft, ChevronRight, ChevronDown, User, Briefcase,
   X, Mail, Phone, Users, Building2,
-  Plus, Database, Loader2, ArrowRight, ArrowUpRight, IdCard, Pencil, Trash2,
+  Plus, Database, Loader2, ArrowRight, IdCard, Pencil, Trash2,
   RefreshCw, AlertCircle, CalendarPlus, Star,
 } from 'lucide-react';
 import dynamic from 'next/dynamic';
@@ -427,41 +427,12 @@ function AnimationStyles() {
   );
 }
 
-/* Smooth count-up animation for KPI numbers */
-function useCountUp(target: number, duration = 700) {
-  const [value, setValue] = useState(0);
-  const prev = useRef(0);
-
-  useEffect(() => {
-    const from = prev.current;
-    if (from === target) { setValue(target); return; }
-    const start = performance.now();
-    let raf = 0;
-    const tick = (now: number) => {
-      const p = Math.min(1, (now - start) / duration);
-      const eased = 1 - Math.pow(1 - p, 3);
-      setValue(Math.round(from + (target - from) * eased));
-      if (p < 1) raf = requestAnimationFrame(tick);
-      else prev.current = target;
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [target, duration]);
-
-  return value;
-}
-
-function AnimatedNumber({ value }: { value: number }) {
-  const display = useCountUp(value);
-  return <span className="tabular-nums">{display.toLocaleString()}</span>;
-}
-
 /* ================================ Main Page ================================ */
 
 export default function EmployeesPage() {
   const [allEmployees, setAllEmployees] = useState<DirectoryEmployee[]>([]);
   const [keyPeopleOpen, setKeyPeopleOpen] = useState(false);
-  const keyPeopleCount = useKeyPeopleCount();
+  const keyPeopleCount = useKeyPeopleCount('employees');
   const { user } = useAuth();
   const [hrmsError, setHrmsError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -752,28 +723,6 @@ export default function EmployeesPage() {
 
   const listKey = `${selectedDept}-${currentPage}-${debouncedSearch}-${perPage}`;
 
-  /* KPI cards — Total + top 3 departments by count (mirrors STAT_CARDS) */
-  const statCards = [
-    { key: 'all', label: 'Total Employees', caption: 'All departments', icon: Users,
-      card: 'from-violet-100 to-purple-100', iconTint: 'text-violet-600',
-      accent: 'from-violet-400 to-purple-500', count: totalCount },
-    ...deptStats.slice(0, 3).map((d) => {
-      const st = getDeptStyle(d.name);
-      return {
-        key: d.name, label: d.name, caption: 'Department', icon: Building2,
-        card: st.card, iconTint: st.iconTint,
-        accent: st.accent, count: d.count,
-      };
-    }),
-  ];
-  while (statCards.length < 4) {
-    statCards.push({
-      key: `placeholder-${statCards.length}`, label: '—', caption: 'No data yet', icon: Building2,
-      card: 'from-slate-100 to-slate-50', iconTint: 'text-slate-400',
-      accent: 'from-slate-300 to-slate-400', count: 0,
-    });
-  }
-
   /* ------------------------------ Skeleton View ----------------------------- */
 
   if (loading && employees.length === 0) {
@@ -798,12 +747,6 @@ export default function EmployeesPage() {
           </div>
 
           <div className="space-y-6 bg-[#f7f6fd] p-3 sm:p-6 lg:p-7">
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-4 lg:gap-5">
-              {[...Array(4)].map((_, i) => (
-                <div key={i} className="emp-skeleton h-[196px] !rounded-3xl" />
-              ))}
-            </div>
-
             <div className="emp-skeleton h-[76px] !rounded-3xl" />
 
             <div className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-100">
@@ -921,56 +864,6 @@ export default function EmployeesPage() {
               )}
             </button>
           </header>
-
-          {/* ------------------------------ Dept Stats ------------------------------ */}
-          <section className="grid grid-cols-2 gap-4 md:grid-cols-4 lg:gap-5">
-            {statCards.map((stat, i) => {
-              const Icon = stat.icon;
-              const active = selectedDept === stat.key;
-              const pct = totalCount > 0 ? Math.round((stat.count / totalCount) * 100) : 0;
-
-              return (
-                <button
-                  key={stat.key}
-                  onClick={() => handleCardClick(stat.key)}
-                  style={{ animationDelay: `${90 + i * 90}ms` }}
-                  className={`emp-fade-up group relative overflow-hidden rounded-3xl bg-gradient-to-br p-5 text-left transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-slate-900/[0.08] active:scale-[0.98] ring-1 ring-white/70 ${stat.card} ${
-                    active ? 'shadow-md shadow-slate-900/10' : ''
-                  }`}
-                >
-                  <span
-                    aria-hidden
-                    className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-white/50 transition-transform duration-300 group-hover:scale-125"
-                  />
-
-                  <div className="relative flex items-start justify-between gap-3">
-                    <p className="truncate pt-1.5 text-sm font-semibold text-slate-600" title={stat.label}>{stat.label}</p>
-                    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/80 shadow-sm transition-transform duration-300 group-hover:scale-110 ${stat.iconTint}`}>
-                      <Icon className="h-5 w-5" />
-                    </span>
-                  </div>
-
-                  <div className="relative mt-3 flex items-end justify-between gap-2">
-                    <span className="text-[2rem] font-extrabold leading-none tracking-tight text-slate-900">
-                      <AnimatedNumber value={stat.count} />
-                    </span>
-                    <span className="inline-flex items-center gap-0.5 pb-1 text-[10px] font-bold text-slate-500/80">
-                      <ArrowUpRight className="h-3 w-3" />
-                      {pct}%
-                    </span>
-                  </div>
-                  <p className="relative mt-1.5 text-xs font-medium text-slate-500/80">{stat.caption}</p>
-
-                  <div className="relative mt-3.5 h-1.5 overflow-hidden rounded-full bg-white/60">
-                    <div
-                      className={`h-full rounded-full bg-gradient-to-r ${stat.accent} transition-all duration-700 ease-out`}
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                </button>
-              );
-            })}
-          </section>
 
           {/* --------------------------- Department-wise ---------------------------- */}
           {deptStats.length > 0 && (
@@ -1324,6 +1217,7 @@ export default function EmployeesPage() {
       {/* --------------------- Key persons --------------------- */}
       {keyPeopleOpen && (
         <KeyPeoplePanel
+          scope="employees"
           editable={canEdit(user)}
           onClose={() => setKeyPeopleOpen(false)}
           onOpenEmployee={(id) => {

@@ -1,4 +1,5 @@
 'use client';
+import DatePicker from '@/components/DatePicker';
 
 // DayBriefPanel — a one-page prep sheet for any day: who you're meeting, in what order,
 // their role and contact details, when you last met them and what was discussed,
@@ -104,8 +105,8 @@ export default function DayBriefPanel({ meetings, onClose, onOpenMeeting }: {
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <div className="no-print flex items-center rounded-full bg-white/10 p-0.5">
               <button onClick={() => shift(-1)} aria-label="Previous day" className="rounded-full p-1.5 hover:bg-white/15"><ChevronLeft className="h-4 w-4" /></button>
-              <input type="date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)}
-                className="bg-transparent px-1 text-xs font-semibold text-white [color-scheme:dark] focus:outline-none" />
+              <DatePicker value={day} onChange={(v) => v && setDay(v)} clearable={false} showRelative={false} aria-label="Choose the day"
+                className="text-slate-800" buttonClassName="rounded-full px-2 py-1 text-xs font-semibold text-white hover:bg-white/15 [&>svg]:text-white/80" />
               <button onClick={() => shift(1)} aria-label="Next day" className="rounded-full p-1.5 hover:bg-white/15"><ChevronRight className="h-4 w-4" /></button>
             </div>
             <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold">{items.length} meeting{items.length === 1 ? '' : 's'}</span>

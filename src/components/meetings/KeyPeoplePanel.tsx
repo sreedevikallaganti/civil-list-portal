@@ -7,7 +7,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { CalendarClock, History, Search, Star, UserPlus, UserRound, X } from 'lucide-react';
+import { CalendarClock, ChevronDown, History, MapPin, Search, Star, UserPlus, UserRound, X } from 'lucide-react';
 import pb from '@/lib/pocketbase';
 import { isEmployeeRef, refsOf, useKeyPeople } from '@/lib/keyPeople';
 import type { Participant } from '@/lib/participants';
@@ -25,8 +25,13 @@ const dateOf = (m: Meeting) => {
 const isOff = (m: Meeting) => /cancel|reject/i.test(String(m?.status_flag || m?.status || ''));
 const short = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
-export function useKeyPeopleCount() {
-  return useKeyPeople().people?.length ?? 0;
+/** whose key persons to show: the Employees page shows employees, the Officers page officers, the Meetings page both */
+export type KeyPeopleScope = 'all' | 'employees' | 'officers';
+const inScope = (ref: string, scope: KeyPeopleScope) =>
+  scope === 'all' || (scope === 'employees') === isEmployeeRef(ref);
+
+export function useKeyPeopleCount(scope: KeyPeopleScope = 'all') {
+  return useKeyPeople().people?.filter((p) => inScope(p.ref, scope)).length ?? 0;
 }
 
 /** The meetings, when the page hasn't loaded them itself (Officers directory). */
@@ -36,15 +41,17 @@ function useMeetings(given?: Meeting[]) {
     if (given) return;
     let alive = true;
     pb.collection('meetings').getFullList<Meeting>({
-      batch: 1000, requestKey: null, fields: 'id,meeting_date,status,status_flag,officer_id,officer_type,participants',
+      batch: 1000, requestKey: null, fields: 'id,meeting_date,meeting_time,agenda,city,location,status,status_flag,officer_id,officer_type,participants',
     }).then((l) => alive && setLoaded(l), () => alive && setLoaded([]));
     return () => { alive = false; };
   }, [given]);
   return given ?? loaded;
 }
 
-export default function KeyPeoplePanel({ meetings: given, editable, onClose, onHistory, onOpenOfficer, onOpenEmployee }: {
+export default function KeyPeoplePanel({ meetings: given, editable, onClose, onHistory, onOpenOfficer, onOpenEmployee, scope = 'all' }: {
   meetings?: Meeting[];
+  /** only employees (Employees page), only officers (Officers page), or both (Meetings page) */
+  scope?: KeyPeopleScope;
   editable: boolean;
   onClose: () => void;
   /** Meetings page: open the participant history */
@@ -58,6 +65,7 @@ export default function KeyPeoplePanel({ meetings: given, editable, onClose, onH
   const meetings = useMeetings(given);
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<'due' | 'name'>('due');
+  const [openHistory, setOpenHistory] = useState<string | null>(null);
   const now = useNow(); // ticks every minute
 
   useEffect(() => {
@@ -71,19 +79,24 @@ export default function KeyPeoplePanel({ meetings: given, editable, onClose, onH
     const last = new Map<string, Date>();
     const next = new Map<string, Date>();
     const count = new Map<string, number>();
+    const list = new Map<string, Meeting[]>(); // every meeting with them (cancelled too), newest first
     for (const m of meetings || []) {
       const d = dateOf(m);
-      if (!d || isOff(m)) continue;
+      if (!d) continue;
+      for (const ref of new Set(refsOf(m))) list.set(ref, [...(list.get(ref) || []), m]);
+      if (isOff(m)) continue;
       for (const ref of new Set(refsOf(m))) {
         count.set(ref, (count.get(ref) || 0) + 1);
         if (d <= today) { if (!last.has(ref) || last.get(ref)! < d) last.set(ref, d); }
         else if (!next.has(ref) || next.get(ref)! > d) next.set(ref, d);
       }
     }
-    return (people || []).map((p) => ({
+    return (people || []).filter((p) => inScope(p.ref, scope)).map((p) => ({
       ...p, lastMet: last.get(p.ref) ?? null, next: next.get(p.ref) ?? null, meetings: count.get(p.ref) || 0,
+      history: (list.get(p.ref) || []).sort((a, b) =>
+        `${b.meeting_date}${b.meeting_time || ''}`.localeCompare(`${a.meeting_date}${a.meeting_time || ''}`)),
     }));
-  }, [people, meetings, now]);
+  }, [people, meetings, now, scope]);
 
   const isDue = (r: (typeof rows)[number]) => !r.next && (!r.lastMet || now - +r.lastMet >= DUE_DAYS * DAY);
   const q = query.trim().toLowerCase();
@@ -107,7 +120,9 @@ export default function KeyPeoplePanel({ meetings: given, editable, onClose, onH
           <div className="flex items-start gap-3">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-slate-100 text-slate-600"><Star className="h-5 w-5" /></span>
             <div className="min-w-0 flex-1">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Starred officers and employees</p>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                {scope === 'employees' ? 'Starred employees' : scope === 'officers' ? 'Starred officers' : 'Starred officers and employees'}
+              </p>
               <h2 id="key-people-title" className="text-lg font-bold text-slate-900">Key persons</h2>
               <p className="text-xs text-slate-500">
                 {!ready ? 'Loading…' : `${rows.length} ${rows.length === 1 ? 'person' : 'people'}${due ? ` · ${due} not met in ${DUE_DAYS}+ days` : ''}`}
@@ -145,7 +160,11 @@ export default function KeyPeoplePanel({ meetings: given, editable, onClose, onH
           ) : !rows.length ? (
             <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-4 py-8 text-center text-sm text-slate-600">
               <p className="font-semibold text-slate-800">No key persons yet</p>
-              <p className="mt-1">Click the ☆ next to an officer in the <Link href="/officers" className="font-semibold text-violet-600 hover:underline">Officers directory</Link> or an employee in <Link href="/employees" className="font-semibold text-violet-600 hover:underline">Employees</Link>.</p>
+              <p className="mt-1">
+                {scope === 'employees' ? 'Click the ☆ next to an employee in the list to add them here.'
+                  : scope === 'officers' ? 'Click the ☆ next to an officer in the directory to add them here.'
+                  : <>Click the ☆ next to an officer in the <Link href="/officers" className="font-semibold text-violet-600 hover:underline">Officers directory</Link> or an employee in <Link href="/employees" className="font-semibold text-violet-600 hover:underline">Employees</Link>.</>}
+              </p>
             </div>
           ) : !shown.length ? (
             <p className="py-10 text-center text-sm text-slate-400">No key person matches “{query}”.</p>
@@ -168,7 +187,8 @@ export default function KeyPeoplePanel({ meetings: given, editable, onClose, onH
                           </span>
                           {overdue && <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">due</span>}
                           {r.next && <span className="inline-flex items-center gap-1 text-violet-700"><CalendarClock className="h-3 w-3" /> Next {short(r.next)}</span>}
-                          <span className="text-slate-400">· {r.meetings} {r.meetings === 1 ? 'meeting' : 'meetings'}</span>
+                          <span className="text-slate-400">· {r.meetings} {r.meetings === 1 ? 'meeting' : 'meetings'}
+                            {r.history.length > r.meetings && ` · ${r.history.length - r.meetings} cancelled`}</span>
                         </p>
                       </div>
                       <button type="button" onClick={() => toggle({ ref: r.ref, name: r.name, role: r.role }).catch(() => {})}
@@ -176,6 +196,14 @@ export default function KeyPeoplePanel({ meetings: given, editable, onClose, onH
                         className="rounded-full p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800"><Star className="h-4 w-4 fill-current" /></button>
                     </div>
                     <div className="mt-2.5 flex flex-wrap gap-1.5 pl-10">
+                      {r.history.length > 0 && (
+                        <button type="button" onClick={() => setOpenHistory((o) => (o === r.ref ? null : r.ref))}
+                          aria-expanded={openHistory === r.ref}
+                          className={`${chip} ${openHistory === r.ref ? '!border-violet-200 !bg-violet-50 !text-violet-700' : ''}`}>
+                          <CalendarClock className="h-3.5 w-3.5" /> Meetings ({r.history.length})
+                          <ChevronDown className={`h-3 w-3 transition-transform ${openHistory === r.ref ? 'rotate-180' : ''}`} />
+                        </button>
+                      )}
                       {onHistory && (
                         <button type="button" onClick={() => onHistory({ id, name: r.name, type: service })} className={chip}>
                           <History className="h-3.5 w-3.5" /> Meetings &amp; details
@@ -199,6 +227,36 @@ export default function KeyPeoplePanel({ meetings: given, editable, onClose, onH
                         </Link>
                       )}
                     </div>
+                    {openHistory === r.ref && (
+                      <ol className="mt-3 ml-10 space-y-1.5 border-l-2 border-violet-100 pl-3">
+                        {r.history.map((m) => {
+                          const d = dateOf(m)!;
+                          const off = isOff(m);
+                          const upcoming = !off && d > new Date(new Date(now).setHours(0, 0, 0, 0));
+                          const status = String(m.status_flag || m.status || '');
+                          return (
+                            <li key={m.id}>
+                              <Link href={`/meetings?open=${encodeURIComponent(m.id)}`} onClick={onClose}
+                                className="block rounded-xl px-2.5 py-2 transition-colors hover:bg-slate-50">
+                                <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+                                  <span className={`font-semibold ${off ? 'text-slate-400 line-through' : 'text-slate-800'}`}>
+                                    {short(d)}{m.meeting_time ? ` · ${String(m.meeting_time).slice(0, 5)}` : ''}
+                                  </span>
+                                  {upcoming && <span className="rounded-full bg-violet-50 px-1.5 py-0.5 text-[10px] font-semibold text-violet-700">Upcoming</span>}
+                                  {status && !upcoming && <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">{status}</span>}
+                                </p>
+                                <p className="mt-0.5 truncate text-xs text-slate-600">{m.agenda || 'No agenda'}</p>
+                                {(m.city || m.location) && (
+                                  <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] text-slate-400">
+                                    <MapPin className="h-3 w-3 shrink-0" /> {[m.location, m.city].filter(Boolean).join(', ')}
+                                  </p>
+                                )}
+                              </Link>
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    )}
                   </li>
                 );
               })}

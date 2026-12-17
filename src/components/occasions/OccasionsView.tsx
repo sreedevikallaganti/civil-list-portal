@@ -1,4 +1,5 @@
 'use client';
+import DatePicker from '@/components/DatePicker';
 
 /* OccasionsView — /occasions: birthdays, service anniversaries, retirements, national & service
    days and the office's own special events — with one-click wishes.
@@ -476,7 +477,8 @@ function EventForm({ onSave, onCancel }: { onSave: (e: Omit<SpecialEvent, 'id'>)
   const [notes, setNotes] = useState('');
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !date) return;
+    if (!title.trim()) return;
+    if (!date) { showToast('Pick the date of the event.', 'error'); return; }
     onSave({ title: title.trim().slice(0, 120), date, repeats, notes: notes.trim().slice(0, 300) });
   };
   const input = 'w-full rounded-xl border border-slate-200 bg-slate-50/80 px-3.5 py-2.5 text-sm text-slate-900 focus:border-violet-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-violet-500/10';
@@ -490,7 +492,7 @@ function EventForm({ onSave, onCancel }: { onSave: (e: Omit<SpecialEvent, 'id'>)
         <Field label="What">
           <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Office Diwali celebration, Department foundation day" className={input} required />
         </Field>
-        <Field label="Date"><input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={input} required /></Field>
+        <Field label="Date"><DatePicker value={date} onChange={setDate} buttonClassName={input} required showRelative placeholder="Pick the date" /></Field>
       </div>
       <div className="mt-3"><Field label="Notes (optional)"><input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Venue, who to invite…" className={input} /></Field></div>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">

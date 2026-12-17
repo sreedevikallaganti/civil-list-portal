@@ -1,4 +1,5 @@
 'use client';
+import DatePicker from '@/components/DatePicker';
 
 /* Small building blocks shared by the Associates screens. */
 
@@ -85,7 +86,7 @@ export function FieldControl({
     case 'longtext':
       return <textarea {...common} rows={3} onChange={(e) => onChange(e.target.value)} className={`${cls} resize-y`} />;
     case 'date':
-      return <input {...common} type="date" onChange={(e) => onChange(e.target.value)} />;
+      return <DatePicker id={id} value={String(value ?? '')} onChange={onChange} buttonClassName={cls} quickPicks={false} showRelative={false} placeholder="dd mmm yyyy" />;
     case 'number':
       return <input {...common} type="text" inputMode="decimal" onChange={(e) => onChange(e.target.value)} />;
     case 'email':

@@ -8,7 +8,7 @@ import {
   useEffect, useRef, useState, type ReactNode,
 } from 'react';
 import {
-  Calendar, CalendarClock, CheckCircle2, RotateCcw, XCircle, Clock, Search, Plus, Trash2, X, ChevronRight, ChevronLeft, FileText, Loader2, CalendarDays, Building2, Globe, StickyNote, Upload, Check, Timer, Paperclip, Sparkles,
+  Calendar, CalendarClock, CheckCircle2, RotateCcw, XCircle, Clock, Search, Plus, Trash2, X, ChevronRight, FileText, Loader2, CalendarDays, Building2, Globe, StickyNote, Upload, Check, Timer, Paperclip, Sparkles,
 } from 'lucide-react';
 import pb from '@/lib/pocketbase';
 import { logActivity, meetingLabel } from '@/lib/activity';
@@ -29,6 +29,7 @@ import ConflictCard from '@/components/ConflictCard';
 
 import { syncStatusChange } from '@/lib/meetingStatusSync';
 import { videoLabel } from '@/lib/videoCall';
+import DatePicker, { isoOf } from '@/components/DatePicker';
 import {
   completedTooEarly,
 } from '@/lib/meetingRules';
@@ -139,149 +140,6 @@ export function parseDocs(v: any): string[] {
     const p = JSON.parse(v);
     return Array.isArray(p) ? p : [String(v)];
   } catch { return [String(v)]; }
-}
-
-/* Small app-styled calendar dropdown, today-and-future only. */
-export function FollowUpCalendar({
-  value,
-  onChange,
-  disabled,
-}: {
-  value: string;
-  onChange: (iso: string) => void;
-  disabled?: boolean;
-}) {
-  const [open, setOpen] = useState(false);
-  const todayISO = toISO(startOfDay(new Date()));
-  const [viewMonth, setViewMonth] = useState<Date>(() => {
-    const base = value ? new Date(`${value}T00:00:00`) : new Date();
-    return Number.isNaN(base.getTime()) ? new Date() : new Date(base.getFullYear(), base.getMonth(), 1);
-  });
-  const rootRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
-
-  const year = viewMonth.getFullYear();
-  const month = viewMonth.getMonth();
-  const firstWeekday = new Date(year, month, 1).getDay();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const cells: ({ iso: string; day: number; isPast: boolean; isToday: boolean } | null)[] = [];
-  for (let i = 0; i < firstWeekday; i++) cells.push(null);
-  for (let d = 1; d <= daysInMonth; d++) {
-    const iso = `${year}-${pad2(month + 1)}-${pad2(d)}`;
-    cells.push({ iso, day: d, isPast: iso < todayISO, isToday: iso === todayISO });
-  }
-
-  const atCurrentMonth = month === new Date().getMonth() && year === new Date().getFullYear();
-
-  const displayLabel = value
-    ? new Date(`${value}T00:00:00`).toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
-    : 'No date set';
-
-  return (
-    <div ref={rootRef} className="relative">
-      <button
-        type="button"
-        disabled={disabled}
-        onClick={() => setOpen((o) => !o)}
-        className={`flex w-full items-center justify-between gap-2 rounded-xl border bg-white px-3 py-2 text-left text-sm transition-all focus:outline-none focus:ring-4 focus:ring-violet-500/10 disabled:opacity-50 ${
-          open ? 'border-violet-400 ring-4 ring-violet-500/10' : 'border-slate-200 hover:border-slate-300'
-        }`}
-      >
-        <span className={`inline-flex items-center gap-2 ${value ? 'text-slate-900' : 'text-slate-400'}`}>
-          <CalendarDays className="h-4 w-4 text-violet-500" />
-          {displayLabel}
-        </span>
-        {value && !disabled && (
-          <span
-            role="button"
-            tabIndex={0}
-            onClick={(e) => { e.stopPropagation(); onChange(''); }}
-            className="rounded-full p-1 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-500"
-            aria-label="Clear date"
-          >
-            <X className="h-3.5 w-3.5" />
-          </span>
-        )}
-      </button>
-
-      {open && (
-        <div className="anim-scale-in absolute left-0 top-[calc(100%+6px)] z-30 w-72 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl">
-          <div className="mb-2 flex items-center justify-between">
-            <button
-              type="button"
-              onClick={() => setViewMonth(new Date(year, month - 1, 1))}
-              disabled={atCurrentMonth}
-              className="flex h-7 w-7 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
-              aria-label="Previous month"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <p className="text-xs font-bold text-slate-700">{MONTH_NAMES[month]} {year}</p>
-            <button
-              type="button"
-              onClick={() => setViewMonth(new Date(year, month + 1, 1))}
-              className="flex h-7 w-7 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
-              aria-label="Next month"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
-
-          <div className="mb-1 grid grid-cols-7 gap-1">
-            {WEEKDAY_LETTERS.map((w, i) => (
-              <div key={i} className="flex h-6 items-center justify-center text-[10px] font-bold text-slate-400">{w}</div>
-            ))}
-          </div>
-          <div className="grid grid-cols-7 gap-1">
-            {cells.map((c, i) =>
-              c === null ? (
-                <div key={i} />
-              ) : (
-                <button
-                  key={c.iso}
-                  type="button"
-                  disabled={c.isPast}
-                  onClick={() => { onChange(c.iso); setOpen(false); }}
-                  className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold transition-all ${
-                    c.iso === value
-                      ? 'bg-violet-600 text-white shadow-sm'
-                      : c.isPast
-                      ? 'cursor-not-allowed text-slate-300'
-                      : c.isToday
-                      ? 'text-violet-700 ring-1 ring-inset ring-violet-300 hover:bg-violet-50'
-                      : 'text-slate-700 hover:bg-violet-50 hover:text-violet-700'
-                  }`}
-                >
-                  {c.day}
-                </button>
-              )
-            )}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => { onChange(todayISO); setOpen(false); }}
-            className="mt-2 w-full rounded-xl border border-slate-200 py-1.5 text-[11px] font-bold text-slate-500 transition-colors hover:border-violet-300 hover:bg-violet-50 hover:text-violet-700"
-          >
-            Today
-          </button>
-        </div>
-      )}
-    </div>
-  );
 }
 
 /* ---------------- Meeting-type color classification (light colors) ---------------- */
@@ -1362,7 +1220,7 @@ export function InlineUpdateStatusPanel({ meeting, onClose, onSaved }: { meeting
             <label className="mb-2 block text-[10px] font-bold uppercase tracking-wider text-slate-400">
               Follow-up date (optional)
             </label>
-            <FollowUpCalendar value={followUpDate} onChange={setFollowUpDate} disabled={saving} />
+            <DatePicker value={followUpDate} onChange={setFollowUpDate} disabled={saving} min={isoOf(new Date())} placeholder="No date set" />
             <p className="mt-1 text-[11px] text-slate-400">
               Only today or a future date can be chosen. Included in the Google Calendar sync when syncing is enabled.
             </p>

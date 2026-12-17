@@ -1,4 +1,5 @@
 'use client';
+import DatePicker, { todayIso, yearsAgo } from '@/components/DatePicker';
 
 import { useState, useEffect } from 'react';
 import { X, Save, Loader2 } from 'lucide-react';
@@ -161,11 +162,11 @@ export default function CreateContactPanel({ isOpen, onClose, onSuccess, contact
 
             <div>
               <label className="block text-xs font-semibold text-gray-700 mb-1.5">Date of Birth</label>
-              <input 
-                type="date" 
-                value={formData.date_of_birth} 
-                onChange={(e) => setFormData({ ...formData, date_of_birth: e.target.value })} 
-                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
+              <DatePicker
+                value={formData.date_of_birth}
+                onChange={(v) => setFormData({ ...formData, date_of_birth: v })}
+                buttonClassName="w-full px-3 py-2 text-sm text-gray-800 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500"
+                max={todayIso()} defaultView={yearsAgo(35)} quickPicks={false} showRelative={false} placeholder="dd mmm yyyy"
               />
             </div>
 
@@ -197,11 +198,11 @@ export default function CreateContactPanel({ isOpen, onClose, onSuccess, contact
 
             <div className="md:col-span-2">
               <label className="block text-xs font-semibold text-gray-700 mb-1.5">Appointment Date</label>
-              <input 
-                type="date" 
-                value={formData.appointment_date} 
-                onChange={(e) => setFormData({ ...formData, appointment_date: e.target.value })} 
-                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
+              <DatePicker
+                value={formData.appointment_date}
+                onChange={(v) => setFormData({ ...formData, appointment_date: v })}
+                buttonClassName="w-full px-3 py-2 text-sm text-gray-800 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500"
+                quickPicks={false} showRelative={false} placeholder="dd mmm yyyy"
               />
             </div>
 

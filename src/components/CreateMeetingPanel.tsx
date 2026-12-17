@@ -87,6 +87,7 @@ import { videoLabel, videoPlatform, type VideoPlatform } from '@/lib/videoCall';
 import { CITIES, cityKey, cityLabel, findCity } from '@/lib/cities';
 import { findPeopleToRevisit, personHistory, personKey, type RevisitPerson } from '@/lib/revisit';
 import { CityPeopleCard, PersonHistoryCard } from '@/components/meetings/MeetingContextCards';
+import DatePicker, { type DateMark } from '@/components/DatePicker';
 import { AGENDA_MAX, cleanName, nameError, phoneError, textError } from '@/lib/validation';
 import PhoneInput from '@/components/PhoneInput';
 import { logActivity, meetingLabel } from '@/lib/activity';
@@ -807,131 +808,6 @@ export function WeekStrip({ value, onChange, markedDates = [] }: {
   );
 }
 
-/* --------------------------- MiniDatePicker --------------------------- */
-/* Compact popover calendar used for the "Follow up" date. */
-
-function MiniDatePicker({ value, onChange, min }: {
-  value: string; onChange: (v: string) => void; min?: string;
-}) {
-  const [open, setOpen] = useState(false);
-  const [viewDate, setViewDate] = useState<Date>(() => {
-    const seed = value || min;
-    return seed ? new Date(`${seed}T00:00:00`) : new Date();
-  });
-  const wrapRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onDocClick = (e: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener('mousedown', onDocClick);
-    return () => document.removeEventListener('mousedown', onDocClick);
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
-    const seed = value || min;
-    if (!seed) return;
-    const d = new Date(`${seed}T00:00:00`);
-    if (!isNaN(d.getTime())) setViewDate(d);
-  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const y = viewDate.getFullYear();
-  const mo = viewDate.getMonth();
-  const monthLabel = new Date(y, mo, 1).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
-  const firstDow = (new Date(y, mo, 1).getDay() + 6) % 7;
-  const daysInMonth = new Date(y, mo + 1, 0).getDate();
-  const prevDays = new Date(y, mo, 0).getDate();
-  const cells: { iso: string; day: number; inMonth: boolean }[] = [];
-  for (let i = firstDow - 1; i >= 0; i--) {
-    const d = new Date(y, mo - 1, prevDays - i);
-    cells.push({ iso: toLocalISODate(d), day: d.getDate(), inMonth: false });
-  }
-  for (let day = 1; day <= daysInMonth; day++) {
-    cells.push({ iso: toLocalISODate(new Date(y, mo, day)), day, inMonth: true });
-  }
-  let nd = 1;
-  while (cells.length % 7 !== 0) {
-    const d = new Date(y, mo + 1, nd++);
-    cells.push({ iso: toLocalISODate(d), day: d.getDate(), inMonth: false });
-  }
-
-  const minISO = min || '';
-  const isDisabled = (iso: string) => !!minISO && iso < minISO;
-  const canGoPrevMonth = !minISO || `${y}-${String(mo + 1).padStart(2, '0')}` > minISO.slice(0, 7);
-  const shiftMonth = (delta: number) => {
-    if (delta < 0 && !canGoPrevMonth) return;
-    setViewDate((prev) => new Date(prev.getFullYear(), prev.getMonth() + delta, 1));
-  };
-
-  const navBtn = 'flex h-7 w-7 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-violet-50 hover:text-violet-600 active:scale-90 disabled:cursor-not-allowed disabled:text-slate-300 disabled:hover:bg-transparent';
-
-  return (
-    <div className="relative" ref={wrapRef}>
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-left text-sm outline-none transition hover:border-slate-300 focus:border-violet-400 focus:ring-4 focus:ring-violet-500/10"
-      >
-        <span className={value ? 'font-medium text-slate-800' : 'text-slate-400'}>
-          {value ? prettyDate(value) : 'Pick a follow-up date'}
-        </span>
-        <CalendarDays className="h-4 w-4 shrink-0 text-violet-500" />
-      </button>
-
-      {open && (
-        <div className="c-fade-in absolute z-10 mt-2 w-full min-w-[260px] rounded-2xl border border-slate-200 bg-white p-3 shadow-xl sm:w-72">
-          <div className="mb-2 flex items-center justify-between">
-            <button type="button" className={navBtn} disabled={!canGoPrevMonth} onClick={() => shiftMonth(-1)}>
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <p className="text-xs font-semibold text-slate-800">{monthLabel}</p>
-            <button type="button" className={navBtn} onClick={() => shiftMonth(1)}>
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
-          <div className="mb-0.5 grid grid-cols-7">
-            {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
-              <div key={i} className="py-1 text-center text-[10px] font-semibold text-slate-400">{d}</div>
-            ))}
-          </div>
-          <div className="grid grid-cols-7 gap-y-0.5">
-            {cells.map((c) => {
-              const selected = c.iso === value;
-              const disabled = isDisabled(c.iso);
-              return (
-                <button
-                  key={c.iso} type="button"
-                  disabled={disabled}
-                  onClick={() => { onChange(c.iso); setOpen(false); }}
-                  className={`relative flex h-8 w-full items-center justify-center rounded-xl text-xs font-semibold transition-all active:scale-90 ${
-                    selected ? 'bg-violet-600 text-white shadow-md shadow-violet-500/25'
-                    : disabled ? 'cursor-not-allowed text-slate-300'
-                    : c.inMonth ? 'text-slate-700 hover:bg-violet-50'
-                    : 'text-slate-300'
-                  }`}
-                >
-                  {c.day}
-                </button>
-              );
-            })}
-          </div>
-          {value && (
-            <button
-              type="button"
-              onClick={() => { onChange(''); setOpen(false); }}
-              className="mt-2 w-full rounded-xl border border-slate-200 py-1.5 text-[11px] font-semibold text-slate-500 transition hover:border-rose-300 hover:text-rose-600"
-            >
-              Clear date
-            </button>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
 /* --------------------------- TimeSlotPicker --------------------------- */
 
 /* 24-hour picker + busy awareness.
@@ -1630,6 +1506,28 @@ export default function CreateMeetingPanel({
     return () => { cancelled = true; };
   }, [isOpen, pastMeetings]);
   const allMeetings = pastMeetings ?? loadedMeetings;
+
+  /* dots on the follow-up calendar: days that already have meetings or follow-ups */
+  const followUpMarks = useMemo(() => {
+    const marks: Record<string, DateMark> = {};
+    const add = (iso: string, what: 'meeting' | 'follow-up') => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return;
+      const m = marks[iso] ?? { count: 0, label: '', tone: 'violet' as const };
+      m.count += 1;
+      marks[iso] = m;
+      (m as any)[what] = ((m as any)[what] || 0) + 1;
+    };
+    for (const m of allMeetings ?? []) {
+      if (m.id === editingId || /cancel|reject/i.test(String(m.status || ''))) continue;
+      add(String(m.meeting_date || '').slice(0, 10), 'meeting');
+      add(String(m.follow_up_date || '').slice(0, 10), 'follow-up');
+    }
+    for (const m of Object.values(marks) as any[]) {
+      m.label = [m.meeting && `${m.meeting} meeting${m.meeting > 1 ? 's' : ''}`, m['follow-up'] && `${m['follow-up']} follow-up${m['follow-up'] > 1 ? 's' : ''}`].filter(Boolean).join(' · ');
+      if (m['follow-up'] && !m.meeting) m.tone = 'amber';
+    }
+    return marks;
+  }, [allMeetings, editingId]);
 
   /* history with the main participant */
   const history = useMemo(
@@ -3054,10 +2952,12 @@ export default function CreateMeetingPanel({
                 <p className="mb-1.5 mt-3 text-[11px] font-semibold text-slate-500">
                   Follow-up date <span className="font-normal text-slate-400">(optional)</span>
                 </p>
-                <MiniDatePicker
+                <DatePicker
                   value={formData.follow_up_date}
                   onChange={handleFollowUpChange}
                   min={followUpMin}
+                  marks={followUpMarks}
+                  placeholder="Pick a follow-up date"
                 />
                 <p className="mt-1 text-[10px] text-slate-400">
                   Included in the Google Calendar sync when syncing is enabled.

@@ -1,4 +1,5 @@
 'use client';
+import DatePicker, { todayIso, yearsAgo } from '@/components/DatePicker';
 
 import { useEffect, useId, useRef, useState } from 'react';
 import {
@@ -172,7 +173,7 @@ function recordToForm(record: Record<string, any>): FormShape {
 
     if (Array.isArray(v)) { out[key] = v.join(', '); return; }
 
-    /* Date-ish fields: normalize to YYYY-MM-DD so <input type="date"> renders them.
+    /* Date-ish fields: normalize to YYYY-MM-DD for the DatePicker.
        Handles PocketBase "1990-05-16 00:00:00.000Z" and text like "14-06-1984". */
     if ((key === 'date_of_birth' || key === 'date_of_joining' || key === 'appointment_date') && typeof v === 'string' && v) {
       const dateOnly = v.slice(0, 10);
@@ -1039,22 +1040,22 @@ export default function CreateOfficerPanel({ isOpen, onClose, onSuccess, officer
                       </Field>
 
                       <Field id={`${uid}-dob`} label="Date of Birth">
-                        <input
+                        <DatePicker
                           id={`${uid}-dob`}
-                          type="date"
                           value={formData.date_of_birth}
-                          onChange={set('date_of_birth')}
-                          className={`${inputCls()} text-slate-600`}
+                          onChange={(v) => set('date_of_birth')({ target: { value: v } } as React.ChangeEvent<HTMLInputElement>)}
+                          buttonClassName={`${inputCls()} text-slate-700`}
+                          max={todayIso()} defaultView={yearsAgo(35)} quickPicks={false} showRelative={false} placeholder="dd mmm yyyy"
                         />
                       </Field>
 
                       <Field id={`${uid}-doj`} label="Date of Joining">
-                        <input
+                        <DatePicker
                           id={`${uid}-doj`}
-                          type="date"
                           value={formData.date_of_joining}
-                          onChange={set('date_of_joining')}
-                          className={`${inputCls()} text-slate-600`}
+                          onChange={(v) => set('date_of_joining')({ target: { value: v } } as React.ChangeEvent<HTMLInputElement>)}
+                          buttonClassName={`${inputCls()} text-slate-700`}
+                          quickPicks={false} showRelative={false} placeholder="dd mmm yyyy"
                         />
                       </Field>
                     </Section>
@@ -1194,12 +1195,12 @@ export default function CreateOfficerPanel({ isOpen, onClose, onSuccess, officer
                       </Field>
 
                       <Field id={`${uid}-c-dob`} label="Date of Birth">
-                        <input
+                        <DatePicker
                           id={`${uid}-c-dob`}
-                          type="date"
                           value={formData.date_of_birth}
-                          onChange={set('date_of_birth')}
-                          className={`${inputCls()} text-slate-600`}
+                          onChange={(v) => set('date_of_birth')({ target: { value: v } } as React.ChangeEvent<HTMLInputElement>)}
+                          buttonClassName={`${inputCls()} text-slate-700`}
+                          max={todayIso()} defaultView={yearsAgo(35)} quickPicks={false} showRelative={false} placeholder="dd mmm yyyy"
                         />
                       </Field>
                     </Section>
@@ -1233,12 +1234,12 @@ export default function CreateOfficerPanel({ isOpen, onClose, onSuccess, officer
                       </Field>
 
                       <Field id={`${uid}-c-appointment`} label="Appointment Date">
-                        <input
+                        <DatePicker
                           id={`${uid}-c-appointment`}
-                          type="date"
                           value={formData.appointment_date}
-                          onChange={set('appointment_date')}
-                          className={`${inputCls()} text-slate-600`}
+                          onChange={(v) => set('appointment_date')({ target: { value: v } } as React.ChangeEvent<HTMLInputElement>)}
+                          buttonClassName={`${inputCls()} text-slate-700`}
+                          quickPicks={false} showRelative={false} placeholder="dd mmm yyyy"
                         />
                       </Field>
 
