@@ -381,7 +381,7 @@ const ActivityLog = forwardRef<ActivityLogHandle, ActivityLogProps>(function Act
             <History className="h-4 w-4" />
           </span>
           <div>
-            <h2 className="text-[14px] font-bold text-slate-900">{title}</h2>
+            <h2 className="font-display text-[14px] font-medium text-slate-900">{title}</h2>
             <p className="text-[11.5px] text-slate-400">
               {loading ? 'Loading…' : noCollection
                 ? 'No log collection found'

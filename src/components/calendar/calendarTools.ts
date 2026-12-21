@@ -89,7 +89,7 @@ export function downloadIcs(meetings: any[], fileName: string): number {
     );
   }
   if (!events.length) return 0;
-  const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Civillist//Calendar//EN', 'CALSCALE:GREGORIAN', ...events, 'END:VCALENDAR']
+  const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Brihaspathi Meetings//Calendar//EN', 'CALSCALE:GREGORIAN', ...events, 'END:VCALENDAR']
     .filter(Boolean)
     .join('\r\n');
   const url = URL.createObjectURL(new Blob([body], { type: 'text/calendar;charset=utf-8' }));

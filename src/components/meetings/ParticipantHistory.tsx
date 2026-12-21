@@ -131,12 +131,12 @@ export default function ParticipantHistory({ person, meetings, onClose, onOpenMe
         {/* header */}
         <div className="border-b border-slate-100 px-5 py-4">
           <div className="flex items-start gap-3">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-600 text-base font-bold text-white shadow-md shadow-violet-500/20">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-600 text-base font-bold text-white shadow-md shadow-slate-900/5">
               {initials || <User className="h-5 w-5" />}
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Participant history</p>
-              <h2 className="truncate text-lg font-bold text-slate-900">{person.name}</h2>
+              <h2 className="font-display truncate text-lg font-medium text-slate-900">{person.name}</h2>
               {contact?.designation && <p className="truncate text-xs text-slate-500">{contact.designation}</p>}
             </div>
             <button onClick={onClose} aria-label="Close"
@@ -148,7 +148,7 @@ export default function ParticipantHistory({ person, meetings, onClose, onOpenMe
           <div className="mt-3 flex flex-wrap gap-2">
             {latest && (
               <button onClick={() => onScheduleWith(latest)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-4 py-2 text-xs font-semibold text-white shadow-md shadow-slate-900/10 transition hover:-translate-y-0.5 hover:bg-slate-800">
+                className="inline-flex items-center gap-1.5 rounded-full bg-royal-700 px-4 py-2 text-xs font-semibold text-white shadow-md shadow-royal-900/15 transition hover:-translate-y-0.5 hover:bg-royal-800">
                 <Plus className="h-3.5 w-3.5" /> Schedule another meeting
               </button>
             )}

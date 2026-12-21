@@ -241,13 +241,13 @@ export default function AssociatesPage() {
     >
 
       {loadError ? (
-        <div className="rounded-3xl bg-rose-50 p-6 text-center ring-1 ring-rose-100" role="alert">
+        <div className="rounded-2xl bg-rose-50 p-6 text-center ring-1 ring-rose-100" role="alert">
           <p className="font-semibold text-rose-900">The Associates list couldn&apos;t be loaded</p>
           <p className="mt-1 text-sm text-rose-700">{loadError}</p>
           <button type="button" onClick={() => { setLoading(true); load(); }} className={`${btn.secondary} mt-4`}>Try again</button>
         </div>
       ) : loading ? (
-        <div className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-100">
+        <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-100">
           {Array.from({ length: 6 }, (_, i) => (
             <div key={i} className="flex items-center gap-3 border-b border-slate-100 px-5 py-4 last:border-0">
               <span className="h-9 w-9 animate-pulse rounded-full bg-slate-100" />
@@ -258,11 +258,11 @@ export default function AssociatesPage() {
         </div>
       ) : isEmpty ? (
         /* first visit: how to get started */
-        <div className="asc-fade-up rounded-3xl bg-white px-6 py-12 text-center shadow-sm ring-1 ring-slate-100">
+        <div className="asc-fade-up rounded-2xl bg-white px-6 py-12 text-center shadow-sm ring-1 ring-slate-100">
           <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-50 text-violet-600">
             <Crown className="h-6 w-6" />
           </span>
-          <h2 className="mt-4 text-xl font-bold text-slate-900">Build your list of associates</h2>
+          <h2 className="font-display mt-4 text-xl font-medium text-slate-900">Build your list of associates</h2>
           <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">
             Keep directors and other senior officials in one place. Import them from an Excel sheet, or add them one by one.
           </p>
@@ -300,7 +300,7 @@ export default function AssociatesPage() {
 
           {/* the standard fields the list doesn't have yet */}
           {editable && missingCore.length > 0 && fields.length > 0 && (
-            <div className="flex flex-col gap-2 rounded-3xl bg-white px-5 py-3.5 text-sm shadow-sm ring-1 ring-slate-100 sm:flex-row sm:items-center">
+            <div className="flex flex-col gap-2 rounded-2xl bg-white px-5 py-3.5 text-sm shadow-sm ring-1 ring-slate-100 sm:flex-row sm:items-center">
               <p className="flex-1 text-slate-600">
                 The list has no <strong>{missingCore.map((f) => f.label).join(', ')}</strong> {missingCore.length === 1 ? 'field' : 'fields'} yet.
               </p>

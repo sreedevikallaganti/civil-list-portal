@@ -115,7 +115,7 @@ export async function GET(req: NextRequest) {
       checkedAt: new Date().toISOString(),
       durationMs: Date.now() - t0,
       app: {
-        name: 'Civillist — Meeting Management',
+        name: 'Brihaspathi Meetings — Meeting Management',
         version: pkg.version,
         environment: process.env.NODE_ENV,
         node: process.version,

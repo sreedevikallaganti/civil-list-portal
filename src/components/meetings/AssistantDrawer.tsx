@@ -34,8 +34,8 @@ const EXAMPLES = [
 ];
 
 const SERVICE_CHIP: Record<string, string> = {
-  IAS: 'bg-sky-50 text-sky-700 ring-sky-500/20',
-  IPS: 'bg-violet-50 text-violet-700 ring-violet-500/20',
+  IAS: 'bg-ias-50 text-ias-700 ring-ias-500/20',
+  IPS: 'bg-ips-50 text-ips-700 ring-ips-500/20',
 };
 
 /** Whether the server has an Anthropic key (null while checking). */
@@ -81,7 +81,7 @@ function PersonCards({ people, onNavigate }: { people: PersonCard[]; onNavigate:
           </div>
           {p.ref && (
             <Link href={`/meetings?person=${encodeURIComponent(p.ref)}`} title={`New meeting with ${p.name}`} onClick={onNavigate}
-              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-slate-800">
+              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-royal-700 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-royal-800">
               <CalendarPlus className="h-3 w-3" /> Schedule
             </Link>
           )}
@@ -114,7 +114,7 @@ function DraftCard({ draft, onOpen }: { draft: MeetingDraft; onOpen: (d: Meeting
         <p className="mt-1.5 text-[11px] text-amber-700">Not found in the directory, kept by name: {draft.names.join(', ')}</p>
       )}
       <button type="button" onClick={() => onOpen(draft)}
-        className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3.5 py-1.5 text-[12px] font-semibold text-white transition hover:bg-slate-800">
+        className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-royal-700 px-3.5 py-1.5 text-[12px] font-semibold text-white transition hover:bg-royal-800">
         <CalendarPlus className="h-3.5 w-3.5" /> Open in form
       </button>
     </div>
@@ -193,13 +193,13 @@ export default function AssistantDrawer({ open, onClose, enabled, isAdmin, quest
       <div onClick={onClose} aria-hidden
         className={`fixed inset-0 z-[80] bg-slate-900/30 backdrop-blur-[2px] transition-opacity duration-300 ${open ? 'opacity-100' : 'pointer-events-none opacity-0'}`} />
       <aside role="dialog" aria-modal="true" aria-label="Ask AI" aria-hidden={!open}
-        className={`fixed inset-y-0 right-0 z-[85] flex w-full sm:max-w-xl lg:max-w-2xl flex-col bg-[#f7f6fd] shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${open ? 'translate-x-0' : 'translate-x-full'}`}>
+        className={`fixed inset-y-0 right-0 z-[85] flex w-full sm:max-w-xl lg:max-w-2xl flex-col bg-ivory shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${open ? 'translate-x-0' : 'translate-x-full'}`}>
         <header className="flex items-center gap-3 border-b border-slate-100 bg-white px-5 py-4">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 text-white shadow-sm">
             <Sparkles className="h-4 w-4" />
           </span>
           <div className="min-w-0 flex-1">
-            <h2 className="text-[15px] font-bold text-slate-900">Ask AI</h2>
+            <h2 className="font-display text-[15px] font-medium text-slate-900">Ask AI</h2>
             <p className="truncate text-[11.5px] text-slate-500">Find officers, see who you’ve met, draft meetings</p>
           </div>
           {messages.length > 0 && (
@@ -279,7 +279,7 @@ export default function AssistantDrawer({ open, onClose, enabled, isAdmin, quest
               className="nice-scroll max-h-32 min-h-[40px] flex-1 resize-none rounded-xl border border-slate-200 bg-slate-50/80 px-3.5 py-2.5 text-[13px] text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:bg-white focus:ring-4 focus:ring-violet-500/10 disabled:opacity-60"
             />
             <button type="submit" disabled={!input.trim() || sending || !enabled} aria-label="Send"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white transition hover:bg-slate-800 disabled:opacity-40">
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-royal-700 text-white transition hover:bg-royal-800 disabled:opacity-40">
               {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
             </button>
           </div>

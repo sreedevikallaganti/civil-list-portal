@@ -29,10 +29,10 @@ import {
 const pbq = (s: string) => s.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
 
 const TYPE_CHIP: Record<string, string> = {
-  IAS: 'bg-sky-50 text-sky-700 ring-sky-500/20',
-  IPS: 'bg-violet-50 text-violet-700 ring-violet-500/20',
-  Employee: 'bg-emerald-50 text-emerald-700 ring-emerald-500/20',
-  Associate: 'bg-indigo-50 text-indigo-700 ring-indigo-500/20',
+  IAS: 'bg-ias-50 text-ias-700 ring-ias-500/20',
+  IPS: 'bg-ips-50 text-ips-700 ring-ips-500/20',
+  Employee: 'bg-emp-50 text-emp-700 ring-emp-500/20',
+  Associate: 'bg-assoc-50 text-assoc-700 ring-assoc-500/20',
 };
 
 const initials = (name: string) =>

@@ -114,11 +114,11 @@ export function OrgProvider({ children }: { children: ReactNode }) {
     const suspended = !!state.org;
     return (
       <div className="flex min-h-screen items-center justify-center bg-gray-50 p-4">
-        <div className="w-full max-w-md rounded-3xl border border-violet-100 bg-white p-8 text-center shadow-sm">
+        <div className="w-full max-w-md rounded-2xl border border-stone-line bg-white p-8 text-center shadow-sm">
           <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-violet-50 text-violet-600">
             {suspended ? <PauseCircle className="h-6 w-6" /> : <Building2 className="h-6 w-6" />}
           </span>
-          <h1 className="mt-4 text-lg font-bold text-slate-900">
+          <h1 className="mt-4 text-lg font-medium text-slate-900">
             {suspended ? `${state.org!.name} is suspended` : 'No organisation linked'}
           </h1>
           <p className="mt-2 text-sm text-slate-500">
@@ -127,7 +127,7 @@ export function OrgProvider({ children }: { children: ReactNode }) {
               : 'Your account isn’t part of an organisation yet. Ask your administrator to add you to one.'}
           </p>
           <button type="button" onClick={logout}
-            className="mt-6 inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">
+            className="mt-6 inline-flex items-center gap-2 rounded-full bg-royal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-royal-800">
             <LogOut className="h-4 w-4" /> Sign out
           </button>
         </div>

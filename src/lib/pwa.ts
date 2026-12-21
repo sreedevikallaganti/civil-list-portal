@@ -1,4 +1,4 @@
-// lib/pwa.ts — installing Civillist as an app on a phone or computer.
+// lib/pwa.ts — installing Brihaspathi Meetings as an app on a phone or computer.
 //
 // Chrome / Edge / Android fire `beforeinstallprompt` once the app is installable; we keep that
 // event so an "Install app" button can show the browser's install dialog later. iPhone / iPad

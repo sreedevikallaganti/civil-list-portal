@@ -266,28 +266,27 @@ export default function OccasionsView() {
   const todayCount = all.filter((o) => o.inDays === 0).length;
 
   return (
-    <div className="relative min-h-screen bg-gradient-to-br from-indigo-200 via-violet-100 to-purple-200 p-0 sm:p-5 lg:p-8">
-      <div className="relative mx-auto max-w-[1300px] overflow-hidden bg-white sm:rounded-[1.75rem] sm:shadow-2xl sm:shadow-violet-300/40 sm:ring-1 sm:ring-white/70">
+    <div className="relative min-h-screen bg-ivory p-0">
+      <div className="relative mx-auto max-w-[1300px]">
         {/* App bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-white px-4 py-3.5 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 pb-2 pt-6 sm:px-8 lg:px-10">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white shadow-sm"><CalendarHeart className="h-4 w-4" /></span>
             <div className="min-w-0">
-              <h1 className="truncate text-sm font-bold text-slate-900">Occasions</h1>
-              <p className="truncate text-[11px] text-slate-400">
+              <h1 className="truncate font-display text-[1.75rem] font-medium leading-tight text-slate-900 sm:text-3xl">Occasions</h1>
+              <p className="mt-0.5 truncate text-xs text-slate-500">
                 {loading ? 'Loading the directory…' : todayCount ? `${todayCount} today — send your wishes` : 'Birthdays, anniversaries, retirements and special days'}
               </p>
             </div>
           </div>
           <button type="button" onClick={() => { setTab('event'); setAdding(true); }}
-            className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-slate-900/10 hover:bg-slate-800">
+            className="inline-flex items-center gap-2 rounded-full bg-royal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-royal-900/15 hover:bg-royal-800">
             <Plus className="h-4 w-4" /> Add special event
           </button>
         </div>
 
-        <div className="space-y-5 bg-[#f7f6fd] p-3 sm:p-6 lg:p-7">
+        <div className="space-y-5 px-4 py-5 sm:px-8 sm:py-6 lg:px-10">
           {/* Controls */}
-          <div className="flex flex-wrap items-center gap-2 rounded-3xl bg-white p-3 shadow-sm ring-1 ring-slate-100">
+          <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-100">
             <div role="tablist" aria-label="Kind" className="flex flex-wrap gap-1.5">
               {TABS.map((t) => (
                 <button key={t.value} type="button" role="tab" aria-selected={tab === t.value} onClick={() => { setTab(t.value); setLimit(PAGE); }}
@@ -325,7 +324,7 @@ export default function OccasionsView() {
                 </p>
               )}
               {events.length > 0 && (
-                <div className="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-100">
+                <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-100">
                   <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">All special events</p>
                   <ul className="divide-y divide-slate-100">
                     {[...events].sort((a, b) => a.date.localeCompare(b.date)).map((ev) => (
@@ -347,7 +346,7 @@ export default function OccasionsView() {
           )}
 
           {/* List */}
-          <section className="rounded-3xl bg-white shadow-sm ring-1 ring-slate-100">
+          <section className="rounded-2xl bg-white shadow-sm ring-1 ring-slate-100">
             {loading ? (
               <div className="flex items-center justify-center gap-2 py-16 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin text-violet-500" /> Loading the directory…</div>
             ) : shown.length === 0 ? (
@@ -483,7 +482,7 @@ function EventForm({ onSave, onCancel }: { onSave: (e: Omit<SpecialEvent, 'id'>)
   };
   const input = 'w-full rounded-xl border border-slate-200 bg-slate-50/80 px-3.5 py-2.5 text-sm text-slate-900 focus:border-violet-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-violet-500/10';
   return (
-    <form onSubmit={submit} className="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-violet-200">
+    <form onSubmit={submit} className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-violet-200">
       <div className="mb-3 flex items-center justify-between">
         <p className="text-sm font-bold text-slate-900">New special event</p>
         <button type="button" onClick={onCancel} aria-label="Close" className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100"><X className="h-4 w-4" /></button>
@@ -499,7 +498,7 @@ function EventForm({ onSave, onCancel }: { onSave: (e: Omit<SpecialEvent, 'id'>)
         <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-600">
           <input type="checkbox" checked={repeats} onChange={(e) => setRepeats(e.target.checked)} className="h-4 w-4 accent-violet-600" /> Repeats every year
         </label>
-        <button type="submit" className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-2 text-sm font-semibold text-white hover:bg-slate-800"><Plus className="h-4 w-4" /> Add event</button>
+        <button type="submit" className="inline-flex items-center gap-2 rounded-full bg-royal-700 px-5 py-2 text-sm font-semibold text-white hover:bg-royal-800"><Plus className="h-4 w-4" /> Add event</button>
       </div>
     </form>
   );

@@ -160,7 +160,7 @@ export const TYPE_CONFIG: Record<string, {
     monthText:     'text-violet-500',
     mobileBorder:  'border-l-4 border-l-violet-500',
     band:          'bg-gradient-to-r from-violet-500 to-purple-500',
-    headerBg:      'border-violet-100 bg-violet-50/60',
+    headerBg:      'border-stone-line bg-violet-50/60',
     highlightCard: 'border-violet-200 bg-violet-50',
     legendDot:     'bg-violet-500',
     icon:          Building2,
@@ -675,7 +675,7 @@ export function NotesPopover({ pos, text, onOpenFull, onClose }: {
       </p>
       <button
         onClick={onOpenFull}
-        className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-slate-900 px-3 py-2 text-[11px] font-semibold text-white transition-colors hover:bg-slate-800"
+        className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-royal-700 px-3 py-2 text-[11px] font-semibold text-white transition-colors hover:bg-royal-800"
       >
         View full details <ChevronRight className="h-3 w-3" />
       </button>
@@ -716,7 +716,7 @@ export function CommandPalette({ meetings, onClose, onSelectMeeting, onNewMeetin
   return (
     <div className="fixed inset-0 z-[90] flex items-start justify-center px-4 pt-[12vh]">
       <div className="anim-overlay absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onClick={onClose} />
-      <div className="anim-scale-in relative w-full max-w-lg overflow-hidden rounded-3xl bg-white shadow-2xl">
+      <div className="anim-scale-in relative w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl">
         <div className="flex items-center gap-2.5 border-b border-slate-100 px-4 py-3.5">
           <Search className="h-4 w-4 shrink-0 text-slate-400" />
           <input
@@ -1045,7 +1045,7 @@ export function InlineUpdateStatusPanel({ meeting, onClose, onSaved }: { meeting
         <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
           <div className="min-w-0">
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Update Meeting</p>
-            <h2 className="mt-0.5 truncate text-base font-bold text-slate-900">{meeting?.agenda || meeting?.title || 'General Discussion'}</h2>
+            <h2 className="font-display mt-0.5 truncate text-base font-medium text-slate-900">{meeting?.agenda || meeting?.title || 'General Discussion'}</h2>
             <p className="mt-0.5 text-xs text-slate-400">
               {di || '—'}{meeting?.meeting_time ? ` · ${meeting.meeting_time}` : ''}
             </p>
@@ -1192,7 +1192,7 @@ export function InlineUpdateStatusPanel({ meeting, onClose, onSaved }: { meeting
                         type="button"
                         disabled={saving}
                         onClick={handleCustomDurationDone}
-                        className="ml-auto inline-flex items-center gap-1 rounded-xl bg-slate-900 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50"
+                        className="ml-auto inline-flex items-center gap-1 rounded-xl bg-royal-700 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-royal-800 disabled:opacity-50"
                       >
                         <Check className="h-3.5 w-3.5" /> Done
                       </button>
@@ -1340,7 +1340,7 @@ export function InlineUpdateStatusPanel({ meeting, onClose, onSaved }: { meeting
             <button
               onClick={handleSave}
               disabled={saving}
-              className="inline-flex flex-[2] items-center justify-center gap-1.5 rounded-full bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-md shadow-slate-900/10 transition-all duration-200 hover:-translate-y-0.5 hover:bg-slate-800 active:scale-[0.98] disabled:opacity-60"
+              className="inline-flex flex-[2] items-center justify-center gap-1.5 rounded-full bg-royal-700 px-4 py-2.5 text-xs font-semibold text-white shadow-md shadow-royal-900/15 transition-all duration-200 hover:-translate-y-0.5 hover:bg-royal-800 active:scale-[0.98] disabled:opacity-60"
             >
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
               {saving ? 'Saving...' : 'Save Changes'}

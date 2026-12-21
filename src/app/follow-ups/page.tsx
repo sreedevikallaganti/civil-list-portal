@@ -4,7 +4,7 @@ import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import FollowUpsView from '@/components/followups/FollowUpsView';
 
 export const metadata: Metadata = {
-  title: 'Follow-ups · Civillist',
+  title: 'Follow-ups · Brihaspathi Meetings',
   description: 'Meetings held and the follow-ups planned from them — overdue, due this week, booked and done.',
 };
 

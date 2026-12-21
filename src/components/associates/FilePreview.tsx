@@ -50,11 +50,11 @@ export default function FilePreview({ batch, onClose }: {
 
   return (
     <div className="fixed inset-0 z-[90] flex items-end justify-center bg-slate-900/40 backdrop-blur-[2px] sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby="preview-title">
-      <div className="flex max-h-[100dvh] w-full max-w-6xl flex-col overflow-hidden bg-white shadow-2xl sm:max-h-[92vh] sm:rounded-3xl">
+      <div className="flex max-h-[100dvh] w-full max-w-6xl flex-col overflow-hidden bg-white shadow-2xl sm:max-h-[92vh] sm:rounded-2xl">
         <header className="flex items-start gap-3 border-b border-slate-100 px-5 py-4 sm:px-7">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600"><Eye className="h-5 w-5" /></span>
           <div className="min-w-0 flex-1">
-            <h2 id="preview-title" className="truncate text-lg font-bold text-slate-900" title={batch.file_name}>{name}</h2>
+            <h2 id="preview-title" className="font-display truncate text-lg font-medium text-slate-900" title={batch.file_name}>{name}</h2>
             <p className="text-sm text-slate-500">
               Preview of the original file{sheet ? ` · ${sheet.body.length} ${sheet.body.length === 1 ? 'row' : 'rows'}${sheet.body.length > SHOW_ROWS ? ` (first ${SHOW_ROWS} shown)` : ''}` : ''}
             </p>

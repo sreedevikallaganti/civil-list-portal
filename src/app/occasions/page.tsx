@@ -4,7 +4,7 @@ import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import OccasionsView from '@/components/occasions/OccasionsView';
 
 export const metadata: Metadata = {
-  title: 'Occasions · Civillist',
+  title: 'Occasions · Brihaspathi Meetings',
   description: 'Birthdays, service anniversaries, retirements, national days and special events.',
 };
 

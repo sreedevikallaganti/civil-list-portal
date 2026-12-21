@@ -102,10 +102,10 @@ export default function TodayFocusCard({
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-5 xl:grid-cols-3">
       {/* ── Next up — styled like the KPI cards ── */}
       <section
-        className="anim-fade-up group relative overflow-hidden rounded-3xl bg-gradient-to-br from-violet-100 to-purple-100 p-5 lg:col-span-2 xl:col-span-1"
+        className="anim-fade-up group relative overflow-hidden rounded-2xl bg-gradient-to-br from-violet-100 to-purple-100 p-5 lg:col-span-2 xl:col-span-1"
         style={{ animationDelay: `${delay}ms` }}
       >
-        <span aria-hidden className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-white/50 transition-transform duration-300 group-hover:scale-125" />
+        <span aria-hidden className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-white/50 hidden transition-transform duration-300 group-hover:scale-125" />
 
         <div className="relative flex items-start justify-between gap-3">
           <p className="flex items-center gap-2 pt-1.5 text-sm font-semibold text-slate-600">
@@ -138,7 +138,7 @@ export default function TodayFocusCard({
               )}
             </div>
             <div className="mt-4 flex flex-wrap gap-2">
-              <button type="button" onClick={() => onOpen(hero.m)} className={`${pill} bg-slate-900 text-white shadow-lg shadow-slate-900/10 hover:bg-slate-800`}>
+              <button type="button" onClick={() => onOpen(hero.m)} className={`${pill} bg-royal-700 text-white shadow-lg shadow-royal-900/15 hover:bg-royal-800`}>
                 Open brief <ArrowRight className="h-3.5 w-3.5" />
               </button>
               {inProgress && (
@@ -152,7 +152,7 @@ export default function TodayFocusCard({
           <div className="relative mt-3">
             <p className="text-lg font-extrabold text-slate-900">Nothing scheduled</p>
             <p className="mt-1 text-xs text-slate-500">Your calendar is clear.</p>
-            <button type="button" onClick={onCreate} className={`${pill} mt-4 bg-slate-900 text-white hover:bg-slate-800`}>
+            <button type="button" onClick={onCreate} className={`${pill} mt-4 bg-royal-700 text-white hover:bg-royal-800`}>
               Schedule a meeting <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
@@ -184,12 +184,12 @@ export default function TodayFocusCard({
 
       {/* ── Needs attention — styled like the other white section cards ── */}
       <section
-        className="anim-fade-up flex flex-col overflow-hidden rounded-3xl border border-violet-100 bg-white shadow-sm lg:col-span-3 xl:col-span-2"
+        className="anim-fade-up flex flex-col overflow-hidden rounded-2xl border border-stone-line bg-white shadow-sm lg:col-span-3 xl:col-span-2"
         style={{ animationDelay: `${delay + 40}ms` }}
       >
         <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
           <div>
-            <h2 className="text-base font-bold text-slate-900">Needs attention</h2>
+            <h2 className="font-display text-lg font-medium text-slate-900">Needs attention</h2>
             <p className="mt-0.5 text-xs text-slate-500">Statuses to update, follow-ups due, minutes to record and tight travel</p>
           </div>
           {attention.length > 0 && (

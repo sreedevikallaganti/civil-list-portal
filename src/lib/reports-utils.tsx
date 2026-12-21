@@ -163,11 +163,11 @@ td { border: 1px solid #e2e8f0; padding: 6px 8px; vertical-align: top; }
 .foot { margin-top: 14px; color: #94a3b8; font-size: 9px; }
 </style></head><body>
 <h1>${escHTML(title)}</h1>
-<p class="sub">Civillist &middot; generated ${new Date().toLocaleString()}</p>
+<p class="sub">Brihaspathi Meetings &middot; generated ${new Date().toLocaleString()}</p>
 <table><thead><tr>${headers.map(h => `<th>${escHTML(h)}</th>`).join('')}</tr></thead><tbody>
  ${rows.map(r => `<tr>${r.map(c => `<td>${escHTML(c)}</td>`).join('\n')}</tr>`).join('')}
 </tbody></table>
-<p class="foot">Civillist Reports &middot; ${new Date().toLocaleString()}</p>
+<p class="foot">Brihaspathi Meetings Reports &middot; ${new Date().toLocaleString()}</p>
 <script>window.onload = function () { setTimeout(function () { window.print(); }, 250); }<\/script>
 </body></html>`;
 }
@@ -434,7 +434,7 @@ export function OffCanvas({ open, onClose, title, subtitle, icon, children, foot
         <header className="flex items-start gap-3 border-b border-slate-100 px-6 py-5">
           {icon && <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">{icon}</div>}
           <div className="min-w-0 flex-1">
-            <h2 className="truncate text-[15px] font-bold text-slate-900">{title}</h2>
+            <h2 className="font-display truncate text-[15px] font-medium text-slate-900">{title}</h2>
             {subtitle && <p className="mt-0.5 truncate text-[12px] text-slate-500">{subtitle}</p>}
           </div>
           <button onClick={onClose} aria-label="Close panel" className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700">

@@ -190,7 +190,7 @@ export function NotificationBell({ className = '' }: { className?: string }) {
           ref={panelRef}
           role="dialog"
           aria-label="Notifications"
-          className="anim-scale-in fixed inset-x-3 top-16 z-[70] flex max-h-[min(80vh,640px)] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/15 lg:left-[calc(var(--sidebar-w,16rem)+0.5rem)] lg:right-auto lg:top-4 lg:w-[26rem]"
+          className="anim-scale-in fixed inset-x-3 top-16 z-[70] flex max-h-[min(80vh,640px)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/15 lg:left-[calc(var(--sidebar-w,16rem)+0.5rem)] lg:right-auto lg:top-4 lg:w-[26rem]"
         >
           <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
             <div>
@@ -255,7 +255,7 @@ export function NotificationBell({ className = '' }: { className?: string }) {
                             </span>
                           </span>
                           <Link href={scheduleHref(n.trip!, { meetingId: p.lastMeeting?.id })} onClick={() => { markRead([n.id]); setOpen(false); }}
-                            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-slate-800">
+                            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-royal-700 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-royal-800">
                             <UserPlus className="h-3 w-3" /> Schedule
                           </Link>
                         </div>

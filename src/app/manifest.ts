@@ -1,11 +1,11 @@
-// src/app/manifest.ts — makes Civillist installable as a phone / desktop app (served at /manifest.webmanifest).
+// src/app/manifest.ts — makes Brihaspathi Meetings installable as a phone / desktop app (served at /manifest.webmanifest).
 import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/',
-    name: 'Civillist — Meeting Management',
-    short_name: 'Civillist',
+    name: 'Brihaspathi Meetings — Meeting Management',
+    short_name: 'Brihaspathi Meetings',
     description: 'Schedule, record and follow up meetings with officers, contacts and staff.',
     start_url: '/',
     scope: '/',

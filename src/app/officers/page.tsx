@@ -146,68 +146,68 @@ const TYPE_CONFIG: Record<string, {
 }> = {
   IAS: {
     label: 'IAS',
-    badge: 'bg-sky-50/80 text-sky-700 ring-1 ring-inset ring-sky-600/15',
-    dot: 'bg-sky-500',
-    avatar: 'from-sky-400 to-blue-600',
-    accentText: 'text-sky-600',
-    nameHover: 'group-hover:text-sky-700',
-    panelGradient: 'from-slate-900 via-slate-900 to-blue-950',
-    buttonGradient: 'from-sky-500 to-blue-600',
-    blurA: 'bg-sky-300/30',
-    blurB: 'bg-indigo-400/25',
-    glow: 'shadow-blue-600/20',
+    badge: 'bg-ias-50/80 text-ias-700 ring-1 ring-inset ring-ias-600/15',
+    dot: 'bg-ias-500',
+    avatar: 'from-ias-50 to-ias-50 !text-ias-700 !ring-ias-500 !shadow-none',
+    accentText: 'text-ias-600',
+    nameHover: 'group-hover:text-ias-700',
+    panelGradient: 'from-slate-900 via-slate-900 to-ias-950',
+    buttonGradient: 'from-ias-500 to-ias-600',
+    blurA: 'bg-ias-300/30',
+    blurB: 'bg-ias-400/25',
+    glow: 'shadow-ias-600/20',
   },
   IPS: {
     label: 'IPS',
-    badge: 'bg-indigo-50/80 text-indigo-700 ring-1 ring-inset ring-indigo-600/15',
-    dot: 'bg-indigo-500',
-    avatar: 'from-indigo-400 to-violet-600',
-    accentText: 'text-indigo-600',
-    nameHover: 'group-hover:text-indigo-700',
-    panelGradient: 'from-slate-900 via-slate-900 to-violet-950',
-    buttonGradient: 'from-indigo-500 to-violet-600',
-    blurA: 'bg-violet-300/30',
-    blurB: 'bg-indigo-300/25',
-    glow: 'shadow-indigo-600/20',
+    badge: 'bg-ips-50/80 text-ips-700 ring-1 ring-inset ring-ips-600/15',
+    dot: 'bg-ips-500',
+    avatar: 'from-ips-50 to-ips-50 !text-ips-700 !ring-ips-600 !shadow-none',
+    accentText: 'text-ips-600',
+    nameHover: 'group-hover:text-ips-700',
+    panelGradient: 'from-slate-900 via-slate-900 to-ips-950',
+    buttonGradient: 'from-ips-500 to-ips-600',
+    blurA: 'bg-ips-300/30',
+    blurB: 'bg-ips-300/25',
+    glow: 'shadow-ips-600/20',
   },
   IFS: {
     label: 'IFS',
-    badge: 'bg-emerald-50/80 text-emerald-700 ring-1 ring-inset ring-emerald-600/15',
-    dot: 'bg-emerald-500',
-    avatar: 'from-emerald-400 to-teal-600',
-    accentText: 'text-emerald-600',
-    nameHover: 'group-hover:text-emerald-700',
-    panelGradient: 'from-slate-900 via-slate-900 to-emerald-950',
-    buttonGradient: 'from-emerald-500 to-teal-600',
-    blurA: 'bg-emerald-300/30',
-    blurB: 'bg-teal-300/25',
-    glow: 'shadow-emerald-600/20',
+    badge: 'bg-ifs-50/80 text-ifs-700 ring-1 ring-inset ring-ifs-600/15',
+    dot: 'bg-ifs-500',
+    avatar: 'from-ifs-50 to-ifs-50 !text-ifs-700 !ring-ifs-600 !shadow-none',
+    accentText: 'text-ifs-600',
+    nameHover: 'group-hover:text-ifs-700',
+    panelGradient: 'from-slate-900 via-slate-900 to-ifs-950',
+    buttonGradient: 'from-ifs-500 to-ifs-600',
+    blurA: 'bg-ifs-300/30',
+    blurB: 'bg-ifs-300/25',
+    glow: 'shadow-ifs-600/20',
   },
   IRS: {
     label: 'IRS',
-    badge: 'bg-rose-50/80 text-rose-700 ring-1 ring-inset ring-rose-600/15',
-    dot: 'bg-rose-500',
-    avatar: 'from-rose-400 to-pink-600',
-    accentText: 'text-rose-600',
-    nameHover: 'group-hover:text-rose-700',
-    panelGradient: 'from-slate-900 via-slate-900 to-rose-950',
-    buttonGradient: 'from-rose-500 to-pink-600',
-    blurA: 'bg-rose-300/30',
-    blurB: 'bg-pink-300/25',
-    glow: 'shadow-rose-600/20',
+    badge: 'bg-irs-50/80 text-irs-700 ring-1 ring-inset ring-irs-600/15',
+    dot: 'bg-irs-500',
+    avatar: 'from-irs-50 to-irs-50 !text-irs-700 !ring-irs-500 !shadow-none',
+    accentText: 'text-irs-600',
+    nameHover: 'group-hover:text-irs-700',
+    panelGradient: 'from-slate-900 via-slate-900 to-irs-950',
+    buttonGradient: 'from-irs-500 to-irs-600',
+    blurA: 'bg-irs-300/30',
+    blurB: 'bg-irs-300/25',
+    glow: 'shadow-irs-600/20',
   },
   Other: {
     label: 'Other',
-    badge: 'bg-amber-50/80 text-amber-700 ring-1 ring-inset ring-amber-600/20',
-    dot: 'bg-amber-500',
-    avatar: 'from-amber-400 to-orange-500',
-    accentText: 'text-amber-600',
-    nameHover: 'group-hover:text-amber-700',
-    panelGradient: 'from-slate-900 via-slate-900 to-orange-950',
-    buttonGradient: 'from-amber-500 to-orange-600',
-    blurA: 'bg-amber-300/30',
-    blurB: 'bg-orange-300/25',
-    glow: 'shadow-amber-600/20',
+    badge: 'bg-contact-50/80 text-contact-700 ring-1 ring-inset ring-contact-600/20',
+    dot: 'bg-contact-500',
+    avatar: 'from-contact-100 to-contact-100 !text-contact-700 !ring-contact-500 !shadow-none',
+    accentText: 'text-contact-600',
+    nameHover: 'group-hover:text-contact-700',
+    panelGradient: 'from-slate-900 via-slate-900 to-contact-950',
+    buttonGradient: 'from-contact-500 to-contact-600',
+    blurA: 'bg-contact-300/30',
+    blurB: 'bg-contact-300/25',
+    glow: 'shadow-contact-600/20',
   },
 };
 
@@ -225,48 +225,48 @@ function normalizeOther(o: any) {
   return n;
 }
 
-/* Pastel KPI stat cards — reference style (icon = component, iconTint = color class) */
+/* Section tiles — each service filled with its own colour (lib/sectionColors); icon = component */
 const STAT_CARDS = [
   {
     key: 'all' as const, label: 'Total Records', caption: 'All directory entries', icon: Users,
-    card: 'from-violet-100 to-purple-100', iconTint: 'text-violet-600',
-    accent: 'from-violet-400 to-purple-500',
+    card: 'bg-white border border-stone-line text-slate-900', iconTint: 'text-royal-700',
+    accent: 'bg-royal-600',
   },
   {
     key: 'IAS' as const, label: 'IAS Officers', caption: 'Administrative service', icon: Briefcase,
-    card: 'from-sky-100 to-blue-100', iconTint: 'text-sky-600',
-    accent: 'from-sky-400 to-blue-500',
+    card: 'bg-ias-50 text-ias-800', iconTint: 'text-ias-700',
+    accent: 'bg-ias-500',
   },
   {
     key: 'IPS' as const, label: 'IPS Officers', caption: 'Police service', icon: Shield,
-    card: 'from-indigo-100 to-violet-100', iconTint: 'text-indigo-600',
-    accent: 'from-indigo-400 to-violet-500',
+    card: 'bg-ips-50 text-ips-800', iconTint: 'text-ips-700',
+    accent: 'bg-ips-600',
   },
   {
     key: 'IFS' as const, label: 'IFS Officers', caption: 'Forest service', icon: GraduationCap,
-    card: 'from-emerald-100 to-teal-100', iconTint: 'text-emerald-600',
-    accent: 'from-emerald-400 to-teal-500',
+    card: 'bg-ifs-50 text-ifs-800', iconTint: 'text-ifs-700',
+    accent: 'bg-ifs-600',
   },
   {
     key: 'IRS' as const, label: 'IRS Officers', caption: 'Revenue service', icon: TrendingUp,
-    card: 'from-rose-100 to-pink-100', iconTint: 'text-rose-600',
-    accent: 'from-rose-400 to-pink-500',
+    card: 'bg-irs-50 text-irs-800', iconTint: 'text-irs-700',
+    accent: 'bg-irs-500',
   },
   {
     key: 'Other' as const, label: 'Other Contacts', caption: 'Additional directory', icon: Building2,
-    card: 'from-amber-100 to-orange-100', iconTint: 'text-amber-600',
-    accent: 'from-amber-400 to-orange-500',
+    card: 'bg-contact-100 text-contact-800', iconTint: 'text-contact-700',
+    accent: 'bg-contact-500',
   },
 ];
 
 /* Page header per selected type */
 const HEADER_CONFIG = {
-  all:   { title: 'Officers Directory', subtitle: 'Browse and manage all officers and contacts', icon: Users,     gradient: 'from-violet-500 to-indigo-600', glow: 'shadow-violet-600/20' },
-  IAS:   { title: 'IAS Officers',       subtitle: 'Indian Administrative Service records',        icon: Briefcase, gradient: 'from-sky-500 to-blue-600',      glow: 'shadow-blue-600/20' },
-  IPS:   { title: 'IPS Officers',       subtitle: 'Indian Police Service records',                icon: Shield,    gradient: 'from-indigo-500 to-violet-600', glow: 'shadow-indigo-600/20' },
-  IFS:   { title: 'IFS Officers',       subtitle: 'Indian Forest Service records',                icon: GraduationCap, gradient: 'from-emerald-500 to-teal-600', glow: 'shadow-emerald-600/20' },
-  IRS:   { title: 'IRS Officers',       subtitle: 'Indian Revenue Service records',               icon: TrendingUp, gradient: 'from-rose-500 to-pink-600',    glow: 'shadow-rose-600/20' },
-  Other: { title: 'Other Contacts',     subtitle: 'Additional contacts directory',                icon: Contact,   gradient: 'from-amber-500 to-orange-500',  glow: 'shadow-amber-600/20' },
+  all:   { title: 'Officers Directory', subtitle: 'Browse and manage all officers and contacts', icon: Users,     gradient: 'from-violet-500 to-indigo-600', glow: 'shadow-slate-900/5' },
+  IAS:   { title: 'IAS Officers',       subtitle: 'Indian Administrative Service records',        icon: Briefcase, gradient: 'from-ias-500 to-ias-600',      glow: 'shadow-ias-600/20' },
+  IPS:   { title: 'IPS Officers',       subtitle: 'Indian Police Service records',                icon: Shield,    gradient: 'from-ips-500 to-ips-600', glow: 'shadow-ips-600/20' },
+  IFS:   { title: 'IFS Officers',       subtitle: 'Indian Forest Service records',                icon: GraduationCap, gradient: 'from-ifs-500 to-ifs-600', glow: 'shadow-ifs-600/20' },
+  IRS:   { title: 'IRS Officers',       subtitle: 'Indian Revenue Service records',               icon: TrendingUp, gradient: 'from-irs-500 to-irs-600',    glow: 'shadow-irs-600/20' },
+  Other: { title: 'Other Contacts',     subtitle: 'Additional contacts directory',                icon: Contact,   gradient: 'from-contact-500 to-contact-500',  glow: 'shadow-contact-600/20' },
 } as const;
 
 const PER_PAGE_OPTIONS = [10, 25, 50];
@@ -356,6 +356,8 @@ export default function OfficersPage() {
   const keyPeopleCount = useKeyPeopleCount('officers');
   const [officers, setOfficers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  /* true once the first page has arrived — after that a refetch never swaps the page for the skeleton */
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedType, setSelectedType] = useState<DirType>('all');
   const [isPanelOpen, setIsPanelOpen] = useState(false);
@@ -446,7 +448,11 @@ export default function OfficersPage() {
 
   /* DEEP LINK — /officers?open=IAS:<id> (from Occasions, notifications…) opens that officer's record */
   useEffect(() => {
-    openRef(new URLSearchParams(window.location.search).get('open') || '');
+    const q = new URLSearchParams(window.location.search);
+    /* /officers?type=IPS (the Dashboard's section tiles) opens that tab */
+    const t = q.get('type');
+    if (t && (t === 'Other' || serviceOf(t))) setSelectedType((t === 'Other' ? 'Other' : serviceOf(t)) as DirType);
+    openRef(q.get('open') || '');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -498,7 +504,7 @@ export default function OfficersPage() {
         setOfficers([]);
       }
     } finally {
-      if (requestId === loadToken.current) setLoading(false);
+      if (requestId === loadToken.current) { setLoading(false); setHasLoaded(true); }
     }
   }
 
@@ -512,15 +518,8 @@ export default function OfficersPage() {
 
   /* -------------------------------- Helpers -------------------------------- */
 
-  const filteredOfficers = officers.filter((officer) => {
-    if (searchQuery === '') return true;
-    const query = searchQuery.toLowerCase();
-    return [
-      officer.name, officer.officer_id, officer.current_position, officer.cadre,
-      officer.state, officer.email, officer.category, officer.designation,
-      officer.organization, officer.company_name, officer.contact_number,
-    ].some((v) => (v || '').toLowerCase().includes(query));
-  });
+  /* the server already applies the (debounced) search — filtering again on every keystroke made rows flicker */
+  const filteredOfficers = officers;
 
   const getInitials = (name: string) =>
     (name || '?').trim().split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
@@ -643,22 +642,22 @@ export default function OfficersPage() {
   const nameSpan = selectedType === 'all' ? 'col-span-2' : 'col-span-3';
   const positionSpan = 'col-span-3';
 
-  const listKey = `${selectedType}-${currentPage}-${debouncedSearch}-${perPage}`;
+  const listKey = `${selectedType}-${currentPage}-${perPage}`;
 
   const totalCount = Object.values(counts).reduce((a, b) => a + b, 0);
 
   /* ------------------------------ Skeleton View ----------------------------- */
 
-  if (loading && officers.length === 0) {
+  if (!hasLoaded) {
     return (
-      <div className="relative min-h-screen bg-gradient-to-br from-indigo-200 via-violet-100 to-purple-200 p-0 sm:p-5 lg:p-8">
+      <div className="relative min-h-screen bg-ivory p-0">
         <AnimationStyles />
         <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden">
-          <div className="absolute -left-32 -top-32 h-96 w-96 rounded-full bg-violet-300/40 blur-3xl" />
-          <div className="absolute -right-32 top-1/4 h-96 w-96 rounded-full bg-sky-300/30 blur-3xl" />
+          <div className="absolute -left-32 -top-32 h-96 w-96 rounded-full bg-violet-300/40 blur-3xl hidden" />
+          <div className="absolute -right-32 top-1/4 h-96 w-96 rounded-full bg-sky-300/30 blur-3xl hidden" />
         </div>
 
-        <div className="relative mx-auto max-w-[1500px] overflow-hidden bg-white sm:rounded-[1.75rem] sm:shadow-2xl sm:shadow-violet-300/40 sm:ring-1 sm:ring-white/70">
+        <div className="relative mx-auto max-w-[1500px]">
           {/* App bar skeleton */}
           <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3.5 sm:px-6">
             <div className="flex items-center gap-3">
@@ -671,19 +670,19 @@ export default function OfficersPage() {
             <div className="off-skeleton h-10 w-40 !rounded-full" />
           </div>
 
-          <div className="space-y-6 bg-[#f7f6fd] p-3 sm:p-6 lg:p-7">
+          <div className="space-y-6 px-4 py-5 sm:px-8 sm:py-6 lg:px-10">
             {/* KPI cards skeleton */}
             <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4 lg:gap-5">
               {[...Array(6)].map((_, i) => (
-                <div key={i} className="off-skeleton h-[196px] !rounded-3xl" />
+                <div key={i} className="off-skeleton h-[196px] !rounded-2xl" />
               ))}
             </div>
 
             {/* Search skeleton */}
-            <div className="off-skeleton h-[76px] !rounded-3xl" />
+            <div className="off-skeleton h-[76px] !rounded-2xl" />
 
             {/* Table skeleton */}
-            <div className="rounded-3xl bg-white shadow-sm ring-1 ring-slate-100 overflow-hidden">
+            <div className="rounded-2xl bg-white shadow-sm ring-1 ring-slate-100 overflow-hidden">
               <div className="px-6 py-4 flex items-center gap-3 border-b border-slate-100">
                 <div className="off-skeleton h-4 w-40 !rounded-full" />
                 <div className="off-skeleton h-5 w-12 !rounded-full" />
@@ -711,33 +710,29 @@ export default function OfficersPage() {
   /* -------------------------------- Main View ------------------------------- */
 
   return (
-    <div className="relative min-h-screen bg-gradient-to-br from-indigo-200 via-violet-100 to-purple-200 p-0 sm:p-5 lg:p-8">
+    <div className="relative min-h-screen bg-ivory p-0">
       <AnimationStyles />
 
       {/* --------------------- Decorative ambient background --------------------- */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
-        <div className="off-blob-a absolute -left-32 -top-32 h-96 w-96 rounded-full bg-violet-300/40 blur-3xl" />
-        <div className="off-blob-b absolute -right-32 top-1/4 h-96 w-96 rounded-full bg-sky-300/30 blur-3xl" />
-        <div className="off-blob-c absolute -bottom-32 left-1/3 h-96 w-96 rounded-full bg-fuchsia-300/25 blur-3xl" />
+        <div className="off-blob-a absolute -left-32 -top-32 h-96 w-96 rounded-full bg-violet-300/40 blur-3xl hidden" />
+        <div className="off-blob-b absolute -right-32 top-1/4 h-96 w-96 rounded-full bg-sky-300/30 blur-3xl hidden" />
+        <div className="off-blob-c absolute -bottom-32 left-1/3 h-96 w-96 rounded-full bg-fuchsia-300/25 blur-3xl hidden" />
       </div>
 
-      <div className="relative mx-auto max-w-[1500px] overflow-hidden bg-white sm:rounded-[1.75rem] sm:shadow-2xl sm:shadow-violet-300/40 sm:ring-1 sm:ring-white/70">
+      <div className="relative mx-auto max-w-[1500px]">
 
         {/* ------------------------------- App bar ------------------------------ */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-white px-4 py-3.5 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 pb-2 pt-6 sm:px-8 lg:px-10">
           <div className="flex min-w-0 items-center gap-3">
-
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white shadow-sm">
-              <Users className="h-4 w-4" />
-            </span>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h1 className="truncate text-sm font-bold text-slate-900">Officers Directory</h1>
+                <h1 className="truncate font-display text-[1.75rem] font-medium leading-tight text-slate-900 sm:text-3xl">Officers Directory</h1>
                 <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-bold tabular-nums text-violet-600 ring-1 ring-inset ring-violet-500/15">
                   {totalCount}
                 </span>
               </div>
-              <p className="truncate text-[11px] text-slate-400">
+              <p className="mt-0.5 truncate text-xs text-slate-500">
                 {new Date().toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' })}
               </p>
             </div>
@@ -757,7 +752,7 @@ export default function OfficersPage() {
             </button>
             <button
               onClick={() => handleCreateNew(selectedType === 'all' ? null : selectedType === 'Other' ? 'Other' : selectedType)}
-              className="group inline-flex items-center justify-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-slate-900/10 transition-all duration-300 hover:-translate-y-0.5 hover:bg-slate-800 active:scale-[0.98]"
+              className="group inline-flex items-center justify-center gap-2 rounded-full bg-royal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-royal-900/15 transition-all duration-300 hover:-translate-y-0.5 hover:bg-royal-800 active:scale-[0.98]"
             >
               <Plus className="h-4 w-4 transition-transform duration-300 group-hover:rotate-90" />
               Create New Record
@@ -766,7 +761,7 @@ export default function OfficersPage() {
         </div>
 
         {/* ------------------------------- Content ------------------------------ */}
-        <div className="space-y-6 bg-[#f7f6fd] p-3 sm:p-6 lg:p-7">
+        <div className="space-y-6 px-4 py-5 sm:px-8 sm:py-6 lg:px-10">
 
           {/* ------------------------------ Type Stats ------------------------------ */}
           <section className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6 lg:gap-5">
@@ -781,37 +776,37 @@ export default function OfficersPage() {
                   key={stat.key}
                   onClick={() => handleCardClick(stat.key)}
                   style={{ animationDelay: `${90 + i * 90}ms` }}
-                  className={`off-fade-up group relative overflow-hidden rounded-3xl bg-gradient-to-br p-5 text-left transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-slate-900/[0.08] active:scale-[0.98] ring-1 ring-white/70 ${stat.card} ${
-                    active ? 'shadow-md shadow-slate-900/10' : ''
+                  className={`off-fade-up group relative overflow-hidden rounded-2xl p-5 text-left transition-[filter,box-shadow] duration-150 hover:brightness-[0.98] active:scale-[0.99] ${stat.card} ${
+                    active ? 'ring-2 ring-royal-600/40' : ''
                   }`}
                 >
                   <span
                     aria-hidden
-                    className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-white/50 transition-transform duration-300 group-hover:scale-125"
+                    className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-white/50 hidden transition-transform duration-300 group-hover:scale-125"
                   />
 
                   <div className="relative flex items-start justify-between gap-3">
-                    <p className="pt-1.5 text-sm font-semibold text-slate-600">{stat.label}</p>
-                    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/80 shadow-sm transition-transform duration-300 group-hover:scale-110 ${stat.iconTint}`}>
-                      <Icon className="h-5 w-5" />
+                    <p className="pt-1 text-sm font-semibold">{stat.label}</p>
+                    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/70 ${stat.iconTint}`}>
+                      <Icon className="h-4 w-4" />
                     </span>
                   </div>
 
                   <div className="relative mt-3 flex items-end justify-between gap-2">
-                    <span className="text-[2rem] font-extrabold leading-none tracking-tight text-slate-900">
+                    <span className="font-display text-[2rem] font-medium leading-none">
                       <AnimatedNumber value={count} />
                     </span>
-                    <span className="inline-flex items-center gap-0.5 pb-1 text-[10px] font-bold text-slate-500/80">
+                    <span className="inline-flex items-center gap-0.5 pb-1 text-[10px] font-bold opacity-70">
                       <ArrowUpRight className="h-3 w-3" />
                       {pct}%
                     </span>
                   </div>
-                  <p className="relative mt-1.5 text-xs font-medium text-slate-500/80">{stat.caption}</p>
+                  <p className="relative mt-1.5 text-xs font-medium opacity-80">{stat.caption}</p>
 
                   {/* Animated share-of-total progress */}
-                  <div className="relative mt-3.5 h-1.5 overflow-hidden rounded-full bg-white/60">
+                  <div className="relative mt-3.5 h-1 overflow-hidden rounded-full bg-white/70">
                     <div
-                      className={`h-full rounded-full bg-gradient-to-r ${stat.accent} transition-all duration-700 ease-out`}
+                      className={`h-full rounded-full ${stat.accent} transition-all duration-700 ease-out`}
                       style={{ width: `${pct}%` }}
                     />
                   </div>
@@ -821,7 +816,7 @@ export default function OfficersPage() {
           </section>
 
           {/* ------------------------------- Search Bar ----------------------------- */}
-          <section className="off-fade-up rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-100 lg:p-5" style={{ animationDelay: '420ms' }}>
+          <section className="off-fade-up rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-100 lg:p-5" style={{ animationDelay: '420ms' }}>
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
               <div className="relative max-w-xl flex-1">
                 <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -882,7 +877,7 @@ export default function OfficersPage() {
 
           {/* --------------------------------- Table -------------------------------- */}
           <section ref={tableRef} className="off-fade-up" style={{ animationDelay: '500ms' }}>
-            <div className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-100">
+            <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-100">
 
               {/* Table header */}
               <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 lg:px-6">
@@ -891,7 +886,7 @@ export default function OfficersPage() {
                   <span className={`flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-sm ${header.gradient}`}>
                     <HeaderIcon className="h-4 w-4" />
                   </span>
-                  <h2 className="truncate text-sm font-bold text-slate-900">
+                  <h2 className="font-display truncate text-sm font-medium text-slate-900">
                     {selectedType === 'all' ? 'All records' : header.title}
                     {(searchQuery || filtersOn) && <span className="font-medium text-slate-400"> · search results</span>}
                   </h2>
@@ -940,12 +935,12 @@ export default function OfficersPage() {
                 </div>
               )}
 
-              <div className={`transition-opacity duration-300 ${loading ? 'pointer-events-none opacity-50' : ''}`}>
+              <div className={`transition-opacity duration-300 ${loading ? 'opacity-80' : ''}`}>
                 {filteredOfficers.length === 0 && !loading ? (
                   /* Empty state */
                   <div className="off-fade-in flex flex-col items-center justify-center py-20 text-center">
                     <div className="relative">
-                      <div className="absolute inset-0 -m-3 rounded-3xl bg-violet-100/60 blur-xl" />
+                      <div className="absolute inset-0 -m-3 rounded-2xl bg-violet-100/60 blur-xl" />
                       <div className={`off-pop relative flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br ${header.gradient} shadow-lg ${header.glow}`}>
                         <User className="h-8 w-8 text-white" />
                       </div>
@@ -954,7 +949,7 @@ export default function OfficersPage() {
                     <p className="mt-1 text-sm text-slate-500">Try adjusting your search, or create a new record.</p>
                     <button
                       onClick={() => handleCreateNew(selectedType === 'all' ? null : selectedType === 'Other' ? 'Other' : selectedType)}
-                      className="mt-5 inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-slate-900/10 transition-all duration-200 hover:-translate-y-0.5 hover:bg-slate-800 active:scale-[0.98]"
+                      className="mt-5 inline-flex items-center gap-2 rounded-full bg-royal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-royal-900/15 transition-all duration-200 hover:-translate-y-0.5 hover:bg-royal-800 active:scale-[0.98]"
                     >
                       <Plus className="h-4 w-4" /> Create New Record
                     </button>
@@ -1293,8 +1288,8 @@ export default function OfficersPage() {
 
 <div className="off-panel fixed inset-y-0 right-0 z-50 flex h-full w-full flex-col bg-white shadow-2xl sm:max-w-xl lg:max-w-2xl">              {/* Gradient header */}
               <div className={`relative flex-shrink-0 overflow-hidden bg-gradient-to-br ${config.panelGradient} px-6 pb-5 pt-6`}>
-                <div className="absolute -right-20 -top-20 h-56 w-56 rounded-full bg-white/10 blur-3xl" />
-                <div className="absolute -bottom-24 -left-16 h-48 w-48 rounded-full bg-white/5 blur-3xl" />
+                <div className="absolute -right-20 -top-20 h-56 w-56 rounded-full bg-white/10 blur-3xl hidden" />
+                <div className="absolute -bottom-24 -left-16 h-48 w-48 rounded-full bg-white/5 blur-3xl hidden" />
 
                 <div className="relative">
                   <div className="flex items-start justify-between gap-3">
@@ -1325,7 +1320,7 @@ export default function OfficersPage() {
                       {getInitials(selectedOfficer.name)}
                     </div>
                     <div className="min-w-0">
-                      <h2 className="line-clamp-2 text-xl font-bold leading-snug text-white">
+                      <h2 className="font-display line-clamp-2 text-xl font-medium leading-snug text-white">
                         {selectedOfficer.name || 'N/A'}
                       </h2>
                       {selectedOfficer.current_position && (
@@ -1377,7 +1372,7 @@ export default function OfficersPage() {
                 <button
                   type="button"
                   onClick={() => handleEdit(selectedOfficer)}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-full bg-slate-900 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-slate-800"
+                  className="flex flex-1 items-center justify-center gap-2 rounded-full bg-royal-700 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-royal-800"
                 >
                   <Pencil className="h-4 w-4" />
                   Edit
@@ -1414,7 +1409,7 @@ export default function OfficersPage() {
             className="off-overlay absolute inset-0 bg-slate-900/50 backdrop-blur-sm"
             onClick={() => { if (!deleteLoading) { setDeleteTarget(null); setDeleteError(null); } }}
           />
-          <div className="off-modal relative w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl">
+          <div className="off-modal relative w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-rose-50">
               <Trash2 className="h-5 w-5 text-rose-500" />
             </div>

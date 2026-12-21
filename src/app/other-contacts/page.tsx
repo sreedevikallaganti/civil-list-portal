@@ -164,7 +164,7 @@ export default function OtherContactsPage() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">
+          <h1 className="text-3xl font-medium text-gray-900">
             {selectedCategory === 'all' ? 'Other Contacts' : 
              selectedCategory === 'Personal' ? 'Personal Contacts' :
              selectedCategory === 'Professional' ? 'Professional Contacts' :
@@ -490,7 +490,7 @@ export default function OtherContactsPage() {
                     </div>
                   )}
                   <div>
-                    <h2 className="text-lg font-bold text-gray-900 leading-tight">{selectedContact.name || 'Unknown'}</h2>
+                    <h2 className="font-display text-lg font-medium text-gray-900 leading-tight">{selectedContact.name || 'Unknown'}</h2>
                     <span className={`inline-flex px-2 py-0.5 text-[10px] font-bold rounded-full mt-1 ${
                       selectedContact.category === 'Personal' ? 'bg-blue-100 text-blue-700' :
                       selectedContact.category === 'Professional' ? 'bg-indigo-100 text-indigo-700' :

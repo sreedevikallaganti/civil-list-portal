@@ -28,6 +28,8 @@ import { serviceOf } from "@/lib/officerDirectory";
 import { hydrate, useLivePeople } from "@/lib/liveDirectory";
 import { useNow } from "@/lib/useNow";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
+import SectionTiles from "@/components/dashboard/SectionTiles";
+import DashboardCharts from "@/components/dashboard/DashboardCharts";
 
 /* ────────────────────────────────────────────────
    PERF: self-hosted font via next/font (no render-blocking
@@ -112,18 +114,6 @@ type DashboardStats = {
 /* replies to the Google Calendar invitations of upcoming meetings ("Awaiting confirmation") */
 type Replies = { accepted: number; declined: number; tentative: number; waiting: number } | null;
 
-type ActivityRange = "week" | "month";
-
-type ActivityBucket = {
-  key: string;
-  shortLabel: string;
-  fullLabel: string;
-  scheduled: number;
-  completed: number;
-  cancelled: number;
-  total: number;
-};
-
 type KpiAccent = "blue" | "violet" | "rose" | "emerald";
 
 type DashboardCache = {
@@ -164,10 +154,10 @@ const STATUS_STYLES: Record<string, { label: string; dot: string; badge: string 
 };
 
 const KPI_THEME: Record<KpiAccent, { card: string; icon: string; trend: string }> = {
-  blue:    { card: "from-sky-100 to-blue-100",      icon: "bg-white text-sky-600",     trend: "text-sky-700" },
-  violet:  { card: "from-violet-100 to-purple-100", icon: "bg-white text-violet-600",  trend: "text-violet-700" },
-  rose:    { card: "from-rose-100 to-pink-100",     icon: "bg-white text-rose-600",    trend: "text-rose-700" },
-  emerald: { card: "from-emerald-100 to-green-100", icon: "bg-white text-emerald-600", trend: "text-emerald-700" },
+  blue:    { card: "from-sky-100 to-blue-100",      icon: "bg-royal-50 text-royal-700",     trend: "text-sky-700" },
+  violet:  { card: "from-violet-100 to-purple-100", icon: "bg-royal-50 text-royal-700",  trend: "text-violet-700" },
+  rose:    { card: "from-rose-100 to-pink-100",     icon: "bg-royal-50 text-royal-700",    trend: "text-rose-700" },
+  emerald: { card: "from-emerald-100 to-green-100", icon: "bg-royal-50 text-royal-700", trend: "text-emerald-700" },
 };
 
 /* ────────────────────────────────────────────────
@@ -343,69 +333,6 @@ function writeCache(data: Omit<DashboardCache, "savedAt">) {
 }
 
 /* ────────────────────────────────────────────────
-   Meeting Activity data
-──────────────────────────────────────────────── */
-
-function buildActivityData(
-  meetings: Meeting[],
-  dateMap: Map<string, Date | null>,
-  range: ActivityRange
-): ActivityBucket[] {
-  const buckets: ActivityBucket[] = [];
-  const now = new Date();
-
-  if (range === "week") {
-    for (let i = 6; i >= 0; i -= 1) {
-      const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
-      buckets.push({
-        key: day.toDateString(),
-        shortLabel: day.toLocaleDateString("en-US", { weekday: "short" }),
-        fullLabel: day.toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "short" }),
-        scheduled: 0,
-        completed: 0,
-        cancelled: 0,
-        total: 0,
-      });
-    }
-  } else {
-    for (let i = 5; i >= 0; i -= 1) {
-      const month = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      buckets.push({
-        key: `${month.getFullYear()}-${month.getMonth()}`,
-        shortLabel: month.toLocaleDateString("en-US", { month: "short" }),
-        fullLabel: month.toLocaleDateString("en-US", { month: "long", year: "numeric" }),
-        scheduled: 0,
-        completed: 0,
-        cancelled: 0,
-        total: 0,
-      });
-    }
-  }
-
-  const bucketIndex = new Map(buckets.map((bucket, index) => [bucket.key, index]));
-
-  for (const meeting of meetings) {
-    const date = dateMap.get(meeting.id);
-    if (!date) continue;
-
-    const key = range === "week" ? date.toDateString() : `${date.getFullYear()}-${date.getMonth()}`;
-    const index = bucketIndex.get(key);
-    if (index === undefined) continue;
-
-    const bucket = buckets[index];
-    const status = getMeetingStatus(meeting);
-
-    if (isCompleted(status)) bucket.completed += 1;
-    else if (isCancelled(status)) bucket.cancelled += 1;
-    else bucket.scheduled += 1;
-
-    bucket.total += 1;
-  }
-
-  return buckets;
-}
-
-/* ────────────────────────────────────────────────
    Data fetching
 ──────────────────────────────────────────────── */
 
@@ -501,34 +428,26 @@ function StatCard({
       data-tooltip={tooltip}
       onClick={onClick}
       style={{ animationDelay: `${delay}ms` }}
-      className={`anim-fade-up group relative w-full cursor-pointer overflow-hidden rounded-3xl bg-gradient-to-br p-5 text-left transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-slate-900/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/20 active:scale-[0.98] ${theme.card}`}
+      className="anim-fade-up group relative w-full cursor-pointer rounded-2xl border border-stone-line bg-white p-5 text-left transition-colors duration-150 hover:border-royal-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-royal-600/30 active:scale-[0.99]"
     >
-      <span
-        aria-hidden
-        className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-white/50 transition-transform duration-300 group-hover:scale-125"
-      />
-
-      <div className="relative flex items-start justify-between gap-3">
-        <p className="pt-1.5 text-sm font-semibold text-slate-600">{label}</p>
-        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full shadow-sm transition-transform duration-300 group-hover:scale-110 ${theme.icon}`}>
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm font-medium text-slate-500">{label}</p>
+        <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg [&>svg]:h-4 [&>svg]:w-4 ${theme.icon}`}>
           {icon}
         </span>
       </div>
 
-      <div className="relative mt-4">
+      <div className="mt-3">
         {loading ? (
-          <div className="skeleton h-8 w-16 rounded-xl" />
+          <div className="skeleton h-9 w-16 rounded-lg" />
         ) : (
-          <p className="text-[1.85rem] font-extrabold leading-none tracking-tight text-slate-900">
+          <p className="font-display text-4xl font-medium leading-none text-slate-900">
             {typeof value === "number" ? <AnimatedNumber value={value} /> : value}
           </p>
         )}
 
         {!loading && sub && (
-          <p className="mt-2 flex items-center gap-1 text-xs font-medium text-slate-500">
-            <TrendingUp className={`h-3.5 w-3.5 ${theme.trend}`} />
-            {sub}
-          </p>
+          <p className="mt-2 text-xs text-slate-500">{sub}</p>
         )}
       </div>
     </button>
@@ -595,7 +514,7 @@ function EmptyMeetings({
       <button
         type="button"
         onClick={onCreate}
-        className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-full bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-slate-800 active:scale-[0.98]"
+        className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-full bg-royal-700 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-royal-800 active:scale-[0.98]"
       >
         <Plus className="h-4 w-4" />
         New Meeting
@@ -769,140 +688,6 @@ function UpcomingPagination({
   );
 }
 
-function TooltipRow({ label, value, dotClass }: { label: string; value: number; dotClass: string }) {
-  return (
-    <p className="flex items-center justify-between text-[11px]">
-      <span className="flex items-center gap-1.5 text-slate-300">
-        <span className={`h-1.5 w-1.5 rounded-full ${dotClass}`} />
-        {label}
-      </span>
-      <span className="font-semibold text-white">{value}</span>
-    </p>
-  );
-}
-
-function ActivityChart({ data, range }: { data: ActivityBucket[]; range: ActivityRange }) {
-  const maxTotal = Math.max(...data.map((bucket) => bucket.total), 1);
-  const totalInPeriod = data.reduce((sum, bucket) => sum + bucket.total, 0);
-  const now = new Date();
-  const todayKey = range === "week" ? now.toDateString() : `${now.getFullYear()}-${now.getMonth()}`;
-
-  return (
-    <div className="relative">
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-44" aria-hidden>
-        {[0, 25, 50, 75, 100].map((pos) => (
-          <div
-            key={pos}
-            className="absolute inset-x-0 border-t border-dashed border-slate-200/80"
-            style={{ top: `${pos}%` }}
-          />
-        ))}
-      </div>
-
-      <div
-        className="relative flex h-44 gap-1.5 sm:gap-3"
-        role="img"
-        aria-label={`Meeting activity chart showing ${totalInPeriod} meetings in the selected period`}
-      >
-        {data.map((bucket) => {
-          const barHeight = bucket.total > 0 ? Math.max((bucket.total / maxTotal) * 100, 8) : 0;
-
-          return (
-            <div key={bucket.key} className="group relative flex h-full flex-1 cursor-default flex-col justify-end">
-              <div
-                className="pointer-events-none absolute left-1/2 z-20 hidden w-36 -translate-x-1/2 rounded-2xl bg-slate-900/95 p-3 text-left shadow-xl group-hover:block sm:w-40"
-                style={{ bottom: `calc(${barHeight}% + 10px)` }}
-              >
-                <p className="text-xs font-semibold text-white">{bucket.fullLabel}</p>
-                <div className="mt-2 space-y-1">
-                  <TooltipRow label="Scheduled" value={bucket.scheduled} dotClass="bg-violet-400" />
-                  <TooltipRow label="Completed" value={bucket.completed} dotClass="bg-emerald-400" />
-                  <TooltipRow label="Cancelled" value={bucket.cancelled} dotClass="bg-slate-400" />
-                </div>
-                <div className="mt-2 flex items-center justify-between border-t border-white/10 pt-1.5">
-                  <span className="text-[11px] text-slate-400">Total</span>
-                  <span className="text-[11px] font-bold text-white">{bucket.total}</span>
-                </div>
-              </div>
-
-              <div
-                className="flex w-full flex-col justify-end overflow-hidden rounded-t-xl transition-all duration-300"
-                style={{ height: `${barHeight}%` }}
-              >
-                {bucket.cancelled > 0 && (
-                  <div className="w-full bg-slate-300" style={{ height: `${(bucket.cancelled / bucket.total) * 100}%` }} />
-                )}
-                {bucket.completed > 0 && (
-                  <div className="w-full bg-emerald-500" style={{ height: `${(bucket.completed / bucket.total) * 100}%` }} />
-                )}
-                {bucket.scheduled > 0 && (
-                  <div className="w-full bg-violet-500" style={{ height: `${(bucket.scheduled / bucket.total) * 100}%` }} />
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="mt-2 flex gap-1.5 sm:gap-3">
-        {data.map((bucket) => (
-          <div key={bucket.key} className="flex-1 text-center">
-            <span className={`text-xs ${bucket.key === todayKey ? "font-bold text-violet-600" : "font-medium text-slate-500"}`}>
-              {bucket.shortLabel}
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function ChartSkeleton() {
-  return (
-    <div aria-hidden>
-      <div className="flex h-44 gap-1.5 sm:gap-3">
-        {[75, 40, 90, 55, 30, 65, 45].map((height, index) => (
-          <div key={index} className="flex h-full flex-1 flex-col justify-end">
-            <div className="skeleton w-full rounded-t-xl" style={{ height: `${height}%` }} />
-          </div>
-        ))}
-      </div>
-      <div className="mt-2 flex gap-1.5 sm:gap-3">
-        {Array.from({ length: 7 }).map((_, index) => (
-          <div key={index} className="skeleton h-3 flex-1 rounded-full" />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function ActivityEmpty({ range }: { range: ActivityRange }) {
-  return (
-    <div className="anim-fade-up flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-6 py-10 text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white shadow-sm">
-        <BarChart3 className="h-6 w-6 text-slate-400" />
-      </div>
-      <p className="mt-3 text-sm font-semibold text-slate-700">No meeting activity in this period</p>
-      <p className="mt-1 max-w-xs text-xs leading-relaxed text-slate-500">
-        {range === "week"
-          ? "No meetings were recorded in the last 7 days."
-          : "No meetings were recorded in the last 6 months."}{" "}
-        Try a different range or schedule a new meeting.
-      </p>
-    </div>
-  );
-}
-
-function LegendDot({ label, dotClass }: { label: string; dotClass: string }) {
-  return (
-    <span className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
-      <span className={`h-2 w-2 rounded-full ${dotClass}`} />
-      {label}
-    </span>
-  );
-}
-
-
 /* ────────────────────────────────────────────────
    Dashboard Page
 ──────────────────────────────────────────────── */
@@ -921,7 +706,6 @@ export default function DashboardPage() {
   const [greeting, setGreeting] = useState("Welcome back");
   const [userName, setUserName] = useState("Admin");
   const [todayLabel, setTodayLabel] = useState("");
-  const [activityRange, setActivityRange] = useState<ActivityRange>("week");
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteQuery, setPaletteQuery] = useState("");
   const openPalette = useCallback((query = "") => {
@@ -1228,12 +1012,6 @@ export default function DashboardPage() {
     setUpcomingPage(1);
   }, [search]);
 
-  const activityData = useMemo(
-    () => buildActivityData(meetings, meetingDates, activityRange),
-    [meetings, meetingDates, activityRange]
-  );
-  const hasActivity = activityData.some((bucket) => bucket.total > 0);
-
   const stats: DashboardStats = useMemo(() => {
     let scheduled = 0;
     let completed = 0;
@@ -1376,38 +1154,35 @@ export default function DashboardPage() {
   return (
     <ProtectedRoute>
       <div
-        className={`${inter.className} dash-root relative min-h-screen bg-gradient-to-br from-indigo-200 via-violet-100 to-purple-200 p-0 sm:p-5 lg:p-8`}
+        className={`${inter.className} dash-root relative min-h-screen bg-ivory p-0`}
       >
         <CustomStyles />
 
         {/* PERF: lighter blur + GPU layers for the animated background */}
         <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden">
-          <div className="anim-blob absolute -left-32 -top-32 h-96 w-96 transform-gpu rounded-full bg-violet-300/40 blur-2xl" />
+          <div className="anim-blob absolute -left-32 -top-32 h-96 w-96 transform-gpu rounded-full bg-violet-300/40 blur-2xl hidden" />
           <div
-            className="anim-blob absolute -right-32 top-1/4 h-96 w-96 transform-gpu rounded-full bg-sky-300/30 blur-2xl"
+            className="anim-blob absolute -right-32 top-1/4 h-96 w-96 transform-gpu rounded-full bg-sky-300/30 blur-2xl hidden"
             style={{ animationDelay: "-4s" }}
           />
           <div
-            className="anim-blob absolute -bottom-32 left-1/3 h-96 w-96 transform-gpu rounded-full bg-fuchsia-300/25 blur-2xl"
+            className="anim-blob absolute -bottom-32 left-1/3 h-96 w-96 transform-gpu rounded-full bg-fuchsia-300/25 blur-2xl hidden"
             style={{ animationDelay: "-8s" }}
           />
         </div>
 
-        <div className="relative mx-auto max-w-[1500px] overflow-hidden bg-white sm:rounded-[1.75rem] sm:shadow-2xl sm:shadow-violet-300/40 sm:ring-1 sm:ring-white/70">
+        <div className="relative mx-auto max-w-[1500px]">
           {/* ── App bar ── */}
-          <div className="flex flex-wrap items-center lg:flex-nowrap justify-between gap-4 border-b border-slate-100 bg-white px-4 py-5 sm:px-6 sm:py-6">
+          <div className="flex flex-wrap items-center lg:flex-nowrap justify-between gap-4 px-4 pb-2 pt-7 sm:px-8 lg:px-10">
             <div className="flex min-w-0 flex-1 items-center gap-4">
-              <span className="anim-scale-in flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-slate-900 to-slate-700 text-white shadow-lg shadow-slate-900/20 sm:h-16 sm:w-16">
-                <CalendarDays className="h-6 w-6 sm:h-7 sm:w-7" />
-              </span>
+              
               <div className="min-w-0">
-                <h1 className="anim-fade-up text-xl font-extrabold leading-tight tracking-tight text-slate-900 [overflow-wrap:anywhere] sm:text-2xl xl:text-[1.75rem]">
-                  {greeting},{" "}
-                  <span className="bg-gradient-to-r from-violet-700 to-fuchsia-600 bg-clip-text text-transparent">{userName}</span>
-                </h1>
-                <p className="anim-fade-up mt-1 truncate text-xs font-medium text-slate-400 sm:text-sm" style={{ animationDelay: "40ms" }}>
+                <p className="anim-fade-up truncate text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
                   {todayLabel || "Meeting Management"}
                 </p>
+                <h1 className="anim-fade-up mt-1.5 text-[1.75rem] font-medium leading-tight text-slate-900 [overflow-wrap:anywhere] sm:text-4xl" style={{ animationDelay: "40ms" }}>
+                  {greeting}, <em className="font-medium text-royal-700">{userName}</em>
+                </h1>
               </div>
             </div>
 
@@ -1426,7 +1201,7 @@ export default function DashboardPage() {
                   }}
                   placeholder="Search meetings, officers..."
                   aria-label="Search meetings, officers and commands"
-                  className="h-11 w-60 rounded-full border border-slate-200 bg-slate-50/80 pl-11 pr-16 text-sm text-slate-900 placeholder-slate-400 transition-all duration-200 hover:border-slate-300 hover:bg-white focus:outline-none xl:w-72"
+                  className="h-11 w-60 rounded-xl border border-stone-line bg-white pl-11 pr-16 text-sm text-slate-900 placeholder-slate-400 transition-all duration-200 hover:border-slate-300 hover:bg-white focus:outline-none xl:w-72"
                 />
                 <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-400">
                   Ctrl K
@@ -1438,7 +1213,7 @@ export default function DashboardPage() {
                 type="button"
                 onClick={() => openPalette()}
                 aria-label="Search meetings, officers and commands"
-                className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition-all duration-200 hover:-translate-y-0.5 hover:text-violet-600 active:scale-95 md:hidden"
+                className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-stone-line bg-white text-slate-500 transition-colors duration-150 hover:text-royal-700 active:scale-95 md:hidden"
               >
                 <Search className="h-4 w-4" />
               </button>
@@ -1449,13 +1224,12 @@ export default function DashboardPage() {
                 onClick={() => goTo("/recap")}
                 aria-label={`Open ${currentYear} yearly recap`}
                 title="Yearly Recap (R)"
-                className="group relative inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border border-violet-200 bg-gradient-to-r from-violet-50 to-fuchsia-50 px-3.5 text-sm font-semibold text-violet-700 transition-all duration-200 hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-md hover:shadow-violet-500/10 active:scale-95"
+                className="group relative inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-stone-line bg-white px-3.5 text-sm font-semibold text-slate-700 transition-colors duration-150 hover:border-gold-300 hover:text-gold-700"
               >
                 <Sparkles className="h-4 w-4 transition-transform duration-300 group-hover:rotate-12 group-hover:scale-110" />
                 <span className="hidden xl:inline">Recap {currentYear}</span>
                 <span className="absolute -right-0.5 -top-0.5 flex h-2.5 w-2.5">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-fuchsia-400 opacity-60 motion-reduce:animate-none" />
-                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-fuchsia-500" />
+                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-gold-500" />
                 </span>
               </button>
 
@@ -1465,7 +1239,7 @@ export default function DashboardPage() {
                 onClick={() => goTo("/calendar")}
                 aria-label="Open calendar"
                 data-tooltip="Open the calendar"
-                className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition-all duration-200 hover:-translate-y-0.5 hover:text-violet-600 active:scale-95"
+                className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-stone-line bg-white text-slate-500 transition-colors duration-150 hover:text-royal-700 active:scale-95"
               >
                 <CalendarDays className="h-4 w-4" />
               </button>
@@ -1475,7 +1249,7 @@ export default function DashboardPage() {
                 type="button"
                 onClick={openCreatePanel}
                 data-tooltip="Schedule a new meeting  ·  shortcut N"
-                className="group inline-flex h-11 cursor-pointer items-center gap-2 rounded-full bg-slate-900 px-5 text-sm font-semibold text-white shadow-lg shadow-slate-900/10 transition-all duration-300 hover:-translate-y-0.5 hover:bg-slate-800 active:scale-[0.98]"
+                className="group inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl bg-royal-700 px-5 text-sm font-semibold text-white shadow-lg shadow-royal-900/15 transition-all duration-300 hover:-translate-y-0.5 hover:bg-royal-800 active:scale-[0.98]"
               >
                 <Plus className="h-4 w-4 transition-transform duration-300 group-hover:rotate-90" />
                 <span className="hidden sm:inline">New Meeting</span>
@@ -1485,7 +1259,7 @@ export default function DashboardPage() {
           </div>
 
           {/* ── Content ── */}
-          <div className="space-y-6 bg-[#f7f6fd] p-3 sm:p-6 lg:p-7">
+          <div className="space-y-6 px-4 py-5 sm:px-8 sm:py-6 lg:px-10">
             {/* Error banner */}
             {error && (
               <div className="anim-fade-up flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700 shadow-sm">
@@ -1569,19 +1343,25 @@ export default function DashboardPage() {
               />
             </section>
 
+            {/* ── This month, by section (colour per section: IAS, IPS, IFS, IRS, Contacts, Employees, Associates) ── */}
+            <SectionTiles meetings={liveMeetings} loading={loading} />
+
+            {/* ── Charts: by month · by status · top places ── */}
+            <DashboardCharts meetings={liveMeetings} loading={loading} />
+
             {/* ── Main grid ── */}
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-5 xl:grid-cols-3">
               {/* Left column */}
-              <div className="space-y-6 lg:col-span-3 xl:col-span-2">
+              <div className="flex flex-col gap-6 lg:col-span-3 xl:col-span-2 [&>section:last-child]:flex-1">
                 {/* Upcoming meetings */}
                 <section
                   id="upcoming-meetings"
-                  className="anim-fade-up scroll-mt-4 overflow-hidden rounded-3xl border border-violet-100 bg-white shadow-sm"
+                  className="anim-fade-up scroll-mt-4 overflow-hidden rounded-2xl border border-stone-line bg-white shadow-sm"
                   style={{ animationDelay: "40ms" }}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
                     <div className="flex items-center gap-2.5">
-                      <h2 className="text-base font-bold text-slate-900">Upcoming Meetings</h2>
+                      <h2 className="font-display text-lg font-medium text-slate-900">Upcoming Meetings</h2>
                       <span className="rounded-full bg-violet-50 px-2.5 py-0.5 text-xs font-bold tabular-nums text-violet-700">
                         {filteredUpcomingMeetings.length}
                       </span>
@@ -1686,70 +1466,10 @@ export default function DashboardPage() {
                 <VisitPlannerCard meetings={meetings} loading={loading} delay={80} />
 
                 {!loading && <OnThisDayCard meetings={meetings} onOpenMeeting={openMeetingDetails} delay={120} />}
-
-                {/* Activity chart */}
-                <section
-                  className="anim-fade-up rounded-3xl border border-violet-100 bg-white p-5 shadow-sm"
-                  style={{ animationDelay: "140ms" }}
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <h2 className="text-base font-bold text-slate-900">Meeting Activity</h2>
-                      <p className="mt-0.5 text-xs text-slate-500">
-                        {activityRange === "week" ? "Last 7 days" : "Last 6 months"}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-1 rounded-full bg-slate-100 p-1">
-                      {(["week", "month"] as ActivityRange[]).map((range) => (
-                        <button
-                          key={range}
-                          type="button"
-                          onClick={() => setActivityRange(range)}
-                          className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold capitalize transition-all duration-200 ${
-                            activityRange === range ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"
-                          }`}
-                        >
-                          {range}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="mt-5">
-                    {loading ? (
-                      <ChartSkeleton />
-                    ) : !hasActivity ? (
-                      <ActivityEmpty range={activityRange} />
-                    ) : (
-                      <ActivityChart data={activityData} range={activityRange} />
-                    )}
-                  </div>
-
-                  {!loading && hasActivity && (
-                    <>
-                      <div className="mt-5 flex flex-wrap items-center gap-4 border-t border-slate-100 pt-4">
-                        <LegendDot label="Scheduled" dotClass="bg-violet-500" />
-                        <LegendDot label="Completed" dotClass="bg-emerald-500" />
-                        <LegendDot label="Cancelled" dotClass="bg-slate-300" />
-                      </div>
-                    </>
-                  )}
-
-                  {/* all-time totals in one line (replaces the Status Breakdown card and Completion Rate) */}
-                  {!loading && stats.totalMeetings > 0 && (
-                    <p className={`text-xs text-slate-500 ${hasActivity ? "mt-3" : "mt-4 border-t border-slate-100 pt-4"}`}>
-                      <span className="font-semibold text-slate-700">All time: {stats.totalMeetings} meetings</span>
-                      {" · "}{stats.completed} completed ({stats.completionRate}%)
-                      {" · "}{stats.scheduled} scheduled
-                      {stats.rescheduled > 0 && <>{" · "}{stats.rescheduled} rescheduled</>}
-                      {stats.cancelled > 0 && <>{" · "}{stats.cancelled} cancelled</>}
-                    </p>
-                  )}
-                </section>
               </div>
 
               {/* Right column */}
-              <div className="space-y-6 lg:col-span-2 xl:col-span-1">
+              <div className="flex flex-col gap-6 lg:col-span-2 xl:col-span-1 [&>section:last-child]:flex-1">
                 {/* Yearly recap — top of the column so it's visible without scrolling */}
                 <RecapTeaserCard meetings={liveMeetings} loading={loading} delay={60} />
 

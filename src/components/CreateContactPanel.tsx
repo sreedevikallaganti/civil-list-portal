@@ -118,7 +118,7 @@ export default function CreateContactPanel({ isOpen, onClose, onSuccess, contact
         
         <div className="flex items-center justify-between p-5 border-b border-gray-200 bg-gradient-to-r from-teal-50 to-emerald-50">
           <div>
-            <h2 className="text-lg font-bold text-gray-900">{isEditMode ? 'Edit Contact' : 'Create New Contact'}</h2>
+            <h2 className="font-display text-lg font-medium text-gray-900">{isEditMode ? 'Edit Contact' : 'Create New Contact'}</h2>
             <p className="text-xs text-gray-600 mt-0.5">Fill in all contact details</p>
           </div>
           <button onClick={onClose} aria-label="Close" className="p-2 hover:bg-white rounded-lg transition-colors">

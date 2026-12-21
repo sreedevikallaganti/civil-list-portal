@@ -1,4 +1,4 @@
-/* sw.js — Civillist service worker (installable app).
+/* sw.js — Brihaspathi Meetings service worker (installable app).
    Deliberately small and safe:
    • Page loads go to the network as usual; only when there is NO connection is the
      branded offline page shown instead of the browser's error.

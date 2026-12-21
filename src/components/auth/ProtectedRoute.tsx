@@ -17,9 +17,9 @@ export default function ProtectedRoute({ children }: { children: ReactNode }) {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-gray-50">
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-gray-200 border-t-blue-600" role="status" aria-label="Loading" />
-        <p className="text-sm font-medium text-gray-500">Verifying your session…</p>
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-ivory">
+        <div className="h-10 w-10 animate-spin rounded-full border-4 border-stone-line border-t-royal-700" role="status" aria-label="Loading" />
+        <p className="text-sm font-medium text-slate-500">Verifying your session…</p>
       </div>
     );
   }

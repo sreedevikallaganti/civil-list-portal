@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
   const record = result.data.record;
   if (record?.status && String(record.status).toLowerCase() !== 'active') {
     return NextResponse.json(
-      { error: 'This account is deactivated and is not authorized to access the Civillist Portal.' },
+      { error: 'This account is deactivated and is not authorized to access the Brihaspathi Meetings Portal.' },
       { status: 403 },
     );
   }

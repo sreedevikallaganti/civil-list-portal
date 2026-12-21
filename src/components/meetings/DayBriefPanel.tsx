@@ -87,13 +87,13 @@ export default function DayBriefPanel({ meetings, onClose, onOpenMeeting }: {
     <div className="fixed inset-0 z-50 flex justify-end">
       <style dangerouslySetInnerHTML={{ __html: PRINT_CSS }} />
       <div className="anim-overlay no-print absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onClick={onClose} />
-      <div id="day-brief" className="anim-panel relative flex h-full w-full flex-col bg-[#f7f6fd] shadow-2xl sm:max-w-xl lg:max-w-2xl">
+      <div id="day-brief" className="anim-panel relative flex h-full w-full flex-col bg-ivory shadow-2xl sm:max-w-xl lg:max-w-2xl">
         {/* header */}
         <div className="bg-gradient-to-br from-slate-900 to-violet-900 px-6 pb-5 pt-6 text-white">
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-violet-200"><FileText className="h-3.5 w-3.5" /> Day brief</p>
-              <h2 className="mt-1 text-xl font-bold">{pretty(day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</h2>
+              <h2 className="font-display mt-1 text-xl font-medium">{pretty(day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</h2>
             </div>
             <div className="no-print flex items-center gap-1">
               <button onClick={() => window.print()} className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold hover:bg-white/25">
@@ -119,7 +119,7 @@ export default function DayBriefPanel({ meetings, onClose, onOpenMeeting }: {
         {/* body */}
         <div className="nice-scroll flex-1 space-y-3 overflow-y-auto p-4 sm:p-6">
           {!items.length && (
-            <div className="rounded-3xl bg-white p-10 text-center ring-1 ring-slate-100">
+            <div className="rounded-2xl bg-white p-10 text-center ring-1 ring-slate-100">
               <Coffee className="mx-auto h-8 w-8 text-slate-300" />
               <p className="mt-3 text-sm font-semibold text-slate-700">No meetings on this day</p>
               <p className="mt-1 text-xs text-slate-400">Use the arrows to look at another day.</p>
@@ -132,7 +132,7 @@ export default function DayBriefPanel({ meetings, onClose, onOpenMeeting }: {
             const gap = timedIdx >= 0 ? gapAfter(timedIdx) : null;
             return (
               <div key={m.id}>
-                <article className="brief-card rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-100 sm:p-5">
+                <article className="brief-card rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-100 sm:p-5">
                   <div className="flex items-start gap-4">
                     <div className="w-14 shrink-0 text-center">
                       <p className="text-lg font-extrabold tabular-nums text-slate-900">{start !== null ? hhmm(start) : '—'}</p>
@@ -192,7 +192,7 @@ export default function DayBriefPanel({ meetings, onClose, onOpenMeeting }: {
                       </div>
 
                       {last && (
-                        <div className="mt-3 rounded-2xl bg-[#f7f6fd] p-3 ring-1 ring-inset ring-violet-100">
+                        <div className="mt-3 rounded-2xl bg-ivory p-3 ring-1 ring-inset ring-stone-line">
                           <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-violet-600">
                             <History className="h-3.5 w-3.5" /> Met {past.length} time{past.length === 1 ? '' : 's'} before · last on {pretty(dayOf(last))}
                           </p>

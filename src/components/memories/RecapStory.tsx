@@ -141,7 +141,7 @@ function buildSlides(r: Recap, name: string): Slide[] {
               { label: "IAS", sub: "Administrative service", value: r.ias, icon: <Briefcase className="h-6 w-6" />, pct: iasPct },
               { label: "IPS", sub: "Police service", value: r.ips, icon: <ShieldCheck className="h-6 w-6" />, pct: 100 - iasPct },
             ].map((s, i) => (
-              <div key={s.label} className={`mem-fade-up mem-d${(i + 1) as 1 | 2} rounded-3xl bg-white/12 p-4 backdrop-blur`}>
+              <div key={s.label} className={`mem-fade-up mem-d${(i + 1) as 1 | 2} rounded-2xl bg-white/12 p-4 backdrop-blur`}>
                 <div className="flex items-center gap-3">
                   <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-violet-700">{s.icon}</span>
                   <div className="flex-1">
@@ -181,7 +181,7 @@ function buildSlides(r: Recap, name: string): Slide[] {
           <Kicker icon={<Users className="h-3.5 w-3.5" />}>Most met</Kicker>
           <ol className="mt-8 space-y-3">
             {r.topOfficers.slice(0, 3).map((o, i) => (
-              <li key={o.key} className={`mem-fade-up mem-d${(i + 1) as 1 | 2 | 3} flex items-center gap-4 rounded-3xl bg-white/12 p-3.5 backdrop-blur`}>
+              <li key={o.key} className={`mem-fade-up mem-d${(i + 1) as 1 | 2 | 3} flex items-center gap-4 rounded-2xl bg-white/12 p-3.5 backdrop-blur`}>
                 <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-xl font-black ${o.rank === 1 ? "bg-white text-orange-600" : "bg-white/20"}`}>
                   {o.rank}
                 </span>
@@ -368,8 +368,8 @@ export default function RecapStory({ recap, name, onClose }: { recap: Recap; nam
         </div>
 
         {/* soft blobs, same as the dashboard background */}
-        <div aria-hidden className="mem-blob pointer-events-none absolute -right-20 -top-16 h-72 w-72 rounded-full bg-white/10 blur-3xl" />
-        <div aria-hidden className="mem-blob pointer-events-none absolute -bottom-24 -left-16 h-80 w-80 rounded-full bg-fuchsia-300/20 blur-3xl" style={{ animationDelay: "-4s" }} />
+        <div aria-hidden className="mem-blob pointer-events-none absolute -right-20 -top-16 h-72 w-72 rounded-full bg-white/10 blur-3xl hidden" />
+        <div aria-hidden className="mem-blob pointer-events-none absolute -bottom-24 -left-16 h-80 w-80 rounded-full bg-fuchsia-300/20 blur-3xl hidden" style={{ animationDelay: "-4s" }} />
 
         {/* key re-mounts the slide so its animations replay */}
         <div key={i} className="relative z-10 flex flex-1 flex-col justify-center px-7 pb-20 pt-20">

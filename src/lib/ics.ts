@@ -45,7 +45,7 @@ export function buildIcs(opts: {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Civillist//Meetings//EN',
+    'PRODID:-//Brihaspathi Meetings//Meetings//EN',
     'CALSCALE:GREGORIAN',
     cancel ? 'METHOD:CANCEL' : 'METHOD:REQUEST',
     'BEGIN:VEVENT',

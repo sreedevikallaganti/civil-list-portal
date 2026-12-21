@@ -196,17 +196,16 @@ export default function FollowUpsView() {
   const activeTab = TABS.find((x) => x.key === tab)!;
 
   return (
-    <div className="relative min-h-screen bg-gradient-to-br from-indigo-200 via-violet-100 to-purple-200 p-0 sm:p-5 lg:p-8">
-      <div className="relative mx-auto max-w-[1300px] overflow-hidden bg-white sm:rounded-[1.75rem] sm:shadow-2xl sm:shadow-violet-300/40 sm:ring-1 sm:ring-white/70">
+    <div className="relative min-h-screen bg-ivory p-0">
+      <div className="relative mx-auto max-w-[1300px]">
         {/* App bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-white px-4 py-3.5 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 pb-2 pt-6 sm:px-8 lg:px-10">
           <div className="flex min-w-0 items-center gap-3">
             <Link href="/meetings" aria-label="Back to Meetings" data-tooltip="Back to Meetings"
               className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-500 hover:border-violet-200 hover:text-violet-700"><ArrowLeft className="h-4 w-4" /></Link>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white shadow-sm"><ClipboardList className="h-4 w-4" /></span>
             <div className="min-w-0">
-              <h1 className="truncate text-sm font-bold text-slate-900">Follow-ups</h1>
-              <p className="truncate text-[11px] text-slate-400">
+              <h1 className="truncate font-display text-[1.75rem] font-medium leading-tight text-slate-900 sm:text-3xl">Follow-ups</h1>
+              <p className="mt-0.5 truncate text-xs text-slate-500">
                 {loading ? 'Loading meetings…'
                   : counts.overdue ? `${counts.overdue} overdue · ${counts.week} due this week`
                   : counts.week ? `${counts.week} due this week`
@@ -220,7 +219,7 @@ export default function FollowUpsView() {
           </button>
         </div>
 
-        <div className="space-y-4 bg-[#f7f6fd] p-3 sm:p-6">
+        <div className="space-y-4 bg-ivory p-3 sm:p-6">
           {error && (
             <p className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">Couldn’t load the meetings — {error}</p>
           )}
@@ -264,7 +263,7 @@ export default function FollowUpsView() {
                 )}
                 {editable && (
                   <Link href={`/meetings?followup=${focusBare.id}`}
-                    className="inline-flex items-center gap-1 rounded-full bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800">
+                    className="inline-flex items-center gap-1 rounded-full bg-royal-700 px-4 py-2 text-xs font-semibold text-white hover:bg-royal-800">
                     <CalendarPlus className="h-3.5 w-3.5" /> Schedule meeting
                   </Link>
                 )}
@@ -274,7 +273,7 @@ export default function FollowUpsView() {
           )}
 
           {/* tabs + search + calendar button, then the list */}
-          <section className="rounded-3xl border border-violet-100 bg-white shadow-sm">
+          <section className="rounded-2xl border border-stone-line bg-white shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
               <div role="tablist" aria-label="Follow-ups" className="flex flex-wrap gap-1.5">
                 {TABS.map((t) => (
@@ -295,7 +294,7 @@ export default function FollowUpsView() {
                   <CalendarDays className="h-3.5 w-3.5" /> Calendar
                 </button>
                 {calOpen && (
-                  <div className="absolute left-0 top-11 z-30 w-[19rem] shadow-2xl shadow-violet-500/10 sm:left-auto sm:right-0">
+                  <div className="absolute left-0 top-11 z-30 w-[19rem] shadow-2xl shadow-slate-900/5 sm:left-auto sm:right-0">
                     <FollowUpCalendar byDay={byDay} selected={day} focusDate={focusItem?.date || ''}
                       onPick={(d) => { setDay((cur) => (cur === d ? '' : d)); clearFocus(); setCalOpen(false); }} />
                   </div>
@@ -411,7 +410,7 @@ function FollowUpCalendar({ byDay, selected, focusDate, onPick }: {
   const step = (n: number) => setMonth((m) => new Date(m.getFullYear(), m.getMonth() + n, 1));
 
   return (
-    <div className="rounded-3xl border border-violet-100 bg-white p-4 shadow-sm">
+    <div className="rounded-2xl border border-stone-line bg-white p-4 shadow-sm">
       <div className="flex items-center justify-between">
         <div>
           <p className="text-sm font-bold text-slate-900">{month.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</p>
@@ -510,7 +509,7 @@ function FollowUpRow({ item, editable, highlighted, onOpen, onUpdate }: {
             </button>
             <Link href={`/meetings?followup=${m.id}`} aria-label="Schedule the follow-up meeting"
               data-tooltip="Book the follow-up meeting — person, place and date filled in"
-              className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-900 text-white hover:bg-slate-800">
+              className="flex h-7 w-7 items-center justify-center rounded-full bg-royal-700 text-white hover:bg-royal-800">
               <CalendarPlus className="h-3.5 w-3.5" />
             </Link>
           </>

@@ -4,8 +4,8 @@ import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import OrganizationsView from '@/components/organizations/OrganizationsView';
 
 export const metadata: Metadata = {
-  title: 'Organisations · Civillist',
-  description: 'Add and manage the organisations using Civillist.',
+  title: 'Organisations · Brihaspathi Meetings',
+  description: 'Add and manage the organisations using Brihaspathi Meetings.',
 };
 
 export default function OrganizationsPage() {

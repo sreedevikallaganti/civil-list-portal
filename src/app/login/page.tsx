@@ -43,14 +43,14 @@ export default function LoginPage() {
                 <CalendarClock className="h-5 w-5" />
               </span>
               <div>
-                <p className={styles.logoName}>Civillist</p>
+                <p className={styles.logoName}>Brihaspathi Meetings</p>
                 <p className={styles.logoSub}>Meeting Management</p>
               </div>
             </div>
 
             <h2 className={styles.welcome}>Welcome back</h2>
             <p className={styles.welcomeSub}>
-              Sign in to access your Civillist dashboard.
+              Sign in to access your Brihaspathi Meetings dashboard.
             </p>
 
             <LoginForm />
@@ -66,7 +66,7 @@ export default function LoginPage() {
       </div>
 
       <p className={styles.copyright}>
-        © {new Date().getFullYear()} Civillist. All rights reserved.
+        © {new Date().getFullYear()} Brihaspathi Meetings. All rights reserved.
         {' · '}<Link href="/privacy" className={styles.link}>Privacy Policy</Link>
         {' · '}<Link href="/terms" className={styles.link}>Terms of Service</Link>
       </p>

@@ -37,7 +37,7 @@ export default function MeetingShareCard({ meeting, manual = [] }: { meeting: Re
 
       {link ? (
         <a href={link} target="_blank" rel="noreferrer"
-          className="mt-2 flex items-center gap-1.5 break-all rounded-xl bg-white px-3 py-2 text-sm font-semibold text-violet-700 ring-1 ring-inset ring-violet-100 hover:underline">
+          className="mt-2 flex items-center gap-1.5 break-all rounded-xl bg-white px-3 py-2 text-sm font-semibold text-violet-700 ring-1 ring-inset ring-stone-line hover:underline">
           {link} <ExternalLink className="h-3.5 w-3.5 shrink-0" />
         </a>
       ) : (
@@ -45,7 +45,7 @@ export default function MeetingShareCard({ meeting, manual = [] }: { meeting: Re
       )}
       <div className="mt-2.5 flex flex-wrap gap-2">
             {link && (
-              <button type="button" onClick={() => copy('link')} className={`${btn} bg-slate-900 text-white hover:bg-slate-800`}>
+              <button type="button" onClick={() => copy('link')} className={`${btn} bg-royal-700 text-white hover:bg-royal-800`}>
                 {copied === 'link' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                 {copied === 'link' ? 'Copied' : 'Copy link'}
               </button>
@@ -62,7 +62,7 @@ export default function MeetingShareCard({ meeting, manual = [] }: { meeting: Re
       </div>
 
       {manual.length > 0 && (
-        <div className="mt-3.5 border-t border-violet-100 pt-3">
+        <div className="mt-3.5 border-t border-stone-line pt-3">
           <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold text-amber-800">
             <AlertCircle className="h-3.5 w-3.5" />
             {manual.length === 1 ? '1 person didn’t get the email' : `${manual.length} people didn’t get the email`} — send it to them yourself

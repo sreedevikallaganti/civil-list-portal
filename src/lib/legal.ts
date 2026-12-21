@@ -7,8 +7,8 @@
 const env = (key: string, fallback: string) => (process.env[key] || '').trim() || fallback;
 
 export const LEGAL = {
-  appName: 'Civillist',
-  appDescription: 'Civillist Meetings Application',
+  appName: 'Brihaspathi Meetings',
+  appDescription: 'Brihaspathi Meetings Meetings Application',
   company: env('NEXT_PUBLIC_LEGAL_COMPANY', 'Brihaspathi Technologies'),
   /** the public address of the application, e.g. https://meetings.yourcompany.in */
   appUrl: env('NEXT_PUBLIC_APP_URL', ''),

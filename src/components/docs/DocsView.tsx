@@ -86,15 +86,15 @@ export default function DocsView() {
   const overall = error ? OVERALL.down : health ? OVERALL[health.status] : null;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-100 via-violet-50 to-purple-100 px-4 py-6 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-ivory px-4 py-6 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-6xl">
         {/* Top bar */}
-        <header className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-white/90 px-5 py-4 shadow-sm ring-1 ring-violet-100 backdrop-blur">
+        <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/90 px-5 py-4 shadow-sm ring-1 ring-stone-line backdrop-blur">
           <div className="flex items-center gap-3">
             <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-900 text-white shadow-md"><BookOpen className="h-5 w-5" /></span>
             <div>
-              <h1 className="text-lg font-extrabold tracking-tight text-slate-900">
-                Civillist <span className="bg-gradient-to-r from-violet-600 to-fuchsia-600 bg-clip-text text-transparent">Docs & Status</span>
+              <h1 className="text-lg font-medium tracking-tight text-slate-900">
+                Brihaspathi Meetings <span className="text-royal-700">Docs & Status</span>
               </h1>
               <p className="text-xs text-slate-500">Is the app working? How does it work? — all on one page.</p>
             </div>
@@ -112,7 +112,7 @@ export default function DocsView() {
               className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 hover:border-violet-200 hover:text-violet-700">
               <BookOpen className="h-3.5 w-3.5" /> ReDoc
             </Link>
-            <Link href="/" className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800">
+            <Link href="/" className="inline-flex items-center gap-1.5 rounded-full bg-royal-700 px-4 py-2 text-xs font-semibold text-white hover:bg-royal-800">
               Open the app <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
@@ -121,7 +121,7 @@ export default function DocsView() {
         <div className="mt-6 grid gap-6 lg:grid-cols-[200px_minmax(0,1fr)]">
           {/* Contents */}
           <nav aria-label="Contents" className="hidden lg:block">
-            <ul className="sticky top-6 space-y-1 rounded-3xl bg-white/80 p-3 shadow-sm ring-1 ring-violet-100">
+            <ul className="sticky top-6 space-y-1 rounded-2xl bg-white/80 p-3 shadow-sm ring-1 ring-stone-line">
               {SECTIONS.map(({ id, label, icon: Icon }) => (
                 <li key={id}>
                   <a href={`#${id}`} className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-violet-50 hover:text-violet-700">
@@ -135,7 +135,7 @@ export default function DocsView() {
           <main className="min-w-0 space-y-6">
             {/* ───────────── Live status ───────────── */}
             <section id="status" className="scroll-mt-6 space-y-4">
-              <div className={`rounded-3xl bg-gradient-to-br p-5 ring-1 ${overall?.box ?? 'from-white to-white ring-slate-200'}`}>
+              <div className={`rounded-2xl bg-gradient-to-br p-5 ring-1 ${overall?.box ?? 'from-white to-white ring-slate-200'}`}>
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div className="flex items-center gap-3">
                     {overall ? (
@@ -150,7 +150,7 @@ export default function DocsView() {
                     </div>
                   </div>
                   <button type="button" onClick={() => load(true)} disabled={checking}
-                    className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-800 disabled:opacity-60">
+                    className="inline-flex items-center gap-2 rounded-full bg-royal-700 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-royal-800 disabled:opacity-60">
                     <RefreshCw className={`h-3.5 w-3.5 ${checking ? 'animate-spin' : ''}`} /> {checking ? 'Checking…' : 'Check now'}
                   </button>
                 </div>
@@ -166,7 +166,7 @@ export default function DocsView() {
 
               <div className="grid gap-3 sm:grid-cols-2">
                 {(health?.checks ?? []).map((c) => (
-                  <div key={c.key} className="flex gap-3 rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-100">
+                  <div key={c.key} className="flex gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-100">
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-violet-50 text-violet-600">{CHECK_ICON[c.key]}</span>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -180,14 +180,14 @@ export default function DocsView() {
                     </div>
                   </div>
                 ))}
-                {!health && !error && [0, 1, 2, 3].map((i) => <div key={i} className="h-24 animate-pulse rounded-3xl bg-white/70" />)}
+                {!health && !error && [0, 1, 2, 3].map((i) => <div key={i} className="h-24 animate-pulse rounded-2xl bg-white/70" />)}
               </div>
             </section>
 
             {/* ───────────── Guide ───────────── */}
             <Doc id="overview" icon={BookOpen} title="Overview">
               <p>
-                <b>Civillist</b> is a meeting-management app for scheduling and recording meetings with IAS / IPS officers,
+                <b>Brihaspathi Meetings</b> is a meeting-management app for scheduling and recording meetings with IAS / IPS officers,
                 contacts and employees. Data lives in <b>PocketBase</b> (the database); meetings can be added to
                 <b> Google Calendar</b> with a <b>Meet</b> link, and invites are sent by <b>email</b>.
               </p>
@@ -317,7 +317,7 @@ export default function DocsView() {
             </Doc>
 
             <p className="pb-4 text-center text-[11px] text-slate-400">
-              <Users className="mr-1 inline h-3 w-3" /> Civillist · Meeting Management
+              <Users className="mr-1 inline h-3 w-3" /> Brihaspathi Meetings · Meeting Management
             </p>
           </main>
         </div>
@@ -330,8 +330,8 @@ export default function DocsView() {
 
 function Doc({ id, icon: Icon, title, children }: { id: string; icon: typeof BookOpen; title: string; children: ReactNode }) {
   return (
-    <section id={id} className="scroll-mt-6 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-100 sm:p-6">
-      <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
+    <section id={id} className="scroll-mt-6 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100 sm:p-6">
+      <h2 className="font-display flex items-center gap-2 text-base font-medium text-slate-900">
         <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-violet-50 text-violet-600"><Icon className="h-4 w-4" /></span>
         {title}
       </h2>

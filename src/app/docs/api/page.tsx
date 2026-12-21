@@ -3,8 +3,8 @@ import type { Metadata } from 'next';
 import SwaggerView from '@/components/docs/SwaggerView';
 
 export const metadata: Metadata = {
-  title: 'API Reference · Civillist',
-  description: 'Swagger / OpenAPI reference for the Civillist server routes.',
+  title: 'API Reference · Brihaspathi Meetings',
+  description: 'Swagger / OpenAPI reference for the Brihaspathi Meetings server routes.',
 };
 
 export default function ApiDocsPage() {

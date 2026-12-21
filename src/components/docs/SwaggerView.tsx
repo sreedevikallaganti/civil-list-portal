@@ -69,17 +69,17 @@ export default function SwaggerView() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-100 via-violet-50 to-purple-100 px-4 py-6 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-ivory px-4 py-6 sm:px-6 lg:px-8">
       <link rel="stylesheet" href={`${CDN}/swagger-ui.css`} />
       <Script src={`${CDN}/swagger-ui-bundle.js`} strategy="afterInteractive" onLoad={init} onError={() => setFailed(true)} />
 
       <div className="mx-auto max-w-6xl">
-        <header className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-white/90 px-5 py-4 shadow-sm ring-1 ring-violet-100">
+        <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/90 px-5 py-4 shadow-sm ring-1 ring-stone-line">
           <div className="flex items-center gap-3">
             <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-900 text-white shadow-md"><FileJson className="h-5 w-5" /></span>
             <div>
-              <h1 className="text-lg font-extrabold tracking-tight text-slate-900">
-                Civillist <span className="bg-gradient-to-r from-violet-600 to-fuchsia-600 bg-clip-text text-transparent">API Reference</span>
+              <h1 className="text-lg font-medium tracking-tight text-slate-900">
+                Brihaspathi Meetings <span className="text-royal-700">API Reference</span>
               </h1>
               <p className="text-xs text-slate-500">
                 OpenAPI 3.1 · {signedIn ? 'signed in — your session is used for “Try it out”' : 'not signed in — use Authorize for protected routes'}
@@ -95,13 +95,13 @@ export default function SwaggerView() {
               className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 hover:border-violet-200 hover:text-violet-700">
               ReDoc
             </Link>
-            <Link href="/docs" className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800">
+            <Link href="/docs" className="inline-flex items-center gap-1.5 rounded-full bg-royal-700 px-4 py-2 text-xs font-semibold text-white hover:bg-royal-800">
               <ArrowLeft className="h-3.5 w-3.5" /> Docs & Status
             </Link>
           </div>
         </header>
 
-        <main className="mt-6 overflow-hidden rounded-3xl bg-white p-2 shadow-sm ring-1 ring-slate-100 sm:p-4">
+        <main className="mt-6 overflow-hidden rounded-2xl bg-white p-2 shadow-sm ring-1 ring-slate-100 sm:p-4">
           {failed ? (
             <div className="px-4 py-12 text-center text-sm text-slate-600">
               Swagger UI couldn’t be loaded from the CDN (offline?). The spec itself is still available:{' '}

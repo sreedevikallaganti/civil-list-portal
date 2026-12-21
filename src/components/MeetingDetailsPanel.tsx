@@ -75,7 +75,7 @@ const TYPE_CONFIG: Record<string, {
     badge:         'bg-violet-100 text-violet-800 ring-1 ring-inset ring-violet-500/30',
     strip:         'bg-gradient-to-b from-violet-500 to-purple-500',
     band:          'bg-gradient-to-r from-violet-500 to-purple-500',
-    headerBg:      'border-violet-100 bg-violet-50/60',
+    headerBg:      'border-stone-line bg-violet-50/60',
     highlightCard: 'border-violet-200 bg-violet-50',
     legendDot:     'bg-violet-500',
     icon:          Building2,
@@ -415,7 +415,7 @@ export default function MeetingDetailsPanel({
                     </button>
                   )}
                 </div>
-                <h2 className="mt-2 text-lg font-bold leading-snug text-slate-900">{getMeetingTitle(d)}</h2>
+                <h2 className="font-display mt-2 text-lg font-medium leading-snug text-slate-900">{getMeetingTitle(d)}</h2>
                 {di && (
                   <p className="mt-0.5 text-xs font-medium text-slate-400">
                     {di.weekday} · {di.full}
@@ -452,7 +452,7 @@ export default function MeetingDetailsPanel({
             <div className="mt-3.5 flex items-center gap-2">
               <button
                 onClick={() => onEdit(d)}
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-md shadow-slate-900/10 transition-all duration-200 hover:-translate-y-0.5 hover:bg-slate-800 active:scale-[0.98]"
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-royal-700 px-4 py-2.5 text-xs font-semibold text-white shadow-md shadow-royal-900/15 transition-all duration-200 hover:-translate-y-0.5 hover:bg-royal-800 active:scale-[0.98]"
               >
                 <Edit2 className="h-3.5 w-3.5" /> Edit
               </button>
@@ -691,7 +691,7 @@ export default function MeetingDetailsPanel({
             className="mdp-overlay absolute inset-0 bg-slate-900/50 backdrop-blur-sm"
             onClick={() => !deleting && setShowDeleteConfirm(false)}
           />
-          <div className="mdp-scale-in relative w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl">
+          <div className="mdp-scale-in relative w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
             <div className="flex items-start gap-4">
               <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-rose-50 text-rose-500">
                 <Trash2 className="h-5 w-5" />

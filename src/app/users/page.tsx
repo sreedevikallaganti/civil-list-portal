@@ -35,7 +35,7 @@ const DEPT_PALETTE: Record<string, {
     nameHover: 'group-hover:text-indigo-700',
     gradient: 'from-indigo-500 to-violet-600',
     accent: 'from-indigo-400 to-violet-500',
-    glow: 'shadow-indigo-600/20',
+    glow: 'shadow-slate-900/5',
     hoverRow: 'hover:bg-indigo-50/50',
   },
   amber: {
@@ -79,7 +79,7 @@ const DEPT_PALETTE: Record<string, {
     nameHover: 'group-hover:text-violet-700',
     gradient: 'from-violet-500 to-purple-600',
     accent: 'from-violet-400 to-purple-500',
-    glow: 'shadow-violet-600/20',
+    glow: 'shadow-slate-900/5',
     hoverRow: 'hover:bg-violet-50/50',
   },
 };
@@ -533,7 +533,7 @@ export default function UsersPage() {
 
   /* Page header per selected status — mirrors HEADER_CONFIG */
   const HEADER_CONFIG = {
-    all:      { title: 'Users Directory', subtitle: 'Browse and manage all portal accounts', icon: Users, gradient: 'from-violet-500 to-indigo-600', glow: 'shadow-violet-600/20' },
+    all:      { title: 'Users Directory', subtitle: 'Browse and manage all portal accounts', icon: Users, gradient: 'from-violet-500 to-indigo-600', glow: 'shadow-slate-900/5' },
     verified: { title: 'Verified Users',  subtitle: 'Accounts with confirmed email',          icon: CheckCircle2, gradient: 'from-emerald-500 to-green-600', glow: 'shadow-emerald-600/20' },
     pending:  { title: 'Pending Users',   subtitle: 'Accounts awaiting email verification',   icon: AlertCircle, gradient: 'from-amber-500 to-orange-500',  glow: 'shadow-amber-600/20' },
   } as const;
@@ -568,14 +568,14 @@ export default function UsersPage() {
 
   if (loading && users.length === 0) {
     return (
-      <div className="relative min-h-screen bg-gradient-to-br from-indigo-200 via-violet-100 to-purple-200 p-0 sm:p-5 lg:p-8">
+      <div className="relative min-h-screen bg-ivory p-0">
         <AnimationStyles />
         <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden">
-          <div className="absolute -left-32 -top-32 h-96 w-96 rounded-full bg-violet-300/40 blur-3xl" />
-          <div className="absolute -right-32 top-1/4 h-96 w-96 rounded-full bg-sky-300/30 blur-3xl" />
+          <div className="absolute -left-32 -top-32 h-96 w-96 rounded-full bg-violet-300/40 blur-3xl hidden" />
+          <div className="absolute -right-32 top-1/4 h-96 w-96 rounded-full bg-sky-300/30 blur-3xl hidden" />
         </div>
 
-        <div className="relative mx-auto max-w-[1500px] overflow-hidden bg-white sm:rounded-[1.75rem] sm:shadow-2xl sm:shadow-violet-300/40 sm:ring-1 sm:ring-white/70">
+        <div className="relative mx-auto max-w-[1500px]">
           <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3.5 sm:px-6">
             <div className="flex items-center gap-3">
               <div className="usr-skeleton h-9 w-9 !rounded-xl" />
@@ -587,16 +587,16 @@ export default function UsersPage() {
             <div className="usr-skeleton h-10 w-40 !rounded-full" />
           </div>
 
-          <div className="space-y-6 bg-[#f7f6fd] p-3 sm:p-6 lg:p-7">
+          <div className="space-y-6 px-4 py-5 sm:px-8 sm:py-6 lg:px-10">
             <div className="grid grid-cols-2 gap-4 md:grid-cols-4 lg:gap-5">
               {[...Array(4)].map((_, i) => (
-                <div key={i} className="usr-skeleton h-[196px] !rounded-3xl" />
+                <div key={i} className="usr-skeleton h-[196px] !rounded-2xl" />
               ))}
             </div>
 
-            <div className="usr-skeleton h-[76px] !rounded-3xl" />
+            <div className="usr-skeleton h-[76px] !rounded-2xl" />
 
-            <div className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-100">
+            <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-100">
               <div className="flex items-center gap-3 border-b border-slate-100 px-6 py-4">
                 <div className="usr-skeleton h-4 w-40 !rounded-full" />
                 <div className="usr-skeleton h-5 w-12 !rounded-full" />
@@ -624,32 +624,29 @@ export default function UsersPage() {
   /* -------------------------------- Main View ------------------------------- */
 
   return (
-    <div className="relative min-h-screen bg-gradient-to-br from-indigo-200 via-violet-100 to-purple-200 p-0 sm:p-5 lg:p-8">
+    <div className="relative min-h-screen bg-ivory p-0">
       <AnimationStyles />
 
       {/* --------------------- Decorative ambient background --------------------- */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
-        <div className="usr-blob-a absolute -left-32 -top-32 h-96 w-96 rounded-full bg-violet-300/40 blur-3xl" />
-        <div className="usr-blob-b absolute -right-32 top-1/4 h-96 w-96 rounded-full bg-sky-300/30 blur-3xl" />
-        <div className="usr-blob-c absolute -bottom-32 left-1/3 h-96 w-96 rounded-full bg-fuchsia-300/25 blur-3xl" />
+        <div className="usr-blob-a absolute -left-32 -top-32 h-96 w-96 rounded-full bg-violet-300/40 blur-3xl hidden" />
+        <div className="usr-blob-b absolute -right-32 top-1/4 h-96 w-96 rounded-full bg-sky-300/30 blur-3xl hidden" />
+        <div className="usr-blob-c absolute -bottom-32 left-1/3 h-96 w-96 rounded-full bg-fuchsia-300/25 blur-3xl hidden" />
       </div>
 
-      <div className="relative mx-auto max-w-[1500px] overflow-hidden bg-white sm:rounded-[1.75rem] sm:shadow-2xl sm:shadow-violet-300/40 sm:ring-1 sm:ring-white/70">
+      <div className="relative mx-auto max-w-[1500px]">
 
         {/* ------------------------------- App bar ------------------------------ */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-white px-4 py-3.5 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 pb-2 pt-6 sm:px-8 lg:px-10">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white shadow-sm">
-              <Users className="h-4 w-4" />
-            </span>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <p className="truncate text-sm font-bold text-slate-900">Users</p>
+                <h1 className="truncate font-display text-[1.75rem] font-medium leading-tight text-slate-900 sm:text-3xl">Users</h1>
                 <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-bold tabular-nums text-violet-600 ring-1 ring-inset ring-violet-500/15">
                   {totalCount}
                 </span>
               </div>
-              <p className="truncate text-[11px] text-slate-400">
+              <p className="mt-0.5 truncate text-xs text-slate-500">
                 {new Date().toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' })}
               </p>
             </div>
@@ -658,7 +655,7 @@ export default function UsersPage() {
           <div className="flex items-center gap-2">
             <button
               onClick={() => setIsCreateOpen(true)}
-              className="group inline-flex items-center justify-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-slate-900/10 transition-all duration-300 hover:-translate-y-0.5 hover:bg-slate-800 active:scale-[0.98]"
+              className="group inline-flex items-center justify-center gap-2 rounded-full bg-royal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-royal-900/15 transition-all duration-300 hover:-translate-y-0.5 hover:bg-royal-800 active:scale-[0.98]"
             >
               <Plus className="h-4 w-4 transition-transform duration-300 group-hover:rotate-90" />
               New User
@@ -667,7 +664,7 @@ export default function UsersPage() {
         </div>
 
         {/* ------------------------------- Content ------------------------------ */}
-        <div className="space-y-6 bg-[#f7f6fd] p-3 sm:p-6 lg:p-7">
+        <div className="space-y-6 px-4 py-5 sm:px-8 sm:py-6 lg:px-10">
 
           {/* ------------------------------ Page Header ----------------------------- */}
           <header className="usr-fade-up flex flex-wrap items-end justify-between gap-4">
@@ -679,7 +676,7 @@ export default function UsersPage() {
                 <p className="mb-0.5 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">
                   Users · Management
                 </p>
-                <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 lg:text-[28px]">{header.title}</h1>
+                <h1 className="text-2xl font-medium tracking-tight text-slate-900 lg:text-[28px]">{header.title}</h1>
                 <p className="mt-0.5 text-sm text-slate-500">{header.subtitle}</p>
               </div>
             </div>
@@ -696,7 +693,7 @@ export default function UsersPage() {
                 <>
                   <span
                     aria-hidden
-                    className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-white/50 transition-transform duration-300 group-hover:scale-125"
+                    className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-white/50 hidden transition-transform duration-300 group-hover:scale-125"
                   />
 
                   <div className="relative flex items-start justify-between gap-3">
@@ -707,7 +704,7 @@ export default function UsersPage() {
                   </div>
 
                   <div className="relative mt-3 flex items-end justify-between gap-2">
-                    <span className="text-[2rem] font-extrabold leading-none tracking-tight text-slate-900">
+                    <span className="font-display text-[2rem] font-medium leading-none text-slate-900">
                       <AnimatedNumber value={stat.count} />
                     </span>
                     <span className="inline-flex items-center gap-0.5 pb-1 text-[10px] font-bold text-slate-500/80">
@@ -732,7 +729,7 @@ export default function UsersPage() {
                 </>
               );
 
-              const cls = `usr-fade-up group relative overflow-hidden rounded-3xl bg-gradient-to-br p-5 text-left transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-slate-900/[0.08] active:scale-[0.98] ring-1 ring-white/70 ${stat.card} ${
+              const cls = `usr-fade-up group relative overflow-hidden rounded-2xl border border-stone-line bg-white p-5 text-left transition-all duration-300 hover:border-royal-200 hover:shadow-slate-900/[0.08] active:scale-[0.98] ring-1 ring-white/70 ${stat.card} ${
                 active ? 'shadow-md shadow-slate-900/10' : ''
               } ${stat.clickable ? 'cursor-pointer' : 'cursor-default'}`;
 
@@ -765,7 +762,7 @@ export default function UsersPage() {
             aria-hidden={!deptPanelOpen}
           >
             <div className="overflow-hidden">
-              <section className="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-sky-100 lg:p-5">
+              <section className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-sky-100 lg:p-5">
                 <div className="mb-3 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5">
                     <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
@@ -826,7 +823,7 @@ export default function UsersPage() {
 
 
           {/* ------------------------------- Search Bar ----------------------------- */}
-          <section className="usr-fade-up rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-100 lg:p-5" style={{ animationDelay: '420ms' }}>
+          <section className="usr-fade-up rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-100 lg:p-5" style={{ animationDelay: '420ms' }}>
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
               <div className="relative max-w-xl flex-1">
                 <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -868,7 +865,7 @@ export default function UsersPage() {
 
           {/* --------------------------------- Table -------------------------------- */}
           <section ref={tableRef} className="usr-fade-up" style={{ animationDelay: '500ms' }}>
-            <div className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-100">
+            <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-100">
 
               {/* Table header */}
               <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 lg:px-6">
@@ -914,7 +911,7 @@ export default function UsersPage() {
                   /* Empty state */
                   <div className="usr-fade-in flex flex-col items-center justify-center py-20 text-center">
                     <div className="relative">
-                      <div className="absolute inset-0 -m-3 rounded-3xl bg-violet-100/60 blur-xl" />
+                      <div className="absolute inset-0 -m-3 rounded-2xl bg-violet-100/60 blur-xl" />
                       <div className={`usr-pop relative flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br ${header.gradient} shadow-lg ${header.glow}`}>
                         <User className="h-8 w-8 text-white" />
                       </div>
@@ -923,7 +920,7 @@ export default function UsersPage() {
                     <p className="mt-1 text-sm text-slate-500">Try adjusting your search, or create a new user.</p>
                     <button
                       onClick={() => setIsCreateOpen(true)}
-                      className="mt-5 inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-slate-900/10 transition-all duration-200 hover:-translate-y-0.5 hover:bg-slate-800 active:scale-[0.98]"
+                      className="mt-5 inline-flex items-center gap-2 rounded-full bg-royal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-royal-900/15 transition-all duration-200 hover:-translate-y-0.5 hover:bg-royal-800 active:scale-[0.98]"
                     >
                       <Plus className="h-4 w-4" /> New User
                     </button>
@@ -1161,7 +1158,7 @@ export default function UsersPage() {
                       </div>
                     )}
                     <div className="min-w-0">
-                      <h2 className="truncate text-lg font-bold leading-snug text-slate-900">{d.name || 'Unnamed'}</h2>
+                      <h2 className="font-display truncate text-lg font-medium leading-snug text-slate-900">{d.name || 'Unnamed'}</h2>
                       <p className="truncate text-sm text-slate-500">{d.emailVisibility !== false ? d.email || '—' : 'email hidden'}</p>
                       <div className="mt-1.5 flex flex-wrap gap-1.5">
                         {d.department && (
@@ -1223,7 +1220,7 @@ export default function UsersPage() {
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => { setSelectedUser(null); openEdit(d); }}
-                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-md shadow-slate-900/10 transition-all duration-200 hover:-translate-y-0.5 hover:bg-slate-800 active:scale-[0.98]"
+                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-royal-700 px-4 py-2.5 text-xs font-semibold text-white shadow-md shadow-royal-900/15 transition-all duration-200 hover:-translate-y-0.5 hover:bg-royal-800 active:scale-[0.98]"
                   >
                     <Pencil className="h-3.5 w-3.5" /> Edit
                   </button>
@@ -1254,7 +1251,7 @@ export default function UsersPage() {
             <div className="flex items-start justify-between border-b border-slate-100 px-5 py-4">
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Edit User</p>
-                <h2 className="mt-0.5 text-base font-bold text-slate-900">{editingUser.name || 'Unnamed'}</h2>
+                <h2 className="font-display mt-0.5 text-base font-medium text-slate-900">{editingUser.name || 'Unnamed'}</h2>
               </div>
               <button
                 onClick={() => !saving && setEditingUser(null)}
@@ -1345,7 +1342,7 @@ export default function UsersPage() {
                 <button
                   onClick={handleSave}
                   disabled={saving}
-                  className="inline-flex flex-[2] items-center justify-center gap-1.5 rounded-full bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-md shadow-slate-900/10 transition-all duration-200 hover:-translate-y-0.5 hover:bg-slate-800 active:scale-[0.98] disabled:opacity-60"
+                  className="inline-flex flex-[2] items-center justify-center gap-1.5 rounded-full bg-royal-700 px-4 py-2.5 text-xs font-semibold text-white shadow-md shadow-royal-900/15 transition-all duration-200 hover:-translate-y-0.5 hover:bg-royal-800 active:scale-[0.98] disabled:opacity-60"
                 >
                   {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
                   {saving ? 'Saving...' : 'Save Changes'}
@@ -1363,7 +1360,7 @@ export default function UsersPage() {
             className="usr-overlay absolute inset-0 bg-slate-900/50 backdrop-blur-sm"
             onClick={() => !deleteLoading && setDeleteTarget(null)}
           />
-          <div className="usr-modal relative w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl">
+          <div className="usr-modal relative w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
             <div className="flex items-start gap-4">
               <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-rose-50 text-rose-500">
                 <Trash2 className="h-5 w-5" />

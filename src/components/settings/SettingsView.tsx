@@ -13,7 +13,7 @@ import { useRouter } from 'next/navigation';
 import { ClientResponseError } from 'pocketbase';
 import {
   BadgeCheck, Building2, CalendarDays, Camera, Check, Clock, Eye, EyeOff, KeyRound, Loader2, LogOut, Mail,
-  MessageSquareText, MonitorSmartphone, PanelLeftClose, Share, Shield, SlidersHorizontal, Smartphone, SquarePlus, Trash2, UserRound,
+  MessageSquareText, MonitorSmartphone, PanelLeftClose, Share, Shield, Smartphone, SquarePlus, Trash2, UserRound,
 } from 'lucide-react';
 import pb from '@/lib/pocketbase';
 import { logActivity } from '@/lib/activity';
@@ -31,9 +31,11 @@ type Tab = 'profile' | 'security' | 'preferences' | 'google' | 'app';
 const TABS: { value: Tab; label: string; icon: typeof UserRound; hint: string }[] = [
   { value: 'profile', label: 'My profile', icon: UserRound, hint: 'Photo, name and phone' },
   { value: 'security', label: 'Security', icon: Shield, hint: 'Password' },
-  { value: 'preferences', label: 'Preferences', icon: SlidersHorizontal, hint: 'How the app behaves for you' },
+  // hidden for now — put back to show it again:
+  // { value: 'preferences', label: 'Preferences', icon: SlidersHorizontal, hint: 'How the app behaves for you' },
   { value: 'google', label: 'Google accounts', icon: CalendarDays, hint: 'Send meetings from' },
-  { value: 'app', label: 'Mobile app', icon: Smartphone, hint: 'Install Civillist on your phone' },
+  // hidden for now — put back to show it again:
+  // { value: 'app', label: 'Mobile app', icon: Smartphone, hint: 'Install Brihaspathi Meetings on your phone' },
 ];
 
 const ACCESS_TEXT = {
@@ -85,21 +87,20 @@ export default function SettingsView() {
   };
 
   return (
-    <div className="relative min-h-screen bg-gradient-to-br from-indigo-200 via-violet-100 to-purple-200 p-0 sm:p-5 lg:p-8">
-      <div className="relative mx-auto max-w-[1200px] overflow-hidden bg-white sm:rounded-[1.75rem] sm:shadow-2xl sm:shadow-violet-300/40 sm:ring-1 sm:ring-white/70">
+    <div className="relative min-h-screen bg-ivory p-0">
+      <div className="relative mx-auto max-w-[1200px]">
         {/* App bar */}
-        <div className="flex items-center gap-3 border-b border-slate-100 bg-white px-4 py-3.5 sm:px-6">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white shadow-sm"><SlidersHorizontal className="h-4 w-4" /></span>
+        <div className="flex items-center gap-3 px-4 pb-2 pt-6 sm:px-8 lg:px-10">
           <div className="min-w-0">
-            <p className="truncate text-sm font-bold text-slate-900">Settings</p>
-            <p className="truncate text-[11px] text-slate-400">Your account and preferences</p>
+            <h1 className="truncate font-display text-[1.75rem] font-medium leading-tight text-slate-900 sm:text-3xl">Settings</h1>
+            <p className="mt-0.5 truncate text-xs text-slate-500">Your account and preferences</p>
           </div>
         </div>
 
-        <div className="grid gap-6 bg-[#f7f6fd] p-3 sm:p-6 lg:grid-cols-[300px_minmax(0,1fr)] lg:p-7">
+        <div className="grid gap-6 bg-ivory p-3 sm:p-6 lg:grid-cols-[300px_minmax(0,1fr)] lg:p-7">
           {/* ── Account card + tabs ── */}
           <aside className="space-y-4">
-            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-violet-100 to-purple-100 p-5 text-center">
+            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-violet-100 to-purple-100 p-5 text-center">
               <span aria-hidden className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-white/50" />
               <div className="relative mx-auto h-20 w-20">
                 {avatarUrl ? (
@@ -125,7 +126,7 @@ export default function SettingsView() {
               </div>
             </div>
 
-            <nav aria-label="Settings sections" className="rounded-3xl bg-white p-2 shadow-sm ring-1 ring-slate-100">
+            <nav aria-label="Settings sections" className="rounded-2xl bg-white p-2 shadow-sm ring-1 ring-slate-100">
               {TABS.map(({ value, label, icon: Icon, hint }) => (
                 <button key={value} type="button" onClick={() => go(value)} aria-current={tab === value ? 'page' : undefined}
                   className={`flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors ${tab === value ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-violet-50 hover:text-violet-700'}`}>
@@ -166,9 +167,9 @@ export default function SettingsView() {
 
 function Card({ title, sub, children, footer }: { title: string; sub?: string; children: ReactNode; footer?: ReactNode }) {
   return (
-    <section className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-100">
+    <section className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-100">
       <div className="border-b border-slate-100 px-5 py-4 sm:px-6">
-        <h2 className="text-base font-bold text-slate-900">{title}</h2>
+        <h2 className="font-display text-lg font-medium text-slate-900">{title}</h2>
         {sub && <p className="mt-0.5 text-xs text-slate-500">{sub}</p>}
       </div>
       <div className="space-y-5 px-5 py-5 sm:px-6">{children}</div>
@@ -196,7 +197,7 @@ function ReadOnly({ icon, label, value, note }: { icon: ReactNode; label: string
 function SaveButton({ busy, children, disabled }: { busy: boolean; children: ReactNode; disabled?: boolean }) {
   return (
     <button type="submit" disabled={busy || disabled}
-      className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-slate-800 disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50">
+      className="inline-flex items-center gap-2 rounded-full bg-royal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-royal-800 disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50">
       {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} {children}
     </button>
   );
@@ -286,7 +287,7 @@ function ProfileSection({ record, isSuperuser, access }: { record: Record<string
     <form onSubmit={save} noValidate className="space-y-6">
       <Card
         title="My profile"
-        sub="How you appear across Civillist"
+        sub="How you appear across Brihaspathi Meetings"
         footer={
           <>
             {dirty && (
@@ -541,23 +542,23 @@ function AppSection() {
 
   return (
     <div className="space-y-6">
-      <Card title="Civillist on your phone" sub="Install it like an app — its own icon, full screen, no app store needed">
+      <Card title="Brihaspathi Meetings on your phone" sub="Install it like an app — its own icon, full screen, no app store needed">
         <div className={`flex flex-wrap items-center gap-4 rounded-2xl px-4 py-4 ${installed ? 'bg-emerald-50' : 'bg-violet-50/70'}`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/icons/icon-192.png" alt="" className="h-14 w-14 rounded-2xl shadow-sm" />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-bold text-slate-900">
-              {installed ? 'Installed on this device' : canPrompt ? 'Ready to install on this device' : 'Civillist app'}
+              {installed ? 'Installed on this device' : canPrompt ? 'Ready to install on this device' : 'Brihaspathi Meetings app'}
             </p>
             <p className="text-xs text-slate-500">
               {installed
                 ? 'You’re using the installed app. Updates arrive automatically.'
-                : 'Opens from your home screen, full screen, with the Civillist icon. Always up to date.'}
+                : 'Opens from your home screen, full screen, with the Brihaspathi Meetings icon. Always up to date.'}
             </p>
           </div>
           {!installed && canPrompt && (
-            <button type="button" onClick={async () => { if ((await promptInstall()) === 'accepted') showToast('Civillist is being installed', 'success'); }}
-              className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-slate-800">
+            <button type="button" onClick={async () => { if ((await promptInstall()) === 'accepted') showToast('Brihaspathi Meetings is being installed', 'success'); }}
+              className="inline-flex items-center gap-2 rounded-full bg-royal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-royal-800">
               <SquarePlus className="h-4 w-4" /> Install app
             </button>
           )}
@@ -567,7 +568,7 @@ function AppSection() {
           <div className={`rounded-2xl border px-4 py-4 ${ios ? 'border-violet-300 bg-white' : 'border-slate-100 bg-slate-50/60'}`}>
             <p className="mb-3 flex items-center gap-2 text-sm font-bold text-slate-900"><Smartphone className="h-4 w-4 text-slate-400" /> iPhone / iPad (Safari)</p>
             <ol className="space-y-2.5">
-              <Step n={1}>Open Civillist in <b>Safari</b>.</Step>
+              <Step n={1}>Open Brihaspathi Meetings in <b>Safari</b>.</Step>
               <Step n={2}>Tap the <b>Share</b> button <Share className="inline h-4 w-4 align-[-3px]" /> at the bottom.</Step>
               <Step n={3}>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</Step>
             </ol>
@@ -575,7 +576,7 @@ function AppSection() {
           <div className={`rounded-2xl border px-4 py-4 ${!ios ? 'border-violet-300 bg-white' : 'border-slate-100 bg-slate-50/60'}`}>
             <p className="mb-3 flex items-center gap-2 text-sm font-bold text-slate-900"><MonitorSmartphone className="h-4 w-4 text-slate-400" /> Android / computer (Chrome, Edge)</p>
             <ol className="space-y-2.5">
-              <Step n={1}>Tap <b>Install</b> at the top of Civillist (or the button above).</Step>
+              <Step n={1}>Tap <b>Install</b> at the top of Brihaspathi Meetings (or the button above).</Step>
               <Step n={2}>No button? Open the browser menu <b>⋮</b> and choose <b>Install app</b> or <b>Add to Home screen</b>.</Step>
               <Step n={3}>Confirm with <b>Install</b>.</Step>
             </ol>
@@ -583,7 +584,7 @@ function AppSection() {
         </div>
       </Card>
 
-      <Card title="Open Civillist on your phone" sub="Use this address in the phone’s browser, then install it from there">
+      <Card title="Open Brihaspathi Meetings on your phone" sub="Use this address in the phone’s browser, then install it from there">
         <div className="flex flex-wrap items-center gap-2">
           <code className="min-w-0 flex-1 select-all break-all rounded-xl bg-slate-50 px-4 py-2.5 text-sm text-slate-800 ring-1 ring-slate-200">{address || '…'}</code>
           <button type="button" onClick={copy}

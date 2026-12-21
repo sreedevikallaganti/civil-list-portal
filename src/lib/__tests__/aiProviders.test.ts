@@ -35,7 +35,7 @@ describe('configuredProviders', () => {
     const [p] = configuredProviders();
     expect(p).toMatchObject({ id: 'openrouter', url: 'https://openrouter.ai/api/v1/chat/completions' });
     expect(p.model).toMatch(/:free$/);
-    expect(p.headers).toEqual({ 'X-Title': 'Civillist Meetings', 'HTTP-Referer': 'http://meetings.local:3000' });
+    expect(p.headers).toEqual({ 'X-Title': 'Brihaspathi Meetings Meetings', 'HTTP-Referer': 'http://meetings.local:3000' });
     setEnv({ OPENROUTER_API_KEY: 'o', OPENROUTER_MODEL: 'qwen/some-model:free' });
     expect(configuredProviders()[0].model).toBe('qwen/some-model:free');
   });

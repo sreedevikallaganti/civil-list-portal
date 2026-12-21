@@ -190,7 +190,7 @@ export default function ReconnectCard<T extends MemoryMeeting>({
 
   return (
     <section
-      className="mem-root mem-fade-up overflow-hidden rounded-3xl border border-violet-100 bg-white shadow-sm"
+      className="mem-root mem-fade-up overflow-hidden rounded-2xl border border-stone-line bg-white shadow-sm"
       style={{ animationDelay: `${delay}ms` }}
     >
       <MemoryStyles />
@@ -198,7 +198,7 @@ export default function ReconnectCard<T extends MemoryMeeting>({
       {/* Header */}
       <div className="flex items-start justify-between gap-3 px-5 pt-5">
         <div className="min-w-0">
-          <h2 className="text-base font-bold text-slate-900">Reconnect</h2>
+          <h2 className="font-display text-lg font-medium text-slate-900">Reconnect</h2>
           <p className="mt-0.5 text-xs text-slate-500">People you know in the cities you&apos;re heading to</p>
         </div>
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-violet-50 text-violet-600">
@@ -303,7 +303,7 @@ export default function ReconnectCard<T extends MemoryMeeting>({
               </datalist>
               <button
                 type="submit"
-                className="absolute right-1 top-1/2 h-8 -translate-y-1/2 cursor-pointer rounded-full bg-slate-900 px-4 text-xs font-semibold text-white transition hover:bg-slate-800 active:scale-95"
+                className="absolute right-1 top-1/2 h-8 -translate-y-1/2 cursor-pointer rounded-full bg-royal-700 px-4 text-xs font-semibold text-white transition hover:bg-royal-800 active:scale-95"
               >
                 Find
               </button>

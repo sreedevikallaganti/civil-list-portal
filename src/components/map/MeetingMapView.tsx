@@ -107,15 +107,14 @@ export default function MeetingMapView() {
   const notOnMap = places.filter((p) => !p.coords).length;
 
   return (
-    <div className="relative min-h-screen bg-gradient-to-br from-indigo-200 via-violet-100 to-purple-200 p-0 sm:p-5 lg:p-8">
-      <div className="relative mx-auto max-w-[1500px] overflow-hidden bg-white sm:rounded-[1.75rem] sm:shadow-2xl sm:shadow-violet-300/40 sm:ring-1 sm:ring-white/70">
+    <div className="relative min-h-screen bg-ivory p-0">
+      <div className="relative mx-auto max-w-[1500px]">
         {/* App bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-white px-4 py-3.5 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 pb-2 pt-6 sm:px-8 lg:px-10">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white shadow-sm"><MapPinned className="h-4 w-4" /></span>
             <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-slate-900">Meeting Map</p>
-              <p className="truncate text-[11px] text-slate-400">Where meetings are held, and the places visited most</p>
+              <h1 className="truncate font-display text-[1.75rem] font-medium leading-tight text-slate-900 sm:text-3xl">Meeting Map</h1>
+              <p className="mt-0.5 truncate text-xs text-slate-500">Where meetings are held, and the places visited most</p>
             </div>
           </div>
           <Link href="/calendar" data-tooltip="Open the calendar"
@@ -124,7 +123,7 @@ export default function MeetingMapView() {
           </Link>
         </div>
 
-        <div className="space-y-6 bg-[#f7f6fd] p-3 sm:p-6 lg:p-7">
+        <div className="space-y-6 px-4 py-5 sm:px-8 sm:py-6 lg:px-10">
           {error && (
             <div className="flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> {error}
@@ -134,8 +133,8 @@ export default function MeetingMapView() {
           {/* Title + filters */}
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 lg:text-3xl">
-                Places <span className="bg-gradient-to-r from-violet-600 to-indigo-600 bg-clip-text text-transparent">visited</span>
+              <h1 className="text-2xl font-medium tracking-tight text-slate-900 lg:text-3xl">
+                Places <span className="text-royal-700">visited</span>
               </h1>
               <p className="mt-1 text-sm text-slate-500">A visit is a day spent in a city — a 3-day trip counts as 3 visits.</p>
             </div>
@@ -177,7 +176,7 @@ export default function MeetingMapView() {
 
           {/* Map + ranking */}
           <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-            <div className="rounded-3xl bg-white p-2 shadow-sm ring-1 ring-slate-100 sm:p-3">
+            <div className="rounded-2xl bg-white p-2 shadow-sm ring-1 ring-slate-100 sm:p-3">
               <div className="h-[460px] lg:h-[560px]">
                 <LeafletMap places={places} selected={selected} onSelect={setSelected} />
               </div>
@@ -189,9 +188,9 @@ export default function MeetingMapView() {
               </div>
             </div>
 
-            <div className="flex min-h-0 flex-col rounded-3xl bg-white shadow-sm ring-1 ring-slate-100">
+            <div className="flex min-h-0 flex-col rounded-2xl bg-white shadow-sm ring-1 ring-slate-100">
               <div className="border-b border-slate-100 px-5 py-4">
-                <h2 className="text-base font-bold text-slate-900">Most visited</h2>
+                <h2 className="font-display text-lg font-medium text-slate-900">Most visited</h2>
                 <p className="mt-0.5 text-xs text-slate-500">Ranked by visit days, then meetings</p>
               </div>
               <ol className="nice-scroll max-h-[520px] flex-1 divide-y divide-slate-50 overflow-y-auto p-2">
@@ -227,14 +226,14 @@ export default function MeetingMapView() {
 
           {/* Selected city */}
           {sel && (
-            <section className="rounded-3xl bg-white shadow-sm ring-1 ring-slate-100">
+            <section className="rounded-2xl bg-white shadow-sm ring-1 ring-slate-100">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
                 <div className="flex items-center gap-3">
                   <span className={`flex h-10 w-10 items-center justify-center rounded-2xl text-white ${sel.isHome ? 'bg-slate-900' : 'bg-violet-600'}`}>
                     {sel.isHome ? <Home className="h-5 w-5" /> : <MapPin className="h-5 w-5" />}
                   </span>
                   <div>
-                    <h2 className="text-base font-bold text-slate-900">{sel.city}</h2>
+                    <h2 className="font-display text-lg font-medium text-slate-900">{sel.city}</h2>
                     <p className="text-xs text-slate-500">
                       {sel.visits} visit day{sel.visits === 1 ? '' : 's'} · {sel.meetings} meeting{sel.meetings === 1 ? '' : 's'} · first {fmtDate(sel.first)} · last {fmtDate(sel.last)}
                     </p>
@@ -288,8 +287,8 @@ export default function MeetingMapView() {
 function Stat({ icon, label, value, sub, tone }: { icon: ReactNode; label: string; value: string; sub: string; tone: string }) {
   const [gradient, text] = [tone.split(' ').slice(0, 2).join(' '), tone.split(' ').slice(2).join(' ')];
   return (
-    <div className={`relative overflow-hidden rounded-3xl bg-gradient-to-br p-5 ${gradient}`}>
-      <span aria-hidden className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-white/50" />
+    <div className={`relative overflow-hidden rounded-2xl border border-stone-line bg-white p-5 ${gradient}`}>
+      <span aria-hidden className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-white/50 hidden" />
       <div className="relative flex items-start justify-between gap-3">
         <p className="pt-1.5 text-sm font-semibold text-slate-600">{label}</p>
         <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white shadow-sm ${text}`}>{icon}</span>

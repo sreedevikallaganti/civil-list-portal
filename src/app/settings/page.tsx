@@ -4,7 +4,7 @@ import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import SettingsView from '@/components/settings/SettingsView';
 
 export const metadata: Metadata = {
-  title: 'Settings · Civillist',
+  title: 'Settings · Brihaspathi Meetings',
   description: 'Your profile, password and preferences.',
 };
 

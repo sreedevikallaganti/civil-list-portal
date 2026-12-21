@@ -64,7 +64,7 @@ const todayIn = (tz: string) => {
 
 function systemPrompt(today: string, userName: string) {
   const weekday = new Date(`${today}T12:00:00Z`).toLocaleDateString('en-IN', { weekday: 'long', timeZone: 'UTC' });
-  return `You are the scheduling assistant inside Civillist, the meetings app used by the office of a Managing Director (the "MD") who meets IAS and IPS officers and other contacts across India.
+  return `You are the scheduling assistant inside Brihaspathi Meetings, the meetings app used by the office of a Managing Director (the "MD") who meets IAS and IPS officers and other contacts across India.
 
 Today is ${weekday}, ${today} (timezone ${APP_TIMEZONE}). The MD's home city is ${cityLabel(HOME_CITY, HOME_CITY)}. You are talking with ${userName || 'a member of the MD\'s office'}.
 

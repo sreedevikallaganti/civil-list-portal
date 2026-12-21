@@ -185,11 +185,11 @@ export default function OfficerMergeDialog({ onClose, onDone }: { onClose: () =>
   /* ── render ── */
   const shell = (body: React.ReactNode, footer?: React.ReactNode) => (
     <div className="fixed inset-0 z-[80] flex items-end justify-center bg-slate-900/40 backdrop-blur-[2px] sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby="merge-off-title">
-      <div className="flex max-h-[100dvh] w-full max-w-4xl flex-col overflow-hidden bg-white shadow-2xl sm:max-h-[92vh] sm:rounded-3xl">
+      <div className="flex max-h-[100dvh] w-full max-w-4xl flex-col overflow-hidden bg-white shadow-2xl sm:max-h-[92vh] sm:rounded-2xl">
         <header className="flex items-start gap-3 border-b border-slate-100 px-5 py-5 sm:px-7">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600"><GitMerge className="h-5 w-5" /></span>
           <div className="min-w-0 flex-1">
-            <h2 id="merge-off-title" className="text-lg font-bold text-slate-900">Merge duplicate officers</h2>
+            <h2 id="merge-off-title" className="font-display text-lg font-medium text-slate-900">Merge duplicate officers</h2>
             <p className="text-sm text-slate-500">The same officer twice in IAS / IPS / IFS / IRS — merged into one, with all their meetings.</p>
           </div>
           <button type="button" onClick={onClose} disabled={!!running} aria-label="Close"
@@ -228,7 +228,7 @@ export default function OfficerMergeDialog({ onClose, onDone }: { onClose: () =>
         <button type="button" onClick={() => download(outcome.report)} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
           <Download className="h-4 w-4" /> Download report
         </button>
-        <button type="button" onClick={onClose} className="ml-auto rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">Close</button>
+        <button type="button" onClick={onClose} className="ml-auto rounded-xl bg-royal-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-royal-800">Close</button>
       </>,
     );
   }

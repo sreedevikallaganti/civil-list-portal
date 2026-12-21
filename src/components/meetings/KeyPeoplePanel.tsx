@@ -123,7 +123,7 @@ export default function KeyPeoplePanel({ meetings: given, editable, onClose, onH
               <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                 {scope === 'employees' ? 'Starred employees' : scope === 'officers' ? 'Starred officers' : 'Starred officers and employees'}
               </p>
-              <h2 id="key-people-title" className="text-lg font-bold text-slate-900">Key persons</h2>
+              <h2 id="key-people-title" className="font-display text-lg font-medium text-slate-900">Key persons</h2>
               <p className="text-xs text-slate-500">
                 {!ready ? 'Loading…' : `${rows.length} ${rows.length === 1 ? 'person' : 'people'}${due ? ` · ${due} not met in ${DUE_DAYS}+ days` : ''}`}
               </p>
@@ -140,7 +140,7 @@ export default function KeyPeoplePanel({ meetings: given, editable, onClose, onH
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <span className="sr-only">Search key persons</span>
                 <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search key persons…"
-                  className="w-full rounded-full border border-slate-200 py-2 pl-9 pr-3 text-sm outline-none focus:border-violet-300 focus:ring-4 focus:ring-violet-100" />
+                  className="w-full rounded-full border border-slate-200 py-2 pl-9 pr-3 text-sm outline-none focus:border-violet-300 focus:ring-4 focus:ring-stone-line" />
               </label>
               <div className="flex gap-1.5" role="radiogroup" aria-label="Sort">
                 {([['due', 'Longest not met'], ['name', 'A–Z']] as const).map(([k, l]) => (
@@ -222,13 +222,13 @@ export default function KeyPeoplePanel({ meetings: given, editable, onClose, onH
                       )}
                       {editable && (
                         <Link href={`/meetings?person=${encodeURIComponent(r.ref)}`} onClick={onClose}
-                          className="inline-flex items-center gap-1 rounded-full bg-slate-900 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-slate-800">
+                          className="inline-flex items-center gap-1 rounded-full bg-royal-700 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-royal-800">
                           <UserPlus className="h-3.5 w-3.5" /> Schedule
                         </Link>
                       )}
                     </div>
                     {openHistory === r.ref && (
-                      <ol className="mt-3 ml-10 space-y-1.5 border-l-2 border-violet-100 pl-3">
+                      <ol className="mt-3 ml-10 space-y-1.5 border-l-2 border-stone-line pl-3">
                         {r.history.map((m) => {
                           const d = dateOf(m)!;
                           const off = isOff(m);

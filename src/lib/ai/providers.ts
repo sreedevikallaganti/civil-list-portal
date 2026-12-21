@@ -62,7 +62,7 @@ export function configuredProviders(): ChatProvider[] {
       add({
         id, label: PROVIDER_LABEL.openrouter, apiKey: env('OPENROUTER_API_KEY'),
         url: 'https://openrouter.ai/api/v1/chat/completions', timeoutMs: 90_000,
-        headers: { 'X-Title': 'Civillist Meetings', ...(env('APP_URL') && { 'HTTP-Referer': env('APP_URL') }) },
+        headers: { 'X-Title': 'Brihaspathi Meetings Meetings', ...(env('APP_URL') && { 'HTTP-Referer': env('APP_URL') }) },
         // ":free" models cost nothing (daily limits); pick ones that support tool calling
       }, modelList(env('OPENROUTER_MODEL'), 'meta-llama/llama-3.3-70b-instruct:free'));
     } else if (id === 'ollama' && (env('OLLAMA_URL') || env('OLLAMA_MODEL'))) {

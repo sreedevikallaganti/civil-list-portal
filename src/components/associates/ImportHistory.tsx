@@ -269,7 +269,7 @@ export default function ImportHistory({ batches, loading, editable, canSubmit, f
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center gap-2 rounded-3xl bg-white py-16 shadow-sm ring-1 ring-slate-100 text-sm text-slate-500">
+      <div className="flex items-center justify-center gap-2 rounded-2xl bg-white py-16 shadow-sm ring-1 ring-slate-100 text-sm text-slate-500">
         <Loader2 className="h-5 w-5 animate-spin text-violet-500" /> Loading imports…
       </div>
     );
@@ -303,7 +303,7 @@ export default function ImportHistory({ batches, loading, editable, canSubmit, f
   return (
     <div className="space-y-4">
       {/* where we are + what can be done here */}
-      <div className="flex flex-col gap-3 rounded-3xl bg-white p-3 shadow-sm ring-1 ring-slate-100 sm:p-4 lg:flex-row lg:items-center">
+      <div className="flex flex-col gap-3 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-100 sm:p-4 lg:flex-row lg:items-center">
         <nav aria-label="Folder" className="flex min-w-0 flex-1 flex-wrap items-center gap-1 px-1 text-sm">
           <button type="button" onClick={() => go('')}
             className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1 ${folder ? 'text-slate-500 hover:bg-slate-100 hover:text-slate-900' : 'font-bold text-slate-900'}`}>
@@ -368,7 +368,7 @@ export default function ImportHistory({ batches, loading, editable, canSubmit, f
           {subfolders.map((f) => {
             const s = stats.get(f);
             return (
-              <div key={f} className="group relative flex items-center gap-3 rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-100 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-violet-200">
+              <div key={f} className="group relative flex items-center gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-100 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-violet-200">
                 <button type="button" onClick={() => go(f)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-500">
                     <Folder className="h-5 w-5 fill-amber-200" />
@@ -389,7 +389,7 @@ export default function ImportHistory({ batches, loading, editable, canSubmit, f
 
       {/* files */}
       {files.length > 0 && (
-        <div className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-100">
+        <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-100">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-sm">
               <thead className="bg-slate-50/95 text-left text-[11px] font-bold uppercase tracking-wider text-slate-400">
@@ -455,11 +455,11 @@ export default function ImportHistory({ batches, loading, editable, canSubmit, f
       )}
 
       {empty && (
-        <div className="rounded-3xl bg-white shadow-sm ring-1 ring-slate-100 px-6 py-12 text-center">
+        <div className="rounded-2xl bg-white shadow-sm ring-1 ring-slate-100 px-6 py-12 text-center">
           <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-50 text-amber-500">
             {searching ? <Search className="h-6 w-6" /> : <FolderOpen className="h-6 w-6" />}
           </span>
-          <h2 className="mt-4 text-lg font-bold text-slate-900">
+          <h2 className="font-display mt-4 text-lg font-medium text-slate-900">
             {searching ? 'No files match' : folder ? `“${label(folder)}” is empty` : 'No imports yet'}
           </h2>
           <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">
@@ -571,9 +571,9 @@ function Modal({ title, onClose, children, footer }: { title: string; onClose: (
   useEscape(onClose);
   return (
     <div className="fixed inset-0 z-[90] flex items-end justify-center bg-slate-900/40 backdrop-blur-[2px] sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="w-full max-w-md overflow-hidden bg-white shadow-2xl sm:rounded-3xl">
+      <div className="w-full max-w-md overflow-hidden bg-white shadow-2xl sm:rounded-2xl">
         <header className="flex items-start gap-3 px-6 pt-5">
-          <h2 className="flex-1 text-lg font-bold text-slate-900">{title}</h2>
+          <h2 className="font-display flex-1 text-lg font-medium text-slate-900">{title}</h2>
           <button type="button" onClick={onClose} className={btn.icon} aria-label="Close"><X className="h-5 w-5" /></button>
         </header>
         <div className="px-6 py-4 text-sm text-slate-600">{children}</div>

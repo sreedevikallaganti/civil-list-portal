@@ -39,10 +39,10 @@ function cachedMeetings(): Promise<any[]> {
 }
 
 const SERVICE_CHIP: Record<Service, string> = {
-  IAS: 'bg-sky-50 text-sky-700 ring-sky-500/20',
-  IPS: 'bg-violet-50 text-violet-700 ring-violet-500/20',
-  IFS: 'bg-emerald-50 text-emerald-700 ring-emerald-500/20',
-  IRS: 'bg-rose-50 text-rose-700 ring-rose-500/20',
+  IAS: 'bg-ias-50 text-ias-700 ring-ias-500/20',
+  IPS: 'bg-ips-50 text-ips-700 ring-ips-500/20',
+  IFS: 'bg-ifs-50 text-ifs-700 ring-ifs-500/20',
+  IRS: 'bg-irs-50 text-irs-700 ring-irs-500/20',
 };
 
 const fmtDay = (iso: string) =>
@@ -220,12 +220,12 @@ export default function BatchmatesCard({
                     {mode === 'form' ? (
                       <button type="button" disabled={added} onClick={() => onAdd?.(r)}
                         className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
-                          added ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-900 text-white hover:bg-slate-800'}`}>
+                          added ? 'bg-emerald-50 text-emerald-700' : 'bg-royal-700 text-white hover:bg-royal-800'}`}>
                         {added ? <><Check className="h-3 w-3" /> Added</> : <><Plus className="h-3 w-3" /> Add</>}
                       </button>
                     ) : (
                       <Link href={scheduleOneHref(r, { city: place?.city, date })} title={`New meeting with ${r.name}`}
-                        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-slate-800">
+                        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-royal-700 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-royal-800">
                         <CalendarPlus className="h-3 w-3" /> Schedule
                       </Link>
                     )}
@@ -250,7 +250,7 @@ export default function BatchmatesCard({
                 ))}
               </div>
               <Link href={batchMeetHref(pickedRows, { batch, mode: meetMode, city: meetMode === 'offline' ? place?.city : undefined })}
-                className="inline-flex items-center gap-1 rounded-full bg-slate-900 px-3 py-1.5 text-[11.5px] font-semibold text-white transition hover:bg-slate-800">
+                className="inline-flex items-center gap-1 rounded-full bg-royal-700 px-3 py-1.5 text-[11.5px] font-semibold text-white transition hover:bg-royal-800">
                 <CalendarPlus className="h-3.5 w-3.5" /> Plan batch meet
               </Link>
             </div>

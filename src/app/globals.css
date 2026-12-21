@@ -1,10 +1,179 @@
 @import "tailwindcss";
 
+/* ══════════════════════════════════════════════════════════════════
+   Brihaspathi Meetings theme — "Royal Blue & Gold" with section colours
+   • violet / indigo / purple / fuchsia are re-pointed to ROYAL BLUE, so the
+     whole app takes the new brand colour without touching every page.
+   • gold  — small highlights (logo, key persons, occasions).
+   • one colour per section, used the same way everywhere (dot, tinted
+     label, avatar ring):  ias · ips · ifs · irs · contact · emp · assoc
+     (see src/lib/sectionColors.ts)
+   ══════════════════════════════════════════════════════════════════ */
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), Georgia, 'Times New Roman', serif;
+
+  --color-ivory: #F8F7F3;
+  --color-stone-line: #E6E2D8;
+
+  --color-royal-50: #F1F4FB;
+  --color-royal-100: #E3E9F7;
+  --color-royal-200: #C7D2EE;
+  --color-royal-300: #9DB0E0;
+  --color-royal-400: #6E88CC;
+  --color-royal-500: #4865B6;
+  --color-royal-600: #2F4C9F;
+  --color-royal-700: #1E3A8A;
+  --color-royal-800: #1A3175;
+  --color-royal-900: #16295F;
+  --color-royal-950: #0E1A3D;
+  --color-violet-50: #F1F4FB;
+  --color-violet-100: #E3E9F7;
+  --color-violet-200: #C7D2EE;
+  --color-violet-300: #9DB0E0;
+  --color-violet-400: #6E88CC;
+  --color-violet-500: #4865B6;
+  --color-violet-600: #2F4C9F;
+  --color-violet-700: #1E3A8A;
+  --color-violet-800: #1A3175;
+  --color-violet-900: #16295F;
+  --color-violet-950: #0E1A3D;
+  --color-indigo-50: #F1F4FB;
+  --color-indigo-100: #E3E9F7;
+  --color-indigo-200: #C7D2EE;
+  --color-indigo-300: #9DB0E0;
+  --color-indigo-400: #6E88CC;
+  --color-indigo-500: #4865B6;
+  --color-indigo-600: #2F4C9F;
+  --color-indigo-700: #1E3A8A;
+  --color-indigo-800: #1A3175;
+  --color-indigo-900: #16295F;
+  --color-indigo-950: #0E1A3D;
+  --color-purple-50: #F1F4FB;
+  --color-purple-100: #E3E9F7;
+  --color-purple-200: #C7D2EE;
+  --color-purple-300: #9DB0E0;
+  --color-purple-400: #6E88CC;
+  --color-purple-500: #4865B6;
+  --color-purple-600: #2F4C9F;
+  --color-purple-700: #1E3A8A;
+  --color-purple-800: #1A3175;
+  --color-purple-900: #16295F;
+  --color-purple-950: #0E1A3D;
+  --color-fuchsia-50: #F1F4FB;
+  --color-fuchsia-100: #E3E9F7;
+  --color-fuchsia-200: #C7D2EE;
+  --color-fuchsia-300: #9DB0E0;
+  --color-fuchsia-400: #6E88CC;
+  --color-fuchsia-500: #4865B6;
+  --color-fuchsia-600: #2F4C9F;
+  --color-fuchsia-700: #1E3A8A;
+  --color-fuchsia-800: #1A3175;
+  --color-fuchsia-900: #16295F;
+  --color-fuchsia-950: #0E1A3D;
+  --color-gold-50: #FBF7EF;
+  --color-gold-100: #F5ECD9;
+  --color-gold-200: #EAD7B0;
+  --color-gold-300: #DCBE84;
+  --color-gold-400: #CBA463;
+  --color-gold-500: #B08D57;
+  --color-gold-600: #977443;
+  --color-gold-700: #7A5C36;
+  --color-gold-800: #5F472B;
+  --color-gold-900: #4A3822;
+  --color-gold-950: #2E2315;
+
+  /* sections */
+  --color-ias-50: #EFF6FF;
+  --color-ias-100: #DBEAFE;
+  --color-ias-200: #BFDBFE;
+  --color-ias-300: #93C5FD;
+  --color-ias-400: #60A5FA;
+  --color-ias-500: #3B82F6;
+  --color-ias-600: #2563EB;
+  --color-ias-700: #1D4ED8;
+  --color-ias-800: #1E40AF;
+  --color-ias-900: #1E3A8A;
+  --color-ias-950: #172554;
+  --color-ips-50: #FEF2F2;
+  --color-ips-100: #FEE2E2;
+  --color-ips-200: #FECACA;
+  --color-ips-300: #FCA5A5;
+  --color-ips-400: #F87171;
+  --color-ips-500: #EF4444;
+  --color-ips-600: #DC2626;
+  --color-ips-700: #B91C1C;
+  --color-ips-800: #991B1B;
+  --color-ips-900: #7F1D1D;
+  --color-ips-950: #450A0A;
+  --color-ifs-50: #F0FDF4;
+  --color-ifs-100: #DCFCE7;
+  --color-ifs-200: #BBF7D0;
+  --color-ifs-300: #86EFAC;
+  --color-ifs-400: #4ADE80;
+  --color-ifs-500: #22C55E;
+  --color-ifs-600: #16A34A;
+  --color-ifs-700: #15803D;
+  --color-ifs-800: #166534;
+  --color-ifs-900: #14532D;
+  --color-ifs-950: #052E16;
+  --color-irs-50: #FFFBEB;
+  --color-irs-100: #FEF3C7;
+  --color-irs-200: #FDE68A;
+  --color-irs-300: #FCD34D;
+  --color-irs-400: #FBBF24;
+  --color-irs-500: #F59E0B;
+  --color-irs-600: #D97706;
+  --color-irs-700: #B45309;
+  --color-irs-800: #92400E;
+  --color-irs-900: #78350F;
+  --color-irs-950: #451A03;
+  --color-contact-50: #F8FAFC;
+  --color-contact-100: #F1F5F9;
+  --color-contact-200: #E2E8F0;
+  --color-contact-300: #CBD5E1;
+  --color-contact-400: #94A3B8;
+  --color-contact-500: #64748B;
+  --color-contact-600: #475569;
+  --color-contact-700: #334155;
+  --color-contact-800: #1E293B;
+  --color-contact-900: #0F172A;
+  --color-contact-950: #020617;
+  --color-emp-50: #F0FDFA;
+  --color-emp-100: #CCFBF1;
+  --color-emp-200: #99F6E4;
+  --color-emp-300: #5EEAD4;
+  --color-emp-400: #2DD4BF;
+  --color-emp-500: #14B8A6;
+  --color-emp-600: #0D9488;
+  --color-emp-700: #0F766E;
+  --color-emp-800: #115E59;
+  --color-emp-900: #134E4A;
+  --color-emp-950: #042F2E;
+  --color-assoc-50: #FAF5FF;
+  --color-assoc-100: #F3E8FF;
+  --color-assoc-200: #E9D5FF;
+  --color-assoc-300: #D8B4FE;
+  --color-assoc-400: #C084FC;
+  --color-assoc-500: #A855F7;
+  --color-assoc-600: #9333EA;
+  --color-assoc-700: #7E22CE;
+  --color-assoc-800: #6B21A8;
+  --color-assoc-900: #581C87;
+  --color-assoc-950: #3B0764;
+}
+
+
 @layer base {
   body {
-    background-color: #f9fafb; /* gray-50 */
-    color: #111827; /* gray-900 */
+    background-color: var(--color-ivory);
+    color: #14213D; /* ink */
     -webkit-font-smoothing: antialiased;
+  }
+  /* page titles in the serif display face */
+  h1 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
   }
 }
 

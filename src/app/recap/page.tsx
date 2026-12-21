@@ -77,18 +77,18 @@ function RecapView() {
   }
 
   return (
-    <div className="mem-root relative min-h-screen bg-gradient-to-br from-indigo-200 via-violet-100 to-purple-200 p-0 sm:p-5 lg:p-8">
+    <div className="mem-root relative min-h-screen bg-ivory p-0">
       <MemoryStyles />
 
       <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="mem-blob absolute -left-32 -top-32 h-96 w-96 rounded-full bg-violet-300/40 blur-3xl" />
-        <div className="mem-blob absolute -right-32 top-1/4 h-96 w-96 rounded-full bg-sky-300/30 blur-3xl" style={{ animationDelay: "-3s" }} />
-        <div className="mem-blob absolute -bottom-32 left-1/3 h-96 w-96 rounded-full bg-fuchsia-300/25 blur-3xl" style={{ animationDelay: "-6s" }} />
+        <div className="mem-blob absolute -left-32 -top-32 h-96 w-96 rounded-full bg-violet-300/40 blur-3xl hidden" />
+        <div className="mem-blob absolute -right-32 top-1/4 h-96 w-96 rounded-full bg-sky-300/30 blur-3xl hidden" style={{ animationDelay: "-3s" }} />
+        <div className="mem-blob absolute -bottom-32 left-1/3 h-96 w-96 rounded-full bg-fuchsia-300/25 blur-3xl hidden" style={{ animationDelay: "-6s" }} />
       </div>
 
-      <div className="relative mx-auto max-w-[1500px] overflow-hidden bg-white sm:rounded-[1.75rem] sm:shadow-2xl sm:shadow-violet-300/40 sm:ring-1 sm:ring-white/70">
+      <div className="relative mx-auto max-w-[1500px]">
         {/* App bar */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 bg-white px-4 py-5 sm:px-6 sm:py-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 px-4 pb-2 pt-7 sm:px-8 lg:px-10">
           <div className="flex min-w-0 items-center gap-4">
             <button
               type="button"
@@ -98,11 +98,11 @@ function RecapView() {
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
-            <span className="mem-scale-in hidden h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-slate-900 to-slate-700 text-white shadow-lg shadow-slate-900/20 sm:flex sm:h-16 sm:w-16">
+            <span className="mem-scale-in hidden h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white text-royal-700 ring-1 ring-stone-line sm:flex sm:h-16 sm:w-16">
               <Trophy className="h-6 w-6 sm:h-7 sm:w-7" />
             </span>
             <div className="min-w-0">
-              <h1 className="mem-fade-up truncate bg-gradient-to-r from-slate-900 via-violet-800 to-slate-900 bg-clip-text text-2xl font-extrabold leading-tight tracking-tight text-transparent sm:text-3xl lg:text-4xl">
+              <h1 className="mem-fade-up truncate bg-gradient-to-r from-slate-900 via-violet-800 to-slate-900 bg-clip-text text-2xl font-medium leading-tight tracking-tight text-transparent sm:text-3xl lg:text-4xl">
                 Yearly Recap
               </h1>
               <p className="mem-fade-up mt-1 truncate text-xs font-medium text-slate-400 sm:text-sm" style={{ animationDelay: "80ms" }}>
@@ -144,7 +144,7 @@ function RecapView() {
         </div>
 
         {/* Content */}
-        <div className="space-y-6 bg-[#f7f6fd] p-3 sm:p-6 lg:p-7">
+        <div className="space-y-6 px-4 py-5 sm:px-8 sm:py-6 lg:px-10">
           {error && (
             <div className="mem-fade-up flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700 shadow-sm">
               <XCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -156,9 +156,9 @@ function RecapView() {
           )}
 
           {/* Hero */}
-          <section className="mem-fade-up relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-violet-900 to-fuchsia-800 p-6 text-white shadow-lg shadow-violet-900/20 sm:p-8">
-            <div aria-hidden className="mem-blob pointer-events-none absolute -right-16 -top-20 h-72 w-72 rounded-full bg-fuchsia-400/25 blur-3xl" />
-            <div aria-hidden className="mem-blob pointer-events-none absolute -bottom-24 left-10 h-64 w-64 rounded-full bg-sky-400/20 blur-3xl" style={{ animationDelay: "-4s" }} />
+          <section className="mem-fade-up relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-violet-900 to-fuchsia-800 p-6 text-white shadow-lg shadow-slate-900/5 sm:p-8">
+            <div aria-hidden className="mem-blob pointer-events-none absolute -right-16 -top-20 h-72 w-72 rounded-full bg-fuchsia-400/25 blur-3xl hidden" />
+            <div aria-hidden className="mem-blob pointer-events-none absolute -bottom-24 left-10 h-64 w-64 rounded-full bg-sky-400/20 blur-3xl hidden" style={{ animationDelay: "-4s" }} />
             <div className="relative flex flex-wrap items-end justify-between gap-6">
               <div>
                 <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-white/80">
@@ -350,8 +350,8 @@ function Kpi({ accent, icon, label, value, sub, loading, delay, down }: {
   const t = KPI[accent];
   return (
     <div style={{ animationDelay: `${delay}ms` }}
-      className={`mem-fade-up group relative overflow-hidden rounded-3xl bg-gradient-to-br p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-slate-900/[0.08] ${t.card}`}>
-      <span aria-hidden className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-white/50 transition-transform duration-300 group-hover:scale-125" />
+      className={`mem-fade-up group relative overflow-hidden rounded-2xl border border-stone-line bg-white p-5 transition-all duration-300 hover:border-royal-200 hover:shadow-slate-900/[0.08] ${t.card}`}>
+      <span aria-hidden className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-white/50 hidden transition-transform duration-300 group-hover:scale-125" />
       <div className="relative flex items-start justify-between gap-3">
         <p className="pt-1.5 text-sm font-semibold text-slate-600">{label}</p>
         <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full shadow-sm transition-transform duration-300 group-hover:scale-110 ${t.icon}`}>{icon}</span>
@@ -377,10 +377,10 @@ function Card({ title, subtitle, children, delay, badge }: {
   title: string; subtitle?: string; children: ReactNode; delay: number; badge?: number;
 }) {
   return (
-    <section className="mem-fade-up rounded-3xl border border-violet-100 bg-white p-5 shadow-sm" style={{ animationDelay: `${delay}ms` }}>
+    <section className="mem-fade-up rounded-2xl border border-stone-line bg-white p-5 shadow-sm" style={{ animationDelay: `${delay}ms` }}>
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-base font-bold text-slate-900">{title}</h2>
+          <h2 className="font-display text-lg font-medium text-slate-900">{title}</h2>
           {subtitle && <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>}
         </div>
         {badge !== undefined && (

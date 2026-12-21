@@ -1,6 +1,6 @@
 // src/app/layout.tsx
 import type { Metadata, Viewport } from 'next';
-import { Inter } from 'next/font/google';
+import { Fraunces, Inter } from 'next/font/google';
 import './globals.css';
 import { Toaster } from '@/components/Toaster';
 import ShareMeetingHost from '@/components/meetings/ShareMeetingHost';
@@ -9,14 +9,16 @@ import AppShell from '@/components/AppShell';
 import GlobalTooltips from '@/components/GlobalTooltips';
 import PwaSetup from '@/components/PwaSetup';
 
-const inter = Inter({ subsets: ['latin'] });
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
+/* serif display face for page titles and big numbers (theme: Royal Blue & Gold) */
+const fraunces = Fraunces({ subsets: ['latin'], variable: '--font-fraunces', axes: ['opsz'] });
 
 export const metadata: Metadata = {
-  title: 'Civillist - Meeting Management',
+  title: 'Brihaspathi Meetings - Meeting Management',
   description: 'Professional meeting management system for civil servants',
-  applicationName: 'Civillist',
+  applicationName: 'Brihaspathi Meetings',
   // installed on an iPhone / iPad home screen (Share → Add to Home Screen)
-  appleWebApp: { capable: true, title: 'Civillist', statusBarStyle: 'default' },
+  appleWebApp: { capable: true, title: 'Brihaspathi Meetings', statusBarStyle: 'default' },
   icons: {
     icon: [{ url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
     apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180' }],
@@ -29,7 +31,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#0f172a',
+  themeColor: '#1E3A8A',
 };
 
 export default function RootLayout({
@@ -38,8 +40,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
-      <body className={inter.className}>
+    <html lang="en" className={`${inter.variable} ${fraunces.variable}`}>
+      <body className="font-sans">
         {/* installable app: service worker (offline page) + "Install app" support */}
         <PwaSetup />
         <AuthProvider>

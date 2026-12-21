@@ -70,7 +70,7 @@ export default function SideBar() {
 
       {/* Logo */}
       <div className="p-6 border-b border-gray-200">
-        <h1 className="text-2xl font-bold text-blue-600">Civillist</h1>
+        <h1 className="text-2xl font-medium text-blue-600">Brihaspathi Meetings</h1>
         <p className="text-xs text-gray-500 mt-1">Meeting Management</p>
       </div>
 

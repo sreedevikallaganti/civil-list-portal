@@ -18,7 +18,7 @@ type Counts = { users: number; meetings: number; officers: number };
 const count = async (collection: string, orgId: string) =>
   (await pb.collection(collection).getList(1, 1, { filter: `org = "${orgId}"`, fields: 'id', allOrgs: true, requestKey: null } as any)).totalItems;
 
-const input = 'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition-colors focus:border-violet-400 focus:ring-2 focus:ring-violet-100';
+const input = 'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition-colors focus:border-violet-400 focus:ring-2 focus:ring-stone-line';
 const label = 'mb-1 block text-xs font-semibold text-slate-600';
 
 /** The officers directory (IAS / IPS / IFS / IRS) is shared by every organisation. */
@@ -86,7 +86,7 @@ export default function OrganizationsView() {
       subtitle={`${orgs.length} organisation${orgs.length === 1 ? '' : 's'} · each sees only its own data`}
       action={
         <button type="button" onClick={() => setCreating(true)}
-          className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-slate-900/10 hover:bg-slate-800">
+          className="inline-flex items-center gap-2 rounded-full bg-royal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-royal-900/15 hover:bg-royal-800">
           <Plus className="h-4 w-4" /> New organisation
         </button>
       }
@@ -105,13 +105,13 @@ export default function OrganizationsView() {
           const isActive = o.id === active?.id;
           const suspended = o.status === 'suspended';
           return (
-            <li key={o.id} className={`flex flex-col rounded-3xl bg-white p-5 shadow-sm ring-1 ${isActive ? 'ring-2 ring-violet-400' : 'ring-slate-100'}`}>
+            <li key={o.id} className={`flex flex-col rounded-2xl bg-white p-5 shadow-sm ring-1 ${isActive ? 'ring-2 ring-violet-400' : 'ring-slate-100'}`}>
               <div className="flex items-start gap-3">
                 <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${suspended ? 'bg-slate-100 text-slate-400' : 'bg-violet-50 text-violet-600'}`}>
                   <Building2 className="h-5 w-5" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <h2 className="truncate text-sm font-bold text-slate-900" title={o.name}>{o.name}</h2>
+                  <h2 className="font-display truncate text-sm font-medium text-slate-900" title={o.name}>{o.name}</h2>
                   <div className="mt-1 flex flex-wrap gap-1.5">
                     <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ring-1 ring-inset ${suspended ? 'bg-rose-50 text-rose-700 ring-rose-500/20' : 'bg-emerald-50 text-emerald-700 ring-emerald-500/20'}`}>
                       {suspended ? 'Suspended' : 'Active'}
@@ -138,7 +138,7 @@ export default function OrganizationsView() {
               <div className="mt-4 flex flex-wrap gap-2">
                 {!isActive && (
                   <button type="button" onClick={() => switchOrg(o.id)}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800">
+                    className="inline-flex items-center gap-1.5 rounded-full bg-royal-700 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-royal-800">
                     <ArrowRightLeft className="h-3.5 w-3.5" /> Work in this org
                   </button>
                 )}
@@ -157,7 +157,7 @@ export default function OrganizationsView() {
         })}
       </ul>
 
-      <p className="mt-5 rounded-2xl border border-violet-100 bg-white px-4 py-3 text-xs text-slate-500">
+      <p className="mt-5 rounded-2xl border border-stone-line bg-white px-4 py-3 text-xs text-slate-500">
         <b className="text-slate-700">How it works:</b> every meeting, officer, contact, employee, user and log belongs to one organisation.
         People only ever see their own organisation — the server enforces it. As the platform owner you can
         see everything; the organisation you are <b>working in</b> (switch it here or in the sidebar) is the one whose data the app shows and where new records go.
@@ -243,7 +243,7 @@ function CreateOrgForm({ onClose, onCreated }: { activeOrg?: Org | null; onClose
         <div className="flex items-center justify-end gap-2">
           {busy && <span className="mr-auto inline-flex items-center gap-2 text-xs text-slate-500"><Loader2 className="h-3.5 w-3.5 animate-spin" />{busy}</span>}
           <button type="button" onClick={onClose} disabled={!!busy} className="rounded-full px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50">Cancel</button>
-          <button type="submit" disabled={!!busy} className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60">
+          <button type="submit" disabled={!!busy} className="inline-flex items-center gap-2 rounded-full bg-royal-700 px-5 py-2 text-sm font-semibold text-white hover:bg-royal-800 disabled:opacity-60">
             <Plus className="h-4 w-4" /> Create
           </button>
         </div>
@@ -283,7 +283,7 @@ function EditOrgForm({ org, onClose, onSaved }: { org: Org; onClose: () => void;
         {error && <p className="rounded-xl bg-rose-50 px-3 py-2 text-xs text-rose-700">{error}</p>}
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} disabled={busy} className="rounded-full px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
-          <button type="submit" disabled={busy} className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60">
+          <button type="submit" disabled={busy} className="inline-flex items-center gap-2 rounded-full bg-royal-700 px-5 py-2 text-sm font-semibold text-white hover:bg-royal-800 disabled:opacity-60">
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Save
           </button>
         </div>
@@ -296,19 +296,18 @@ function EditOrgForm({ org, onClose, onSaved }: { org: Org; onClose: () => void;
 
 function Shell({ subtitle, action, children }: { subtitle: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="relative min-h-screen bg-gradient-to-br from-indigo-200 via-violet-100 to-purple-200 p-0 sm:p-5 lg:p-8">
-      <div className="relative mx-auto max-w-[1300px] overflow-hidden bg-white sm:rounded-[1.75rem] sm:shadow-2xl sm:shadow-violet-300/40 sm:ring-1 sm:ring-white/70">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-white px-4 py-3.5 sm:px-6">
+    <div className="relative min-h-screen bg-ivory p-0">
+      <div className="relative mx-auto max-w-[1300px]">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 pb-2 pt-6 sm:px-8 lg:px-10">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white shadow-sm"><Users className="h-4 w-4" /></span>
             <div className="min-w-0">
-              <h1 className="truncate text-sm font-bold text-slate-900">Organisations</h1>
-              <p className="truncate text-[11px] text-slate-400">{subtitle}</p>
+              <h1 className="truncate font-display text-[1.75rem] font-medium leading-tight text-slate-900 sm:text-3xl">Organisations</h1>
+              <p className="mt-0.5 truncate text-xs text-slate-500">{subtitle}</p>
             </div>
           </div>
           {action}
         </div>
-        <div className="bg-[#f7f6fd] p-3 sm:p-6 lg:p-7">{children}</div>
+        <div className="px-4 py-5 sm:px-8 sm:py-6 lg:px-10">{children}</div>
       </div>
     </div>
   );
@@ -316,7 +315,7 @@ function Shell({ subtitle, action, children }: { subtitle: string; action?: Reac
 
 function Empty({ icon, title, text, children }: { icon: React.ReactNode; title: string; text: string; children?: React.ReactNode }) {
   return (
-    <div className="rounded-3xl border border-dashed border-violet-200 bg-white px-6 py-12 text-center">
+    <div className="rounded-2xl border border-dashed border-violet-200 bg-white px-6 py-12 text-center">
       <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-violet-50 text-violet-600">{icon}</span>
       <p className="mt-4 text-sm font-bold text-slate-800">{title}</p>
       <p className="mx-auto mt-1 max-w-md text-xs text-slate-500">{text}</p>
@@ -346,9 +345,9 @@ function Modal({ title, onClose, children }: { title: string; onClose?: () => vo
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-base font-bold text-slate-900">{title}</h2>
+          <h2 className="font-display text-lg font-medium text-slate-900">{title}</h2>
           {onClose && <button type="button" onClick={onClose} aria-label="Close" className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"><X className="h-4 w-4" /></button>}
         </div>
         {children}

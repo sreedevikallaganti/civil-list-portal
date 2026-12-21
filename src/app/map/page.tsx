@@ -4,7 +4,7 @@ import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import MeetingMapView from '@/components/map/MeetingMapView';
 
 export const metadata: Metadata = {
-  title: 'Meeting Map · Civillist',
+  title: 'Meeting Map · Brihaspathi Meetings',
   description: 'Where meetings are held, and which places are visited most.',
 };
 

@@ -83,7 +83,7 @@ const STATUS_DOTS: Record<string, string> = {
 };
 
 /* ── Shared design tokens (app-window language) ── */
-const CARD = 'rounded-3xl bg-white shadow-sm ring-1 ring-slate-100';
+const CARD = 'rounded-2xl bg-white shadow-sm ring-1 ring-slate-100';
 const CARD_HOVER = 'transition-all duration-300 hover:shadow-md hover:shadow-slate-900/[0.06]';
 
 /* ── Animation stylesheet ── */
@@ -113,7 +113,7 @@ const ANIM_CSS = `
 function DetailRow({ icon: Icon, label, children }: { icon: any; label: string; children: React.ReactNode }) {
   return (
     <div className="flex items-start gap-3 py-3 group/row">
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-50 text-slate-400 ring-1 ring-slate-100 transition-colors group-hover/row:bg-violet-50 group-hover/row:text-violet-500 group-hover/row:ring-violet-100">
+      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-50 text-slate-400 ring-1 ring-slate-100 transition-colors group-hover/row:bg-violet-50 group-hover/row:text-violet-500 group-hover/row:ring-stone-line">
         <Icon className="h-4 w-4" />
       </div>
       <div className="min-w-0 flex-1">
@@ -554,12 +554,12 @@ export default function CalendarPage() {
 
         {items.length === 0 ? (
           <div className="p-12 text-center">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-50 text-violet-400 ring-1 ring-violet-100">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-50 text-violet-400 ring-1 ring-stone-line">
               <CalendarCheck className="h-7 w-7" />
             </div>
             <p className="mt-3 text-sm font-semibold text-slate-700">Your week is clear</p>
             <p className="mt-0.5 text-xs text-slate-400">No meetings in the next 7 days.</p>
-            <button type="button" onClick={openCreate} className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-4 py-2 text-xs font-bold text-white transition-all hover:-translate-y-0.5 hover:bg-slate-800 active:scale-95">
+            <button type="button" onClick={openCreate} className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-royal-700 px-4 py-2 text-xs font-bold text-white transition-all hover:-translate-y-0.5 hover:bg-royal-800 active:scale-95">
               <Plus className="h-3.5 w-3.5" /> Schedule one
             </button>
           </div>
@@ -580,8 +580,8 @@ export default function CalendarPage() {
                   >
                     <div className={`flex w-12 shrink-0 flex-col items-center justify-center rounded-2xl py-1 transition-all duration-300 group-hover:scale-105 ${
                       item.isToday
-                        ? 'bg-violet-600 text-white shadow-md shadow-violet-500/30'
-                        : 'bg-slate-50 text-slate-500 ring-1 ring-slate-100 group-hover:bg-violet-50 group-hover:ring-violet-100'
+                        ? 'bg-violet-600 text-white shadow-md shadow-slate-900/5'
+                        : 'bg-slate-50 text-slate-500 ring-1 ring-slate-100 group-hover:bg-violet-50 group-hover:ring-stone-line'
                     }`}>
                       <span className={`text-[8px] font-bold uppercase leading-none tracking-wider ${item.isToday ? 'text-violet-100' : 'text-slate-400'}`}>
                         {item.date.toLocaleDateString('en-US', { month: 'short' })}
@@ -716,7 +716,7 @@ export default function CalendarPage() {
                     <div className="mb-2 flex items-center justify-between">
                       <span className={`flex h-8 w-8 items-center justify-center rounded-xl text-sm font-bold transition-all duration-200 ${
                         isToday
-                          ? 'cal-pulse-ring bg-violet-600 text-white shadow-md shadow-violet-500/30'
+                          ? 'cal-pulse-ring bg-violet-600 text-white shadow-md shadow-slate-900/5'
                           : 'text-slate-700 group-hover:bg-violet-100 group-hover:text-violet-700'
                       }`}>
                         {day}
@@ -1010,7 +1010,7 @@ export default function CalendarPage() {
             className={`group inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold shadow-lg transition-all active:scale-[.97] ${
               isPastDayView
                 ? 'cursor-not-allowed bg-slate-200 text-slate-400 shadow-none'
-                : 'bg-slate-900 text-white shadow-slate-900/10 hover:-translate-y-0.5 hover:bg-slate-800'
+                : 'bg-royal-700 text-white shadow-royal-900/15 hover:-translate-y-0.5 hover:bg-royal-800'
             }`}
           >
             <Plus className="h-3.5 w-3.5 transition-transform duration-300 group-hover:rotate-90" /> New Meeting
@@ -1099,7 +1099,7 @@ export default function CalendarPage() {
         {sortedDates.length === 0 ? (
           <div className={`${CARD} flex flex-col items-center justify-center py-16 text-center`}>
             <div className="relative">
-              <div className="absolute inset-0 -m-3 rounded-3xl bg-violet-100/60 blur-xl" />
+              <div className="absolute inset-0 -m-3 rounded-2xl bg-violet-100/60 blur-xl" />
               <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
                 <CalendarDays className="h-8 w-8 text-slate-300" />
               </div>
@@ -1108,7 +1108,7 @@ export default function CalendarPage() {
             <p className="mt-1 max-w-xs text-sm text-slate-500">
               Nothing matches the current filter for {currentDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}.
             </p>
-            <button type="button" onClick={openCreate} className="mt-5 inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-slate-900/10 transition-all hover:-translate-y-0.5 hover:bg-slate-800 active:scale-[0.98]">
+            <button type="button" onClick={openCreate} className="mt-5 inline-flex items-center gap-2 rounded-full bg-royal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-royal-900/15 transition-all hover:-translate-y-0.5 hover:bg-royal-800 active:scale-[0.98]">
               <Plus className="h-4 w-4" /> New Meeting
             </button>
           </div>
@@ -1228,14 +1228,14 @@ export default function CalendarPage() {
   if (loading && meetings.length === 0) {
     return (
       <ProtectedRoute>
-        <div className="relative min-h-screen bg-gradient-to-br from-indigo-200 via-violet-100 to-purple-200 p-0 sm:p-5 lg:p-8">
+        <div className="relative min-h-screen bg-ivory p-0">
           <style>{ANIM_CSS}</style>
           <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden">
-            <div className="cal-float absolute -left-32 -top-32 h-96 w-96 rounded-full bg-violet-300/40 blur-3xl" />
-            <div className="cal-float absolute -right-32 top-1/4 h-96 w-96 rounded-full bg-sky-300/30 blur-3xl" style={{ animationDelay: '-6s' }} />
+            <div className="cal-float absolute -left-32 -top-32 h-96 w-96 rounded-full bg-violet-300/40 blur-3xl hidden" />
+            <div className="cal-float absolute -right-32 top-1/4 h-96 w-96 rounded-full bg-sky-300/30 blur-3xl hidden" style={{ animationDelay: '-6s' }} />
           </div>
 
-          <div className="relative mx-auto max-w-[1500px] overflow-hidden bg-white sm:rounded-[1.75rem] sm:shadow-2xl sm:shadow-violet-300/40 sm:ring-1 sm:ring-white/70">
+          <div className="relative mx-auto max-w-[1500px]">
             <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3.5 sm:px-6">
               <div className="flex items-center gap-3">
                 <div className="cal-skeleton h-9 w-9 !rounded-xl" />
@@ -1247,14 +1247,14 @@ export default function CalendarPage() {
               <div className="cal-skeleton h-10 w-36 !rounded-full" />
             </div>
 
-            <div className="space-y-6 bg-[#f7f6fd] p-3 sm:p-6 lg:p-7">
+            <div className="space-y-6 px-4 py-5 sm:px-8 sm:py-6 lg:px-10">
               <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
                 {[...Array(4)].map((_, i) => (
-                  <div key={i} className="cal-skeleton h-[130px] !rounded-3xl" style={{ animationDelay: `${i * 80}ms` }} />
+                  <div key={i} className="cal-skeleton h-[130px] !rounded-2xl" style={{ animationDelay: `${i * 80}ms` }} />
                 ))}
               </div>
-              <div className="cal-skeleton h-14 !rounded-3xl" />
-              <div className="cal-skeleton h-[520px] !rounded-3xl" />
+              <div className="cal-skeleton h-14 !rounded-2xl" />
+              <div className="cal-skeleton h-[520px] !rounded-2xl" />
             </div>
           </div>
         </div>
@@ -1265,31 +1265,28 @@ export default function CalendarPage() {
   /* ─── Main View ─── */
   return (
     <ProtectedRoute>
-      <div className="relative min-h-screen bg-gradient-to-br from-indigo-200 via-violet-100 to-purple-200 p-0 sm:p-5 lg:p-8">
+      <div className="relative min-h-screen bg-ivory p-0">
         <style>{ANIM_CSS}</style>
 
         <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden">
-          <div className="cal-float absolute -left-32 -top-32 h-96 w-96 rounded-full bg-violet-300/40 blur-3xl" />
-          <div className="cal-float absolute -right-32 top-1/4 h-96 w-96 rounded-full bg-sky-300/30 blur-3xl" style={{ animationDelay: '-6s' }} />
-          <div className="cal-float absolute -bottom-32 left-1/3 h-96 w-96 rounded-full bg-fuchsia-300/25 blur-3xl" style={{ animationDelay: '-12s' }} />
+          <div className="cal-float absolute -left-32 -top-32 h-96 w-96 rounded-full bg-violet-300/40 blur-3xl hidden" />
+          <div className="cal-float absolute -right-32 top-1/4 h-96 w-96 rounded-full bg-sky-300/30 blur-3xl hidden" style={{ animationDelay: '-6s' }} />
+          <div className="cal-float absolute -bottom-32 left-1/3 h-96 w-96 rounded-full bg-fuchsia-300/25 blur-3xl hidden" style={{ animationDelay: '-12s' }} />
         </div>
 
-        <div className="relative mx-auto max-w-[1500px] overflow-hidden bg-white sm:rounded-[1.75rem] sm:shadow-2xl sm:shadow-violet-300/40 sm:ring-1 sm:ring-white/70">
+        <div className="relative mx-auto max-w-[1500px]">
 
           {/* ── App bar ── */}
-          <div className="relative z-30 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-white px-4 py-3.5 sm:px-6">
+          <div className="relative z-30 flex flex-wrap items-center justify-between gap-3 px-4 pb-2 pt-6 sm:px-8 lg:px-10">
             <div className="flex min-w-0 items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white shadow-sm">
-                <CalendarIcon className="h-4 w-4" />
-              </span>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <p className="truncate text-sm font-bold text-slate-900">Calendar</p>
+                  <h1 className="truncate font-display text-[1.75rem] font-medium leading-tight text-slate-900 sm:text-3xl">Calendar</h1>
                   <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-bold tabular-nums text-violet-600 ring-1 ring-inset ring-violet-500/15">
                     {meetings.length}
                   </span>
                 </div>
-                <p className="truncate text-[11px] text-slate-400">
+                <p className="mt-0.5 truncate text-xs text-slate-500">
                   {new Date().toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' })}
                 </p>
               </div>
@@ -1329,7 +1326,7 @@ export default function CalendarPage() {
                 type="button"
                 onClick={openCreate}
                 data-tooltip="Schedule a new meeting  ·  shortcut N"
-                className="group inline-flex items-center justify-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-slate-900/10 transition-all duration-300 hover:-translate-y-0.5 hover:bg-slate-800 active:scale-[0.98]"
+                className="group inline-flex items-center justify-center gap-2 rounded-full bg-royal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-royal-900/15 transition-all duration-300 hover:-translate-y-0.5 hover:bg-royal-800 active:scale-[0.98]"
               >
                 <Plus className="h-4 w-4 transition-transform duration-300 group-hover:rotate-90" />
                 New Meeting
@@ -1338,7 +1335,7 @@ export default function CalendarPage() {
           </div>
 
           {/* ── Content ── */}
-          <div className="space-y-6 bg-[#f7f6fd] p-3 sm:p-6 lg:p-7">
+          <div className="space-y-6 px-4 py-5 sm:px-8 sm:py-6 lg:px-10">
 
             {/* Error banner */}
             {error && (
@@ -1361,9 +1358,9 @@ export default function CalendarPage() {
             {/* Header: title + nav + view tabs */}
             <div className="cal-fade-up flex flex-wrap items-end justify-between gap-4">
               <div>
-                <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 lg:text-3xl">
+                <h1 className="text-2xl font-medium tracking-tight text-slate-900 lg:text-3xl">
                   Meeting{' '}
-                  <span className="bg-gradient-to-r from-violet-600 to-indigo-600 bg-clip-text text-transparent">
+                  <span className="text-royal-700">
                     Calendar
                   </span>
                 </h1>
@@ -1544,7 +1541,7 @@ export default function CalendarPage() {
               <div className="cal-fade-in fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm" onClick={closeOffCanvas} />
 
 <div className="cal-drawer fixed inset-y-0 right-0 z-50 flex h-full w-full flex-col bg-white shadow-2xl sm:max-w-xl lg:max-w-2xl">                <div className="relative flex-shrink-0 overflow-hidden bg-gradient-to-br from-slate-900 via-slate-900 to-violet-900 px-6 pb-5 pt-6">
-                  <div className="absolute -right-20 -top-20 h-56 w-56 rounded-full bg-violet-500/25 blur-3xl" />
+                  <div className="absolute -right-20 -top-20 h-56 w-56 rounded-full bg-violet-500/25 blur-3xl hidden" />
 
                   <div className="relative">
                     <div className="flex items-start justify-between gap-3">
@@ -1562,7 +1559,7 @@ export default function CalendarPage() {
                       </button>
                     </div>
 
-                    <h2 className="mt-3 text-xl font-bold leading-snug text-white">
+                    <h2 className="font-display mt-3 text-xl font-medium leading-snug text-white">
                       {selectedDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
                     </h2>
                   </div>
@@ -1580,7 +1577,7 @@ export default function CalendarPage() {
                         <button
                           type="button"
                           onClick={() => openCreateForDate(selectedDate)}
-                          className="mt-4 inline-flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-slate-800"
+                          className="mt-4 inline-flex items-center gap-2 rounded-full bg-royal-700 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-royal-800"
                         >
                           <Plus className="h-3.5 w-3.5" /> Schedule one
                         </button>
@@ -1627,7 +1624,7 @@ export default function CalendarPage() {
                     className={`flex flex-1 items-center justify-center gap-2 rounded-full py-2.5 text-sm font-semibold transition-colors ${
                       isPastSelectedDate
                         ? 'cursor-not-allowed bg-slate-200 text-slate-400'
-                        : 'bg-slate-900 text-white hover:bg-slate-800'
+                        : 'bg-royal-700 text-white hover:bg-royal-800'
                     }`}
                   >
                     <Plus className="h-4 w-4" /> Add Meeting

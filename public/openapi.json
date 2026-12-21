@@ -1,9 +1,9 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Civillist — Meeting Management API",
+    "title": "Brihaspathi Meetings — Meeting Management API",
     "version": "0.1.0",
-    "summary": "Server routes of the Civillist Next.js app: health, Google Calendar / Meet sync and email invites.",
+    "summary": "Server routes of the Brihaspathi Meetings Next.js app: health, Google Calendar / Meet sync and email invites.",
     "description": "These are the app's own server routes (Next.js `src/app/api`).\n\n**Data** (meetings, officers, contacts, employees, users) is **not** served here — it lives in **PocketBase** and is read/written through PocketBase's built-in REST API, proxied by this app at `/pb/api/...` (see https://pocketbase.io/docs/api-records/).\n\n**Authentication** — protected routes expect the signed-in user's PocketBase token in the `Authorization` header (`Authorization: <token>`; a `Bearer ` prefix is also accepted). Get one with `POST /api/auth/login` (in this page the token is applied to Authorize automatically). The token's account role decides access: **viewer** < **editor** < **admin** (Admin / Super Admin roles and PocketBase superusers are admin).\n\n⚠️ *Try it out* calls the real server: Google routes create/delete real calendar events and the invite route sends real email."
   },
   "servers": [

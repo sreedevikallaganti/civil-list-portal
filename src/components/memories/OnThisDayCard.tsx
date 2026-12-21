@@ -78,7 +78,7 @@ export default function OnThisDayCard<T extends MemoryMeeting>({ meetings, onOpe
 
   return (
     <section
-      className="mem-root mem-fade-up overflow-hidden rounded-3xl border border-violet-100 bg-white shadow-sm"
+      className="mem-root mem-fade-up overflow-hidden rounded-2xl border border-stone-line bg-white shadow-sm"
       style={{ animationDelay: `${delay}ms` }}
     >
       <MemoryStyles />
@@ -86,11 +86,11 @@ export default function OnThisDayCard<T extends MemoryMeeting>({ meetings, onOpe
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white shadow-md shadow-violet-500/20">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white shadow-md shadow-slate-900/5">
             <Sparkles className="h-5 w-5" />
           </span>
           <div className="min-w-0">
-            <h2 className="text-base font-bold text-slate-900">On This Day</h2>
+            <h2 className="font-display text-lg font-medium text-slate-900">On This Day</h2>
             <p className="mt-0.5 truncate text-xs text-slate-500">{subtitle}</p>
           </div>
         </div>

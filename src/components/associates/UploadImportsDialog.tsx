@@ -176,13 +176,13 @@ export default function UploadImportsDialog({ open, folder = '', onClose, fields
 
   return (
     <div className="fixed inset-0 z-[80] flex items-end justify-center bg-slate-900/40 backdrop-blur-[2px] sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby="upload-title">
-      <div className="flex max-h-[100dvh] w-full max-w-3xl flex-col overflow-hidden bg-white shadow-2xl sm:max-h-[92vh] sm:rounded-3xl">
+      <div className="flex max-h-[100dvh] w-full max-w-3xl flex-col overflow-hidden bg-white shadow-2xl sm:max-h-[92vh] sm:rounded-2xl">
         <header className="flex items-start gap-3 border-b border-slate-100 px-5 py-5 sm:px-7">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
             <FileSpreadsheet className="h-5 w-5" />
           </span>
           <div className="min-w-0 flex-1">
-            <h2 id="upload-title" className="text-lg font-bold text-slate-900">Upload Excel files or folders</h2>
+            <h2 id="upload-title" className="font-display text-lg font-medium text-slate-900">Upload Excel files or folders</h2>
             <p className="text-sm text-slate-500">Each file is checked (dry run) and kept as a draft. Nothing is added to Associates until an admin submits it.</p>
             <p className="mt-1.5 inline-flex max-w-full items-center gap-1.5 rounded-lg bg-amber-50 px-2 py-1 text-xs font-medium text-amber-800">
               <FolderOpen className="h-3.5 w-3.5 shrink-0" />

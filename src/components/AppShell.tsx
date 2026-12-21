@@ -16,13 +16,13 @@ const COLLAPSE_KEY = PREF_KEYS.sidebarCollapsed;
 
 function FullScreenLoader() {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-gray-50">
+    <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-ivory">
       <div
-        className="h-10 w-10 animate-spin rounded-full border-4 border-gray-200 border-t-blue-600"
+        className="h-10 w-10 animate-spin rounded-full border-4 border-stone-line border-t-royal-700"
         role="status"
         aria-label="Loading"
       />
-      <p className="text-sm font-medium text-gray-500">
+      <p className="text-sm font-medium text-slate-500">
         Verifying your session…
       </p>
     </div>
@@ -98,8 +98,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
     <OrgProvider>
     <NotificationsProvider>
     <div
-      className="min-h-screen bg-gray-50"
-      style={{ '--sidebar-w': collapsed ? '5rem' : '16rem' } as CSSProperties}
+      className="min-h-screen bg-ivory"
+      style={{ '--sidebar-w': collapsed ? '6rem' : '17.25rem' } as CSSProperties}
     >
       <SideBar open={navOpen} onClose={() => setNavOpen(false)} collapsed={collapsed} onToggleCollapsed={toggleCollapsed} />
       {navOpen && (
@@ -117,7 +117,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         >
           <Menu className="h-5 w-5" />
         </button>
-        <span className="flex-1 bg-gradient-to-r from-violet-600 to-indigo-600 bg-clip-text text-lg font-extrabold text-transparent">Civillist</span>
+        <span className="flex-1 font-display text-lg font-medium text-royal-700">Brihaspathi Meetings</span>
         <InstallAppButton />
         <NotificationBell />
       </header>

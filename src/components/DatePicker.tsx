@@ -169,7 +169,7 @@ export default function DatePicker({
       {/* the calendar */}
       {open && (
         <div role="dialog" aria-label="Choose a date"
-          className={`absolute left-0 z-40 w-[19.5rem] max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200 bg-white p-3 shadow-2xl shadow-violet-500/10 ${
+          className={`absolute left-0 z-40 w-[19.5rem] max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200 bg-white p-3 shadow-2xl shadow-slate-900/5 ${
             upward ? 'bottom-[calc(100%+6px)]' : 'top-[calc(100%+6px)]'}`}>
 
           {quickPicks && quick.length > 0 && mode === 'days' && (
@@ -259,7 +259,7 @@ export default function DatePicker({
                       title={mark ? `${mark.label || `${mark.count} already`}` : undefined}
                       aria-selected={sel} aria-label={d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
                       className={`relative flex h-9 flex-col items-center justify-center rounded-lg text-xs transition-all ${
-                        sel ? 'bg-violet-600 font-bold text-white shadow-md shadow-violet-500/30'
+                        sel ? 'bg-violet-600 font-bold text-white shadow-md shadow-slate-900/5'
                           : !ok ? 'cursor-not-allowed text-slate-300 line-through decoration-slate-200'
                           : isCursor ? 'bg-violet-50 font-semibold text-violet-800'
                           : !inMonth ? 'text-slate-300 hover:bg-slate-50'

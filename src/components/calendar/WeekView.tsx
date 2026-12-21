@@ -114,7 +114,7 @@ export default function WeekView({ weekStart, meetings, conflicts, getTitle, get
                 <span className={`text-[10px] font-bold uppercase tracking-[0.15em] ${isToday ? 'text-violet-600' : 'text-slate-400'}`}>
                   {d.toLocaleDateString('en-US', { weekday: 'short' })}
                 </span>
-                <span className={`flex h-8 w-8 items-center justify-center rounded-xl text-sm font-bold ${isToday ? 'bg-violet-600 text-white shadow-md shadow-violet-500/30' : 'text-slate-700'}`}>
+                <span className={`flex h-8 w-8 items-center justify-center rounded-xl text-sm font-bold ${isToday ? 'bg-violet-600 text-white shadow-md shadow-slate-900/5' : 'text-slate-700'}`}>
                   {d.getDate()}
                 </span>
                 <span className="h-3 text-[10px] font-semibold text-slate-400">{count ? `${count} mtg${count > 1 ? 's' : ''}` : ''}</span>

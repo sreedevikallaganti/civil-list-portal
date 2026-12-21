@@ -40,7 +40,7 @@ export default function RevisitPopup({ cityLabel, date, people, onSchedule, onSk
   return (
     <div className="fixed inset-0 z-[85] flex items-end justify-center p-4 sm:items-center">
       <div className="anim-overlay absolute inset-0 bg-slate-900/40 backdrop-blur-sm" onClick={onClose} />
-      <div className="anim-scale-in relative flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
+      <div className="anim-scale-in relative flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
         <div className="h-1.5 w-full shrink-0 bg-gradient-to-r from-violet-500 to-sky-500" />
 
         {/* header */}
@@ -96,7 +96,7 @@ export default function RevisitPopup({ cityLabel, date, people, onSchedule, onSk
               </div>
               <div className="flex shrink-0 flex-col items-stretch gap-1 sm:flex-row sm:items-center">
                 <button type="button" onClick={() => onSchedule(p)}
-                  className="inline-flex items-center justify-center gap-1 rounded-full bg-slate-900 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-slate-800">
+                  className="inline-flex items-center justify-center gap-1 rounded-full bg-royal-700 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-royal-800">
                   <CalendarPlus className="h-3.5 w-3.5" /> Schedule
                 </button>
                 <button type="button" onClick={() => onSkip(p)}

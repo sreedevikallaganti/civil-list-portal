@@ -25,7 +25,7 @@ async function lookup(name: string): Promise<Coords> {
   lastCall = Date.now();
   const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(name)}`;
   const res = await fetch(url, {
-    headers: { 'User-Agent': 'Civillist-Meetings/0.1 (meeting map)', 'Accept-Language': 'en' },
+    headers: { 'User-Agent': 'Brihaspathi Meetings-Meetings/0.1 (meeting map)', 'Accept-Language': 'en' },
     signal: AbortSignal.timeout(8000),
     cache: 'no-store',
   });

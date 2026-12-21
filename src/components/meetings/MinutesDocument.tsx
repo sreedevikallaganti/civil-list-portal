@@ -71,7 +71,7 @@ export default function MinutesDocument({ id }: { id: string }) {
         <div className="flex items-center gap-2">
           {!minutes && <span className="text-xs font-medium text-amber-700">No minutes recorded yet — the sheet has space to write them by hand.</span>}
           <button type="button" onClick={() => window.print()}
-            className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-slate-800">
+            className="inline-flex items-center gap-2 rounded-full bg-royal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-royal-800">
             <Printer className="h-4 w-4" /> Print / Save as PDF
           </button>
         </div>
@@ -81,11 +81,11 @@ export default function MinutesDocument({ id }: { id: string }) {
         style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}>
         {/* heading */}
         <header className="border-b-2 border-slate-900 pb-3 text-center">
-          <p className="text-[11px] uppercase tracking-[0.25em] text-slate-500">Civillist · Meeting Management</p>
-          <h1 className="mt-1 text-[20px] font-bold uppercase tracking-[0.12em]">Minutes of Meeting</h1>
+          <p className="text-[11px] uppercase tracking-[0.25em] text-slate-500">Brihaspathi Meetings · Meeting Management</p>
+          <h1 className="mt-1 text-[20px] font-medium uppercase tracking-[0.12em]">Minutes of Meeting</h1>
         </header>
 
-        <h2 className="mt-5 text-[16px] font-bold leading-snug">{m.agenda || 'Meeting'}</h2>
+        <h2 className="font-display mt-5 text-[16px] font-medium leading-snug">{m.agenda || 'Meeting'}</h2>
 
         {/* particulars */}
         <table className="mt-4 w-full border-collapse text-[12.5px]">

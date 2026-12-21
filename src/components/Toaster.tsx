@@ -77,8 +77,8 @@ const formatDuration = (m: number) => {
 };
 
 const GRADIENTS: Record<string, string> = {
-  IAS: 'from-blue-500 to-indigo-600',
-  IPS: 'from-indigo-500 to-violet-600',
+  IAS: 'from-ias-500 to-ias-600',
+  IPS: 'from-ips-500 to-ips-600',
   Other: 'from-slate-500 to-slate-700',
 };
 

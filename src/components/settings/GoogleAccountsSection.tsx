@@ -43,10 +43,10 @@ export default function GoogleAccountsSection({ isAdmin }: { isAdmin: boolean })
   };
 
   return (
-    <section className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-100">
+    <section className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-100">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
         <div>
-          <h2 className="text-base font-bold text-slate-900">Google accounts</h2>
+          <h2 className="font-display text-lg font-medium text-slate-900">Google accounts</h2>
           <p className="mt-0.5 text-xs text-slate-500">
             Invites (emails, calendar invitations and the Google Meet link) come from the account marked <b>Sends invites</b>.
             {allCalendars ? ' Every meeting is also saved in the other accounts’ Google calendars (added as a guest).' : ''}
@@ -88,7 +88,7 @@ export default function GoogleAccountsSection({ isAdmin }: { isAdmin: boolean })
                 {/* admins connect any account; everyone else only their own (no one needs another person's password) */}
                 {(isAdmin || s.id === yourSender) && (
                   <button type="button" onClick={() => connect(s)} disabled={busy === s.id}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold disabled:opacity-60 ${st.ok ? 'border border-slate-200 bg-white text-slate-600 hover:text-violet-700' : 'bg-slate-900 text-white hover:bg-slate-800'}`}>
+                    className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold disabled:opacity-60 ${st.ok ? 'border border-slate-200 bg-white text-slate-600 hover:text-violet-700' : 'bg-royal-700 text-white hover:bg-royal-800'}`}>
                     {busy === s.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
                     {st.ok ? 'Reconnect' : 'Connect'}
                   </button>
@@ -98,7 +98,7 @@ export default function GoogleAccountsSection({ isAdmin }: { isAdmin: boolean })
           })
         )}
 
-        <div className="flex items-start gap-2 rounded-2xl border border-violet-100 bg-violet-50/50 px-4 py-3 text-[11px] leading-relaxed text-slate-600">
+        <div className="flex items-start gap-2 rounded-2xl border border-stone-line bg-violet-50/50 px-4 py-3 text-[11px] leading-relaxed text-slate-600">
           <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-violet-500" />
           <span>
             To add another Google account, ask your developer to set it up (the steps are in the browser console).

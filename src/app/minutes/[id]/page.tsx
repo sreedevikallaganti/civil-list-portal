@@ -4,7 +4,7 @@ import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import MinutesDocument from '@/components/meetings/MinutesDocument';
 
 export const metadata: Metadata = {
-  title: 'Minutes of Meeting · Civillist',
+  title: 'Minutes of Meeting · Brihaspathi Meetings',
 };
 
 export default async function MinutesPage({ params }: { params: Promise<{ id: string }> }) {

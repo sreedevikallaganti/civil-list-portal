@@ -22,10 +22,10 @@ export default function InstallAppButton() {
       <button
         type="button"
         className={cls}
-        data-tooltip="Install Civillist as an app on this device"
+        data-tooltip="Install Brihaspathi Meetings as an app on this device"
         onClick={async () => {
           const outcome = await promptInstall();
-          if (outcome === 'accepted') showToast('Civillist is being added to your home screen', 'success');
+          if (outcome === 'accepted') showToast('Brihaspathi Meetings is being added to your home screen', 'success');
         }}
       >
         <Download className="h-3.5 w-3.5" /> Install
@@ -34,7 +34,7 @@ export default function InstallAppButton() {
   }
   if (ios) {
     return (
-      <Link href="/settings#app" className={cls} data-tooltip="How to add Civillist to your home screen">
+      <Link href="/settings#app" className={cls} data-tooltip="How to add Brihaspathi Meetings to your home screen">
         <Download className="h-3.5 w-3.5" /> Install
       </Link>
     );

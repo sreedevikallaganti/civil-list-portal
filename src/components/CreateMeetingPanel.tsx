@@ -152,10 +152,10 @@ interface Officer {
 /* --------------------------- Constants --------------------------- */
 
 const OFFICER_BADGE: Record<string, { chip: string; avatar: string }> = {
-  IAS:   { chip: 'bg-sky-50 text-sky-700 border-sky-200',     avatar: 'bg-sky-100 text-sky-700' },
-  IPS:   { chip: 'bg-violet-50 text-violet-700 border-violet-200', avatar: 'bg-violet-100 text-violet-700' },
-  IFS:   { chip: 'bg-emerald-50 text-emerald-700 border-emerald-200', avatar: 'bg-emerald-100 text-emerald-700' },
-  IRS:   { chip: 'bg-rose-50 text-rose-700 border-rose-200', avatar: 'bg-rose-100 text-rose-700' },
+  IAS:   { chip: 'bg-ias-50 text-ias-700 border-ias-200',     avatar: 'bg-ias-100 text-ias-700' },
+  IPS:   { chip: 'bg-ips-50 text-ips-700 border-ips-200', avatar: 'bg-ips-100 text-ips-700' },
+  IFS:   { chip: 'bg-ifs-50 text-ifs-700 border-ifs-200', avatar: 'bg-ifs-100 text-ifs-700' },
+  IRS:   { chip: 'bg-irs-50 text-irs-700 border-irs-200', avatar: 'bg-irs-100 text-irs-700' },
   Other: { chip: 'bg-slate-100 text-slate-600 border-slate-200',  avatar: 'bg-slate-200 text-slate-600' },
 };
 
@@ -735,7 +735,7 @@ export function WeekStrip({ value, onChange, markedDates = [] }: {
                 <button
                   key={iso} type="button" disabled={isPast} onClick={() => onChange(iso)}
                   className={`flex flex-col items-center gap-0.5 rounded-2xl py-1.5 transition-all duration-150 ${
-                    selected ? 'bg-violet-600 shadow-md shadow-violet-500/25'
+                    selected ? 'bg-violet-600 shadow-md shadow-slate-900/5'
                     : isPast ? 'cursor-not-allowed'
                     : 'hover:bg-violet-50 active:scale-95'
                   }`}
@@ -787,7 +787,7 @@ export function WeekStrip({ value, onChange, markedDates = [] }: {
                   disabled={isPast && !selected}
                   onClick={() => { if (isPast) return; onChange(c.iso); }}
                   className={`relative flex h-8 w-full items-center justify-center rounded-xl text-xs font-semibold transition-all active:scale-90 ${
-                    selected ? 'bg-violet-600 text-white shadow-md shadow-violet-500/25'
+                    selected ? 'bg-violet-600 text-white shadow-md shadow-slate-900/5'
                     : isPast ? 'cursor-not-allowed text-slate-300'
                     : isToday ? 'font-bold text-violet-600 ring-1 ring-violet-200 hover:bg-violet-50'
                     : c.inMonth ? 'text-slate-700 hover:bg-violet-50'
@@ -853,7 +853,7 @@ export function TimeSlotPicker({ value, onChange, meetingDate, busyAt, accent = 
   const selectCls = 'cursor-pointer bg-transparent px-1 py-1 text-xs font-semibold tabular-nums text-slate-700 outline-none';
   const sel = accent === 'amber'
     ? 'border-amber-500 bg-amber-500 text-white shadow-md shadow-amber-500/25'
-    : 'border-violet-600 bg-violet-600 text-white shadow-md shadow-violet-500/25';
+    : 'border-violet-600 bg-violet-600 text-white shadow-md shadow-slate-900/5';
   const idle = accent === 'amber'
     ? 'border-slate-200 bg-white text-slate-600 hover:border-amber-300 hover:text-amber-700'
     : 'border-slate-200 bg-white text-slate-600 hover:border-violet-300 hover:text-violet-700';
@@ -2386,7 +2386,7 @@ export default function CreateMeetingPanel({
                                   .filter((p) => typeFilter === 'All' || p.type === typeFilter)
                                   .map((p) => (
                                     <button key={p.type} type="button" onClick={() => createPerson(p.type, 'main')}
-                                      className="inline-flex items-center gap-1 rounded-full bg-slate-900 px-3 py-1.5 text-[11.5px] font-semibold text-white transition hover:bg-slate-800 active:scale-95">
+                                      className="inline-flex items-center gap-1 rounded-full bg-royal-700 px-3 py-1.5 text-[11.5px] font-semibold text-white transition hover:bg-royal-800 active:scale-95">
                                       <Plus className="h-3 w-3" /> {p.label}
                                     </button>
                                   ))}
@@ -2492,7 +2492,7 @@ export default function CreateMeetingPanel({
                       </div>
                     </div>
                     {showOfficerEdit && (
-                      <div className="mt-3 grid grid-cols-1 gap-2 border-t border-violet-100 pt-3 sm:grid-cols-2">
+                      <div className="mt-3 grid grid-cols-1 gap-2 border-t border-stone-line pt-3 sm:grid-cols-2">
                         {OFFICER_EDIT_FIELDS.map((f) =>
                           f.key === 'contact_number' ? (
                             /* a div, not a label — PhoneInput has its own label for the country picker */
@@ -2821,7 +2821,7 @@ export default function CreateMeetingPanel({
                           placeholder="M" className={miniNumCls} />
                         <span className="text-xs font-semibold text-slate-400">min</span>
                         <button type="button" onClick={handleCustomDone}
-                          className="ml-auto inline-flex items-center gap-1 rounded-xl bg-slate-900 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-slate-800">
+                          className="ml-auto inline-flex items-center gap-1 rounded-xl bg-royal-700 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-royal-800">
                           <Check className="h-3.5 w-3.5" /> Done
                         </button>
                       </div>
@@ -3035,7 +3035,7 @@ export default function CreateMeetingPanel({
                           className={inputCls}
                         />
                         <button type="button" onClick={addAttendee}
-                          className="shrink-0 rounded-xl bg-slate-900 px-3 text-xs font-semibold text-white transition hover:bg-slate-800">
+                          className="shrink-0 rounded-xl bg-royal-700 px-3 text-xs font-semibold text-white transition hover:bg-royal-800">
                           Add
                         </button>
                       </div>
@@ -3043,7 +3043,7 @@ export default function CreateMeetingPanel({
 
                     {/* where invites come from / which calendars get the meeting (Settings → Google accounts) */}
                     {googleOn && senderInfo && (formData.sync_gcal || formData.video_call === 'meet' || formData.send_invite) && (
-                      <p className="flex items-start gap-2 rounded-2xl bg-violet-50/60 px-3.5 py-2.5 text-[11px] leading-relaxed text-slate-600 ring-1 ring-inset ring-violet-100">
+                      <p className="flex items-start gap-2 rounded-2xl bg-violet-50/60 px-3.5 py-2.5 text-[11px] leading-relaxed text-slate-600 ring-1 ring-inset ring-stone-line">
                         <Mail className="mt-0.5 h-3.5 w-3.5 shrink-0 text-violet-500" />
                         <span>
                           Invites are sent from <b>{sendAs.me?.email || senderInfo.from.email || senderInfo.from.label}</b>
@@ -3087,7 +3087,7 @@ export default function CreateMeetingPanel({
         <div className="border-t border-slate-200 bg-white px-4 py-3 sm:px-5">
           {step === 1 ? (
             <button type="button" onClick={handleNext}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white shadow-lg transition hover:bg-slate-800 active:scale-[.99]">
+              className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-royal-700 px-4 py-3 text-sm font-semibold text-white shadow-lg transition hover:bg-royal-800 active:scale-[.99]">
               Next: Details <ArrowRight className="h-4 w-4" />
             </button>
           ) : (
@@ -3097,7 +3097,7 @@ export default function CreateMeetingPanel({
                 <ArrowLeft className="h-4 w-4" /> Back
               </button>
               <button type="button" onClick={handleSubmit} disabled={loading}
-                className="flex-1 inline-flex items-center justify-center gap-2 rounded-2xl bg-violet-600 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-violet-500/25 transition hover:bg-violet-700 active:scale-[.99] disabled:opacity-60">
+                className="flex-1 inline-flex items-center justify-center gap-2 rounded-2xl bg-violet-600 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-slate-900/5 transition hover:bg-violet-700 active:scale-[.99] disabled:opacity-60">
                 {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
                 {isEditMode ? 'Save changes' : 'Create meeting'}
               </button>

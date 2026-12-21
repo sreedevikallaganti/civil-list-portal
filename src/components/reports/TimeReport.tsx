@@ -83,10 +83,10 @@ export default function TimeReport({ meetings }: { meetings: RecordItem[] }) {
   return (
     <div className="grid grid-cols-1 gap-5 xl:grid-cols-5">
       {/* Hours by department */}
-      <section className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-100 xl:col-span-3">
+      <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100 xl:col-span-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="flex items-center gap-2 text-base font-bold text-slate-900"><Building2 className="h-4 w-4 text-violet-600" /> Hours by department</h2>
+            <h2 className="font-display flex items-center gap-2 text-base font-medium text-slate-900"><Building2 className="h-4 w-4 text-violet-600" /> Hours by department</h2>
             <p className="mt-0.5 text-xs text-slate-500">{hrs(totalMin)} h across {byDept.reduce((s, r) => s + r.count, 0)} meetings · cancelled meetings excluded</p>
           </div>
           <div className="inline-flex rounded-full bg-slate-100 p-1">
@@ -122,8 +122,8 @@ export default function TimeReport({ meetings }: { meetings: RecordItem[] }) {
       </section>
 
       {/* Month by month */}
-      <section className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-100 xl:col-span-2">
-        <h2 className="flex items-center gap-2 text-base font-bold text-slate-900"><CalendarRange className="h-4 w-4 text-violet-600" /> Last 6 months</h2>
+      <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100 xl:col-span-2">
+        <h2 className="font-display flex items-center gap-2 text-base font-medium text-slate-900"><CalendarRange className="h-4 w-4 text-violet-600" /> Last 6 months</h2>
         <p className="mt-0.5 text-xs text-slate-500">Hours held, and how often plans changed</p>
         <div className="mt-4 overflow-x-auto">
           <table className="w-full text-left text-[12.5px]">

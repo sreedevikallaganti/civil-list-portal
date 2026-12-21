@@ -47,7 +47,7 @@ export function Count({ label, value, tone, active, onClick }: {
   return (
     <Tag
       {...(onClick && { type: 'button' as const, onClick, 'aria-pressed': !!active })}
-      className={`relative overflow-hidden rounded-3xl bg-gradient-to-br p-4 text-left ring-1 transition-all duration-200 ${tones[tone]} ${
+      className={`relative overflow-hidden rounded-2xl bg-gradient-to-br p-4 text-left ring-1 transition-all duration-200 ${tones[tone]} ${
         active ? 'shadow-md shadow-slate-900/10 ring-2 ring-slate-900/20' : 'ring-white/70'
       } ${onClick ? 'hover:-translate-y-0.5 hover:shadow-md' : ''}`}
     >

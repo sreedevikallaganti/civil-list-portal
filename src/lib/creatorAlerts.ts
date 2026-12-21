@@ -18,7 +18,7 @@ const AFTER_MEETING_UNTIL = 6 * 60;   // still worth asking up to 6 h after the 
 export const DIGEST_AT = 9 * 60;      // 09:00
 const DIGEST_UNTIL = 13 * 60;         // a server started late in the morning still sends it
 const LOOKBACK_DAYS = 14;             // older follow-ups / action items stop nagging
-const APP_NAME = 'Civillist Meetings';
+const APP_NAME = 'Brihaspathi Meetings Meetings';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const hhmm = (min: number) => { const x = ((min % DAY) + DAY) % DAY; return `${pad(Math.floor(x / 60))}:${pad(x % 60)}`; };
@@ -159,7 +159,7 @@ export function creatorAlerts(meetings: Row[], actions: Row[], opts: Options): A
       subject: `Today's follow-ups: ${count} item${count === 1 ? '' : 's'}`,
       html: wrap(`Follow-ups · ${prettyDate(todayIso)}`, `${count} thing${count === 1 ? '' : 's'} need your attention`,
         section('Follow-ups due', d.followups) + section('Action items due', d.actions) +
-        section('Meetings that need a status', d.status) + button(link('/meetings'), 'Open Civillist')),
+        section('Meetings that need a status', d.status) + button(link('/meetings'), 'Open Brihaspathi Meetings')),
     });
   }
   return out;

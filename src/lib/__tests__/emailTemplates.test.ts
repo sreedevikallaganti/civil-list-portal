@@ -35,7 +35,7 @@ describe('meeting emails', () => {
     expect(m.text).toMatch(/Warm regards,\nTejaswi, Personal Assistant to MD\nOn behalf of Rajasekhar Papolu, Managing Director\nBrihaspathi Technologies/);
     expect(m.html).toMatch(/<b [^>]*>Smart city review<\/b>/);
     expect(m.html).toContain('Join on Google Meet');
-    expect(m.html).not.toContain('Civillist');
+    expect(m.html).not.toContain('Brihaspathi Meetings');
   });
   it('a Zoom link is included too', () => {
     const m = meetingEmail('invite', { ...base, location: '', link: 'https://us02web.zoom.us/j/123', linkLabel: 'Zoom', sendAs: byMd });
@@ -94,7 +94,7 @@ describe('occasion emails', () => {
 });
 
 describe('mailer From header', () => {
-  it('uses the company and the chosen name, never "via Civillist"', () => {
+  it('uses the company and the chosen name, never "via Brihaspathi Meetings"', () => {
     vi.stubEnv('SMTP_USER', 'main@gmail.com');
     vi.stubEnv('SMTP_PASS', 'x');
     vi.stubEnv('SENDER_2_EMAIL', 'tejaswi@brihaspathi.com');

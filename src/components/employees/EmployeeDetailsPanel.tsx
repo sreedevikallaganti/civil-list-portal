@@ -68,7 +68,7 @@ export default function EmployeeDetailsPanel({ employee, onClose }: Props) {
         {/* identity block */}
         <div className="-mt-12 px-6">
           <EmployeeAvatar employee={employee} className="h-20 w-20 ring-4 ring-white" textClassName="text-2xl" />
-          <h2 className="mt-3 text-xl font-bold text-gray-900">
+          <h2 className="font-display mt-3 text-xl font-medium text-gray-900">
             {employee.name || "Unnamed employee"}
           </h2>
           <p className="text-sm text-gray-500">{employee.designation || "—"}</p>

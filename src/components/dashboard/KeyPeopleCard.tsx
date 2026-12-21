@@ -52,10 +52,10 @@ export default function KeyPeopleCard({ meetings, loading, delay = 0 }: { meetin
   const list = showAll ? due : due.slice(0, SHOW);
 
   return (
-    <section className="anim-fade-up rounded-3xl border border-violet-100 bg-white p-5 shadow-sm" style={{ animationDelay: `${delay}ms` }}>
+    <section className="anim-fade-up rounded-2xl border border-stone-line bg-white p-5 shadow-sm" style={{ animationDelay: `${delay}ms` }}>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-base font-bold text-slate-900">Key people to stay in touch with</h2>
+          <h2 className="font-display text-lg font-medium text-slate-900">Key people to stay in touch with</h2>
           <p className="mt-0.5 text-xs text-slate-500">Starred officers and employees not met in {DUE_DAYS}+ days</p>
         </div>
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-500"><Star className="h-4 w-4 fill-current" /></span>
@@ -92,7 +92,7 @@ export default function KeyPeopleCard({ meetings, loading, delay = 0 }: { meetin
                     </span>
                   </Link>
                   <Link href={`/meetings?person=${encodeURIComponent(r.ref)}`} aria-label={`Schedule a meeting with ${r.name}`}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-900 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-slate-800">
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full bg-royal-700 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-royal-800">
                     <UserPlus className="h-3.5 w-3.5" /><span className="hidden sm:inline">Schedule</span>
                   </Link>
                 </li>

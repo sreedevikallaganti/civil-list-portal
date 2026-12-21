@@ -64,7 +64,7 @@ export default function AssociateImportsPage() {
       )}
 
       {error ? (
-        <div className="rounded-3xl bg-rose-50 p-6 text-center ring-1 ring-rose-100" role="alert">
+        <div className="rounded-2xl bg-rose-50 p-6 text-center ring-1 ring-rose-100" role="alert">
           <p className="font-semibold text-rose-900">The imports couldn&apos;t be loaded</p>
           <p className="mt-1 text-sm text-rose-700">{error}</p>
           <button type="button" onClick={() => { setLoading(true); load(); }} className={`${btn.secondary} mt-4`}>Try again</button>

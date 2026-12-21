@@ -64,7 +64,7 @@ export default function UserDetailsPanel({ user, onClose }: Props) {
         <div className="-mt-12 px-6">
           <UserAvatar user={user} className="h-20 w-20 ring-4 ring-white" textClassName="text-2xl" />
           <div className="mt-3 flex items-center gap-2">
-            <h2 className="text-xl font-bold text-gray-900">
+            <h2 className="font-display text-xl font-medium text-gray-900">
               {user.name || "Unnamed user"}
             </h2>
             {user.verified ? (

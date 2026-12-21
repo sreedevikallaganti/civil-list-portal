@@ -89,44 +89,44 @@ const TYPE_KEYS = ['IAS', 'IPS', 'IFS', 'IRS', 'Other'] as const;
 
 const TYPE_META = {
   IAS: {
-    label: 'IAS', dot: 'bg-sky-500', collection: OFFICER_COLLECTION.IAS, desc: 'Indian Administrative Service',
-    gradient: 'from-sky-600 via-blue-700 to-indigo-800', glow: 'shadow-blue-700/25',
-    iconTint: 'bg-sky-100 text-sky-600 ring-sky-600/10', cardIcon: Briefcase,
-    cardSelected: 'border-sky-300 bg-gradient-to-br from-sky-50/90 via-white to-white ring-2 ring-sky-400/40',
-    checkBg: 'bg-sky-500',
-    button: 'from-sky-500 to-blue-600', buttonGlow: 'shadow-blue-600/25',
+    label: 'IAS', dot: 'bg-ias-500', collection: OFFICER_COLLECTION.IAS, desc: 'Indian Administrative Service',
+    gradient: 'from-ias-600 via-ias-700 to-ias-800', glow: 'shadow-ias-700/25',
+    iconTint: 'bg-ias-100 text-ias-600 ring-ias-600/10', cardIcon: Briefcase,
+    cardSelected: 'border-ias-300 bg-gradient-to-br from-ias-50/90 via-white to-white ring-2 ring-ias-400/40',
+    checkBg: 'bg-ias-500',
+    button: 'from-ias-500 to-ias-600', buttonGlow: 'shadow-ias-600/25',
   },
   IPS: {
-    label: 'IPS', dot: 'bg-indigo-500', collection: OFFICER_COLLECTION.IPS, desc: 'Indian Police Service',
-    gradient: 'from-indigo-600 via-violet-700 to-purple-800', glow: 'shadow-indigo-700/25',
-    iconTint: 'bg-indigo-100 text-indigo-600 ring-indigo-600/10', cardIcon: Shield,
-    cardSelected: 'border-indigo-300 bg-gradient-to-br from-indigo-50/90 via-white to-white ring-2 ring-indigo-400/40',
-    checkBg: 'bg-indigo-500',
-    button: 'from-indigo-500 to-violet-600', buttonGlow: 'shadow-indigo-600/25',
+    label: 'IPS', dot: 'bg-ips-500', collection: OFFICER_COLLECTION.IPS, desc: 'Indian Police Service',
+    gradient: 'from-ips-600 via-ips-700 to-ips-800', glow: 'shadow-ips-700/25',
+    iconTint: 'bg-ips-100 text-ips-600 ring-ips-600/10', cardIcon: Shield,
+    cardSelected: 'border-ips-300 bg-gradient-to-br from-ips-50/90 via-white to-white ring-2 ring-ips-400/40',
+    checkBg: 'bg-ips-500',
+    button: 'from-ips-500 to-ips-600', buttonGlow: 'shadow-ips-600/25',
   },
   IFS: {
-    label: 'IFS', dot: 'bg-emerald-500', collection: OFFICER_COLLECTION.IFS, desc: 'Indian Forest Service',
-    gradient: 'from-emerald-600 via-teal-700 to-cyan-800', glow: 'shadow-emerald-700/25',
-    iconTint: 'bg-emerald-100 text-emerald-600 ring-emerald-600/10', cardIcon: Briefcase,
-    cardSelected: 'border-emerald-300 bg-gradient-to-br from-emerald-50/90 via-white to-white ring-2 ring-emerald-400/40',
-    checkBg: 'bg-emerald-500',
-    button: 'from-emerald-500 to-teal-600', buttonGlow: 'shadow-emerald-600/25',
+    label: 'IFS', dot: 'bg-ifs-500', collection: OFFICER_COLLECTION.IFS, desc: 'Indian Forest Service',
+    gradient: 'from-ifs-600 via-ifs-700 to-cyan-800', glow: 'shadow-ifs-700/25',
+    iconTint: 'bg-ifs-100 text-ifs-600 ring-ifs-600/10', cardIcon: Briefcase,
+    cardSelected: 'border-ifs-300 bg-gradient-to-br from-ifs-50/90 via-white to-white ring-2 ring-ifs-400/40',
+    checkBg: 'bg-ifs-500',
+    button: 'from-ifs-500 to-ifs-600', buttonGlow: 'shadow-ifs-600/25',
   },
   IRS: {
-    label: 'IRS', dot: 'bg-rose-500', collection: OFFICER_COLLECTION.IRS, desc: 'Indian Revenue Service',
-    gradient: 'from-rose-600 via-pink-700 to-fuchsia-800', glow: 'shadow-rose-700/25',
-    iconTint: 'bg-rose-100 text-rose-600 ring-rose-600/10', cardIcon: Briefcase,
-    cardSelected: 'border-rose-300 bg-gradient-to-br from-rose-50/90 via-white to-white ring-2 ring-rose-400/40',
-    checkBg: 'bg-rose-500',
-    button: 'from-rose-500 to-pink-600', buttonGlow: 'shadow-rose-600/25',
+    label: 'IRS', dot: 'bg-irs-500', collection: OFFICER_COLLECTION.IRS, desc: 'Indian Revenue Service',
+    gradient: 'from-irs-600 via-irs-700 to-fuchsia-800', glow: 'shadow-irs-700/25',
+    iconTint: 'bg-irs-100 text-irs-600 ring-irs-600/10', cardIcon: Briefcase,
+    cardSelected: 'border-irs-300 bg-gradient-to-br from-irs-50/90 via-white to-white ring-2 ring-irs-400/40',
+    checkBg: 'bg-irs-500',
+    button: 'from-irs-500 to-irs-600', buttonGlow: 'shadow-irs-600/25',
   },
   Other: {
-    label: 'Contact', dot: 'bg-amber-500', collection: 'other_contacts', desc: 'External / other contact',
-    gradient: 'from-amber-500 via-orange-500 to-rose-600', glow: 'shadow-amber-600/25',
-    iconTint: 'bg-amber-100 text-amber-600 ring-amber-600/10', cardIcon: Building2,
-    cardSelected: 'border-amber-300 bg-gradient-to-br from-amber-50/90 via-white to-white ring-2 ring-amber-400/40',
-    checkBg: 'bg-amber-500',
-    button: 'from-amber-500 to-orange-600', buttonGlow: 'shadow-amber-600/25',
+    label: 'Contact', dot: 'bg-contact-500', collection: 'other_contacts', desc: 'External / other contact',
+    gradient: 'from-contact-500 via-contact-500 to-rose-600', glow: 'shadow-contact-600/25',
+    iconTint: 'bg-contact-100 text-contact-600 ring-contact-600/10', cardIcon: Building2,
+    cardSelected: 'border-contact-300 bg-gradient-to-br from-contact-50/90 via-white to-white ring-2 ring-contact-400/40',
+    checkBg: 'bg-contact-500',
+    button: 'from-contact-500 to-contact-600', buttonGlow: 'shadow-contact-600/25',
   },
 } as const;
 
@@ -789,8 +789,8 @@ export default function CreateOfficerPanel({ isOpen, onClose, onSuccess, officer
         {/* ------------------------------- Header ------------------------------- */}
         <header className={`relative flex-shrink-0 overflow-hidden bg-gradient-to-br ${headerMeta.gradient} px-6 py-5 lg:px-8`}>
           {/* Decorative light */}
-          <div className="pointer-events-none absolute -top-28 -right-12 h-72 w-72 rounded-full bg-white/10 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-24 -left-16 h-56 w-56 rounded-full bg-white/5 blur-3xl" />
+          <div className="pointer-events-none absolute -top-28 -right-12 h-72 w-72 rounded-full bg-white/10 blur-3xl hidden" />
+          <div className="pointer-events-none absolute -bottom-24 -left-16 h-56 w-56 rounded-full bg-white/5 blur-3xl hidden" />
           <div className="pointer-events-none absolute -top-12 left-1/3 h-32 w-32 rounded-full border border-white/10" />
 
           <div className="relative flex items-start justify-between gap-4">
@@ -800,7 +800,7 @@ export default function CreateOfficerPanel({ isOpen, onClose, onSuccess, officer
               </div>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <h2 id={`${uid}-heading`} className="text-lg font-semibold tracking-tight text-white">
+                  <h2 id={`${uid}-heading`} className="font-display text-lg font-medium tracking-tight text-white">
                     {heading}
                   </h2>
                   {selectedMeta ? (

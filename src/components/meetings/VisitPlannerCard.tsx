@@ -196,7 +196,7 @@ function OtherCity({ meetings, city, onCity }: { meetings: any[]; city: AnyTrip 
         <datalist id="trips-cities">
           {[...new Set([...visited.map(([, c]) => c.label), ...CITIES.filter((c) => !isHomeCity(c.key)).map((c) => c.label)])].map((c) => <option key={c} value={c} />)}
         </datalist>
-        <button type="submit" className="absolute right-1 top-1/2 h-8 -translate-y-1/2 rounded-full bg-slate-900 px-4 text-xs font-semibold text-white hover:bg-slate-800">Find</button>
+        <button type="submit" className="absolute right-1 top-1/2 h-8 -translate-y-1/2 rounded-full bg-royal-700 px-4 text-xs font-semibold text-white hover:bg-royal-800">Find</button>
       </form>
       {visited.length > 0 && (
         <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1">
@@ -232,10 +232,10 @@ export default function VisitPlannerCard({ meetings, loading, delay = 0 }: { mee
   const trip: AnyTrip | null = otherOn ? other : trips.find((t) => t.key === selected) ?? trips[0] ?? null;
 
   return (
-    <section ref={ref} className="anim-fade-up rounded-3xl border border-violet-100 bg-white p-5 shadow-sm" style={{ animationDelay: `${delay}ms` }}>
+    <section ref={ref} className="anim-fade-up rounded-2xl border border-stone-line bg-white p-5 shadow-sm" style={{ animationDelay: `${delay}ms` }}>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-base font-bold text-slate-900">Trips</h2>
+          <h2 className="font-display text-lg font-medium text-slate-900">Trips</h2>
           <p className="mt-0.5 text-xs text-slate-500">People worth meeting in the cities you’re visiting</p>
         </div>
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-50 text-sky-600"><Plane className="h-4 w-4" /></span>

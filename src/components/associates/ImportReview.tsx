@@ -215,7 +215,7 @@ export default function ImportReview({ id }: { id: string }) {
   if (loadError) {
     return (
       <Shell>
-        <div className="rounded-3xl bg-rose-50 p-6 text-center ring-1 ring-rose-100" role="alert">
+        <div className="rounded-2xl bg-rose-50 p-6 text-center ring-1 ring-rose-100" role="alert">
           <p className="font-semibold text-rose-900">This import couldn&apos;t be opened</p>
           <p className="mt-1 text-sm text-rose-700">{loadError}</p>
           <Link href="/associates/imports" className={`${btn.secondary} mt-4`}>Back to imports</Link>
@@ -244,7 +244,7 @@ export default function ImportReview({ id }: { id: string }) {
           </Link>
           <div className="flex flex-wrap items-center gap-3">
             <FileSpreadsheet className="h-6 w-6 shrink-0 text-emerald-600" />
-            <h1 className="min-w-0 truncate text-2xl font-extrabold tracking-tight text-slate-900" title={batch.file_name}>{splitImportPath(batch.file_name).name}</h1>
+            <h1 className="min-w-0 truncate text-2xl font-medium tracking-tight text-slate-900" title={batch.file_name}>{splitImportPath(batch.file_name).name}</h1>
             <StatusBadge status={batch.status} />
             {dirty && <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">Unsaved changes</span>}
           </div>
@@ -288,7 +288,7 @@ export default function ImportReview({ id }: { id: string }) {
 
       {/* step guide: dry run → approve (save) → sync / merge */}
       {settings && batch.status !== 'submitted' && batch.status !== 'failed' && (
-        <ol className="grid gap-2 rounded-3xl bg-white p-3 shadow-sm ring-1 ring-slate-100 text-sm sm:grid-cols-3">
+        <ol className="grid gap-2 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-100 text-sm sm:grid-cols-3">
           {[
             { n: 1, title: 'Dry run', text: 'Checked — nothing saved yet', done: true },
             { n: 2, title: unapproved ? 'Approve' : 'Approved', text: unapproved ? 'Review rows and columns, then Approve & save' : 'Saved as a draft — you can still change it', done: !unapproved },
@@ -320,7 +320,7 @@ export default function ImportReview({ id }: { id: string }) {
 
       {/* the file had no column titles → say how its columns were read, with a one-click way back */}
       {settings?.titleRow === false && batch.status !== 'submitted' && (
-        <div className="flex flex-col gap-3 rounded-3xl bg-sky-50/80 px-5 py-4 text-sm text-sky-950 ring-1 ring-sky-200 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-3 rounded-2xl bg-sky-50/80 px-5 py-4 text-sm text-sky-950 ring-1 ring-sky-200 sm:flex-row sm:items-center">
           <FileSpreadsheet className="h-5 w-5 shrink-0 text-sky-600" />
           <p className="flex-1">
             <strong>This file has no column titles</strong>, so its first row is read as a person and its columns in the
@@ -336,7 +336,7 @@ export default function ImportReview({ id }: { id: string }) {
 
       {/* the checked rows are missing (e.g. a field absent from the collection) — never a blank page */}
       {!settings && !processing && batch.status !== 'failed' && (
-        <div className="rounded-3xl bg-amber-50/70 p-6 ring-1 ring-amber-200" role="alert">
+        <div className="rounded-2xl bg-amber-50/70 p-6 ring-1 ring-amber-200" role="alert">
           <div className="flex items-start gap-3">
             <AlertTriangle className="mt-0.5 h-6 w-6 shrink-0 text-amber-600" />
             <div className="min-w-0 flex-1">
@@ -369,7 +369,7 @@ export default function ImportReview({ id }: { id: string }) {
 
       {/* submitted: the summary */}
       {batch.status === 'submitted' && result && (
-        <div className="rounded-3xl bg-emerald-50/60 p-6 ring-1 ring-emerald-200">
+        <div className="rounded-2xl bg-emerald-50/60 p-6 ring-1 ring-emerald-200">
           <div className="flex flex-wrap items-center gap-3">
             <CheckCircle2 className="h-8 w-8 text-emerald-600" />
             <div className="flex-1">
@@ -396,7 +396,7 @@ export default function ImportReview({ id }: { id: string }) {
           </div>
 
           {!readOnly && counts.duplicates > 0 && (
-            <fieldset className="flex flex-col gap-2 rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-100 sm:flex-row sm:items-center">
+            <fieldset className="flex flex-col gap-2 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-100 sm:flex-row sm:items-center">
               <legend className="sr-only">People already in Associates</legend>
               <p className="flex-1 text-sm text-slate-700"><strong>Duplicates are never added twice.</strong> For people already in Associates:</p>
               {([['skip', 'Skip them'], ['update', 'Update them with this file’s values']] as const).map(([v, label]) => (
@@ -429,7 +429,7 @@ export default function ImportReview({ id }: { id: string }) {
           </div>
 
           {/* the rows */}
-          <div className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-100">
+          <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-100">
             <div className="max-h-[65vh] overflow-auto">
               <table className="w-full min-w-[720px] text-sm">
                 <thead className="sticky top-0 z-10 bg-slate-50/95 text-left text-[11px] font-bold uppercase tracking-wider text-slate-400 backdrop-blur">
@@ -505,7 +505,7 @@ export default function ImportReview({ id }: { id: string }) {
 
           {/* save / submit — kept in view */}
           {!readOnly && (
-            <div className="sticky bottom-3 z-20 flex flex-col gap-2 rounded-3xl bg-white/95 px-5 py-3 shadow-lg shadow-slate-900/10 ring-1 ring-slate-200 backdrop-blur sm:flex-row sm:items-center">
+            <div className="sticky bottom-3 z-20 flex flex-col gap-2 rounded-2xl bg-white/95 px-5 py-3 shadow-lg shadow-slate-900/10 ring-1 ring-slate-200 backdrop-blur sm:flex-row sm:items-center">
               <p className="flex-1 text-sm text-slate-600">
                 {counts.invalid > 0
                   ? <span className="font-medium text-rose-700">{counts.invalid} {counts.invalid === 1 ? 'row needs' : 'rows need'} correcting or removing before syncing.</span>
@@ -654,11 +654,11 @@ function ColumnsDialog({ batch, fields, editedRows, onClose, onApplied }: {
 
   return (
     <div className="fixed inset-0 z-[85] flex items-end justify-center bg-slate-900/40 backdrop-blur-[2px] sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby="cols-title">
-      <div className="flex max-h-[100dvh] w-full max-w-4xl flex-col overflow-hidden bg-white shadow-2xl sm:max-h-[92vh] sm:rounded-3xl">
+      <div className="flex max-h-[100dvh] w-full max-w-4xl flex-col overflow-hidden bg-white shadow-2xl sm:max-h-[92vh] sm:rounded-2xl">
         <header className="flex items-start gap-3 border-b border-slate-100 px-5 py-5 sm:px-7">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600"><Columns3 className="h-5 w-5" /></span>
           <div className="min-w-0 flex-1">
-            <h2 id="cols-title" className="text-lg font-bold text-slate-900">Columns</h2>
+            <h2 id="cols-title" className="font-display text-lg font-medium text-slate-900">Columns</h2>
             <p className="text-sm text-slate-500">Choose where each column of the file goes. The rows are rebuilt from the original file.</p>
           </div>
           <button type="button" onClick={onClose} disabled={busy} className={btn.icon} aria-label="Close"><X className="h-5 w-5" /></button>
@@ -677,7 +677,7 @@ function ColumnsDialog({ batch, fields, editedRows, onClose, onApplied }: {
             <p className="mb-2 text-sm font-semibold text-slate-700">The first row of the sheet is…</p>
             <div className="flex flex-col gap-2 sm:flex-row">
               {([[true, 'Column titles', 'e.g. Name, Department, Cadre…'], [false, 'A person (no titles)', 'Columns are read in the template order']] as const).map(([v, label, hint]) => (
-                <label key={String(v)} className={`flex flex-1 cursor-pointer items-start gap-2.5 rounded-xl border px-3 py-2.5 text-sm ${titleRow === v ? 'border-violet-300 bg-white ring-2 ring-violet-100' : 'border-slate-200 bg-white/60'}`}>
+                <label key={String(v)} className={`flex flex-1 cursor-pointer items-start gap-2.5 rounded-xl border px-3 py-2.5 text-sm ${titleRow === v ? 'border-violet-300 bg-white ring-2 ring-stone-line' : 'border-slate-200 bg-white/60'}`}>
                   <input type="radio" name="title-row" checked={titleRow === v} onChange={() => setTitleRow(v)} className="mt-0.5 accent-violet-600" />
                   <span><span className="block font-semibold text-slate-800">{label}</span><span className="text-xs text-slate-500">{hint}</span></span>
                 </label>

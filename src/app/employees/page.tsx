@@ -78,7 +78,7 @@ const DEPT_STYLES: Record<string, DeptStyle> = {
     nameHover: 'group-hover:text-violet-700',
     gradient: 'from-violet-500 to-purple-600',
     accent: 'from-violet-400 to-purple-500',
-    glow: 'shadow-violet-600/20',
+    glow: 'shadow-slate-900/5',
     hoverRow: 'hover:bg-violet-50/50',
     card: 'from-violet-100 to-purple-100',
     iconTint: 'text-violet-600',
@@ -143,7 +143,7 @@ const DEPT_STYLES: Record<string, DeptStyle> = {
     nameHover: 'group-hover:text-indigo-700',
     gradient: 'from-indigo-500 to-violet-600',
     accent: 'from-indigo-400 to-violet-500',
-    glow: 'shadow-indigo-600/20',
+    glow: 'shadow-slate-900/5',
     hoverRow: 'hover:bg-indigo-50/50',
     card: 'from-indigo-100 to-violet-100',
     iconTint: 'text-indigo-600',
@@ -182,7 +182,7 @@ const DEPT_STYLES: Record<string, DeptStyle> = {
     nameHover: 'group-hover:text-fuchsia-700',
     gradient: 'from-fuchsia-500 to-pink-600',
     accent: 'from-fuchsia-400 to-pink-500',
-    glow: 'shadow-fuchsia-600/20',
+    glow: 'shadow-slate-900/5',
     hoverRow: 'hover:bg-fuchsia-50/50',
     card: 'from-fuchsia-100 to-pink-100',
     iconTint: 'text-fuchsia-600',
@@ -276,7 +276,7 @@ const DYNAMIC_PALETTE: DeptStyle[] = [
     nameHover: 'group-hover:text-purple-700',
     gradient: 'from-purple-500 to-fuchsia-600',
     accent: 'from-purple-400 to-fuchsia-500',
-    glow: 'shadow-purple-600/20',
+    glow: 'shadow-slate-900/5',
     hoverRow: 'hover:bg-purple-50/50',
     card: 'from-purple-100 to-fuchsia-100',
     iconTint: 'text-purple-600',
@@ -709,7 +709,7 @@ export default function EmployeesPage() {
   /* Page header per selected department — mirrors HEADER_CONFIG */
   const deptStyle = getDeptStyle(selectedDept === 'all' ? undefined : selectedDept);
   const header = selectedDept === 'all'
-    ? { title: 'Employees Directory', subtitle: 'Browse and manage all employee records', icon: Users, gradient: 'from-violet-500 to-indigo-600', glow: 'shadow-violet-600/20' }
+    ? { title: 'Employees Directory', subtitle: 'Browse and manage all employee records', icon: Users, gradient: 'from-violet-500 to-indigo-600', glow: 'shadow-slate-900/5' }
     : { title: `${selectedDept} Department`, subtitle: 'Employee records', icon: Building2, gradient: deptStyle.gradient, glow: deptStyle.glow };
   const HeaderIcon = header.icon;
 
@@ -727,14 +727,14 @@ export default function EmployeesPage() {
 
   if (loading && employees.length === 0) {
     return (
-      <div className="relative min-h-screen bg-gradient-to-br from-indigo-200 via-violet-100 to-purple-200 p-0 sm:p-5 lg:p-8">
+      <div className="relative min-h-screen bg-ivory p-0">
         <AnimationStyles />
         <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden">
-          <div className="absolute -left-32 -top-32 h-96 w-96 rounded-full bg-violet-300/40 blur-3xl" />
-          <div className="absolute -right-32 top-1/4 h-96 w-96 rounded-full bg-sky-300/30 blur-3xl" />
+          <div className="absolute -left-32 -top-32 h-96 w-96 rounded-full bg-violet-300/40 blur-3xl hidden" />
+          <div className="absolute -right-32 top-1/4 h-96 w-96 rounded-full bg-sky-300/30 blur-3xl hidden" />
         </div>
 
-        <div className="relative mx-auto max-w-[1500px] overflow-hidden bg-white sm:rounded-[1.75rem] sm:shadow-2xl sm:shadow-violet-300/40 sm:ring-1 sm:ring-white/70">
+        <div className="relative mx-auto max-w-[1500px]">
           <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3.5 sm:px-6">
             <div className="flex items-center gap-3">
               <div className="emp-skeleton h-9 w-9 !rounded-xl" />
@@ -746,10 +746,10 @@ export default function EmployeesPage() {
             <div className="emp-skeleton h-10 w-40 !rounded-full" />
           </div>
 
-          <div className="space-y-6 bg-[#f7f6fd] p-3 sm:p-6 lg:p-7">
-            <div className="emp-skeleton h-[76px] !rounded-3xl" />
+          <div className="space-y-6 px-4 py-5 sm:px-8 sm:py-6 lg:px-10">
+            <div className="emp-skeleton h-[76px] !rounded-2xl" />
 
-            <div className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-100">
+            <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-100">
               <div className="flex items-center gap-3 border-b border-slate-100 px-6 py-4">
                 <div className="emp-skeleton h-4 w-40 !rounded-full" />
                 <div className="emp-skeleton h-5 w-12 !rounded-full" />
@@ -777,24 +777,21 @@ export default function EmployeesPage() {
   /* -------------------------------- Main View ------------------------------- */
 
   return (
-    <div className="relative min-h-screen bg-gradient-to-br from-indigo-200 via-violet-100 to-purple-200 p-0 sm:p-5 lg:p-8">
+    <div className="relative min-h-screen bg-ivory p-0">
       <AnimationStyles />
 
       {/* --------------------- Decorative ambient background --------------------- */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
-        <div className="emp-blob-a absolute -left-32 -top-32 h-96 w-96 rounded-full bg-violet-300/40 blur-3xl" />
-        <div className="emp-blob-b absolute -right-32 top-1/4 h-96 w-96 rounded-full bg-sky-300/30 blur-3xl" />
-        <div className="emp-blob-c absolute -bottom-32 left-1/3 h-96 w-96 rounded-full bg-fuchsia-300/25 blur-3xl" />
+        <div className="emp-blob-a absolute -left-32 -top-32 h-96 w-96 rounded-full bg-violet-300/40 blur-3xl hidden" />
+        <div className="emp-blob-b absolute -right-32 top-1/4 h-96 w-96 rounded-full bg-sky-300/30 blur-3xl hidden" />
+        <div className="emp-blob-c absolute -bottom-32 left-1/3 h-96 w-96 rounded-full bg-fuchsia-300/25 blur-3xl hidden" />
       </div>
 
-      <div className="relative mx-auto max-w-[1500px] overflow-hidden bg-white sm:rounded-[1.75rem] sm:shadow-2xl sm:shadow-violet-300/40 sm:ring-1 sm:ring-white/70">
+      <div className="relative mx-auto max-w-[1500px]">
 
         {/* ------------------------------- App bar ------------------------------ */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-white px-4 py-3.5 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 pb-2 pt-6 sm:px-8 lg:px-10">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white shadow-sm">
-              <Users className="h-4 w-4" />
-            </span>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <p className="truncate text-sm font-bold text-slate-900">Employees</p>
@@ -820,7 +817,7 @@ export default function EmployeesPage() {
             </button>
             <button
               onClick={openCreate}
-              className="group inline-flex items-center justify-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-slate-900/10 transition-all duration-300 hover:-translate-y-0.5 hover:bg-slate-800 active:scale-[0.98]"
+              className="group inline-flex items-center justify-center gap-2 rounded-full bg-royal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-royal-900/15 transition-all duration-300 hover:-translate-y-0.5 hover:bg-royal-800 active:scale-[0.98]"
             >
               <Plus className="h-4 w-4 transition-transform duration-300 group-hover:rotate-90" />
               Add Employee
@@ -829,7 +826,7 @@ export default function EmployeesPage() {
         </div>
 
         {/* ------------------------------- Content ------------------------------ */}
-        <div className="space-y-6 bg-[#f7f6fd] p-3 sm:p-6 lg:p-7">
+        <div className="space-y-6 px-4 py-5 sm:px-8 sm:py-6 lg:px-10">
 
           {hrmsError && (
             <div className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
@@ -849,7 +846,7 @@ export default function EmployeesPage() {
                 <p className="mb-0.5 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">
                   Employees · Management
                 </p>
-                <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 lg:text-[28px]">{header.title}</h1>
+                <h1 className="text-2xl font-medium tracking-tight text-slate-900 lg:text-[28px]">{header.title}</h1>
                 <p className="mt-0.5 text-sm text-slate-500">{header.subtitle}</p>
               </div>
             </div>
@@ -867,11 +864,11 @@ export default function EmployeesPage() {
 
           {/* --------------------------- Department-wise ---------------------------- */}
           {deptStats.length > 0 && (
-            <section className="emp-fade-up rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-100 lg:p-5" style={{ animationDelay: '380ms' }}>
+            <section className="emp-fade-up rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-100 lg:p-5" style={{ animationDelay: '380ms' }}>
               <div className="mb-3 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <Building2 className="h-4 w-4 text-violet-500" />
-                  <h2 className="text-sm font-bold text-slate-900">Departments</h2>
+                  <h2 className="font-display text-base font-medium text-slate-900">Departments</h2>
                   <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-bold text-violet-700">{deptStats.length}</span>
                 </div>
                 {selectedDept !== 'all' && (
@@ -911,7 +908,7 @@ export default function EmployeesPage() {
           )}
 
           {/* ------------------------------- Search Bar ----------------------------- */}
-          <section className="emp-fade-up rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-100 lg:p-5" style={{ animationDelay: '420ms' }}>
+          <section className="emp-fade-up rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-100 lg:p-5" style={{ animationDelay: '420ms' }}>
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
               <div className="relative max-w-xl flex-1">
                 <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -956,7 +953,7 @@ export default function EmployeesPage() {
 
           {/* --------------------------------- Table -------------------------------- */}
           <section ref={tableRef} className="emp-fade-up" style={{ animationDelay: '500ms' }}>
-            <div className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-100">
+            <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-100">
 
               {/* Table header */}
               <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 lg:px-6">
@@ -1002,7 +999,7 @@ export default function EmployeesPage() {
                   /* Empty state */
                   <div className="emp-fade-in flex flex-col items-center justify-center py-20 text-center">
                     <div className="relative">
-                      <div className="absolute inset-0 -m-3 rounded-3xl bg-violet-100/60 blur-xl" />
+                      <div className="absolute inset-0 -m-3 rounded-2xl bg-violet-100/60 blur-xl" />
                       <div className={`emp-pop relative flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br ${header.gradient} shadow-lg ${header.glow}`}>
                         <User className="h-8 w-8 text-white" />
                       </div>
@@ -1011,7 +1008,7 @@ export default function EmployeesPage() {
                     <p className="mt-1 text-sm text-slate-500">Try adjusting your search, or add a new employee.</p>
                     <button
                       onClick={openCreate}
-                      className="mt-5 inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-slate-900/10 transition-all duration-200 hover:-translate-y-0.5 hover:bg-slate-800 active:scale-[0.98]"
+                      className="mt-5 inline-flex items-center gap-2 rounded-full bg-royal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-royal-900/15 transition-all duration-200 hover:-translate-y-0.5 hover:bg-royal-800 active:scale-[0.98]"
                     >
                       <Plus className="h-4 w-4" /> Add Employee
                     </button>
@@ -1253,7 +1250,7 @@ export default function EmployeesPage() {
                       </div>
                     )}
                     <div className="min-w-0">
-                      <h2 className="truncate text-lg font-bold leading-snug text-slate-900">{d.name || 'N/A'}</h2>
+                      <h2 className="font-display truncate text-lg font-medium leading-snug text-slate-900">{d.name || 'N/A'}</h2>
                       <p className="truncate text-sm text-slate-500">{d.designation || '—'}</p>
                       <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                         <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${cfg.badge}`}>
@@ -1323,7 +1320,7 @@ export default function EmployeesPage() {
                 <div className="sticky bottom-0 border-t border-slate-100 bg-white/95 px-5 py-4 backdrop-blur">
                   <button
                     onClick={() => scheduleMeeting(d)}
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-md shadow-slate-900/10 transition-all duration-200 hover:-translate-y-0.5 hover:bg-slate-800 active:scale-[0.98]"
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-royal-700 px-4 py-2.5 text-xs font-semibold text-white shadow-md shadow-royal-900/15 transition-all duration-200 hover:-translate-y-0.5 hover:bg-royal-800 active:scale-[0.98]"
                   >
                     <CalendarPlus className="h-3.5 w-3.5" /> Schedule meeting
                   </button>
@@ -1334,13 +1331,13 @@ export default function EmployeesPage() {
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => scheduleMeeting(d)}
-                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-violet-600 px-4 py-2.5 text-xs font-semibold text-white shadow-md shadow-violet-600/20 transition-all duration-200 hover:-translate-y-0.5 hover:bg-violet-700 active:scale-[0.98]"
+                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-violet-600 px-4 py-2.5 text-xs font-semibold text-white shadow-md shadow-slate-900/5 transition-all duration-200 hover:-translate-y-0.5 hover:bg-violet-700 active:scale-[0.98]"
                   >
                     <CalendarPlus className="h-3.5 w-3.5" /> Schedule
                   </button>
                   <button
                     onClick={() => { setSelectedEmployee(null); openEdit(d); }}
-                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-md shadow-slate-900/10 transition-all duration-200 hover:-translate-y-0.5 hover:bg-slate-800 active:scale-[0.98]"
+                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-royal-700 px-4 py-2.5 text-xs font-semibold text-white shadow-md shadow-royal-900/15 transition-all duration-200 hover:-translate-y-0.5 hover:bg-royal-800 active:scale-[0.98]"
                   >
                     <Pencil className="h-3.5 w-3.5" /> Edit
                   </button>
@@ -1385,7 +1382,7 @@ export default function EmployeesPage() {
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                   {editingEmployee ? 'Edit Employee' : 'New Employee'}
                 </p>
-                <h2 className="mt-0.5 text-base font-bold text-slate-900">
+                <h2 className="font-display mt-0.5 text-base font-medium text-slate-900">
                   {editingEmployee ? (editingEmployee.name || 'Unnamed') : 'Add Details'}
                 </h2>
               </div>
@@ -1506,7 +1503,7 @@ export default function EmployeesPage() {
                 <button
                   onClick={handleSave}
                   disabled={saving}
-                  className="inline-flex flex-[2] items-center justify-center gap-1.5 rounded-full bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-md shadow-slate-900/10 transition-all duration-200 hover:-translate-y-0.5 hover:bg-slate-800 active:scale-[0.98] disabled:opacity-60"
+                  className="inline-flex flex-[2] items-center justify-center gap-1.5 rounded-full bg-royal-700 px-4 py-2.5 text-xs font-semibold text-white shadow-md shadow-royal-900/15 transition-all duration-200 hover:-translate-y-0.5 hover:bg-royal-800 active:scale-[0.98] disabled:opacity-60"
                 >
                   {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
                   {saving ? 'Saving...' : editingEmployee ? 'Save Changes' : 'Add Employee'}
@@ -1524,7 +1521,7 @@ export default function EmployeesPage() {
             className="emp-overlay absolute inset-0 bg-slate-900/50 backdrop-blur-sm"
             onClick={() => !deleteLoading && setDeleteTarget(null)}
           />
-          <div className="emp-modal relative w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl">
+          <div className="emp-modal relative w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
             <div className="flex items-start gap-4">
               <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-rose-50 text-rose-500">
                 <Trash2 className="h-5 w-5" />

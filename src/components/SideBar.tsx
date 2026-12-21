@@ -12,7 +12,7 @@ import {
   Settings,
   LogOut,
   Loader2,
-  Phone,
+  // Phone, // Other Contacts (hidden)
   CalendarDays,
   Briefcase,
   UserCog,
@@ -49,23 +49,32 @@ export default function SideBar({
   const { user, logout } = useAuth();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const { org, orgs, isOwner, enabled: tenancy, switchOrg } = useOrg();
-const menuItems = [
-  { href: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/meetings', label: 'Meetings', icon: Calendar },
-  { href: '/officers', label: 'Officers', icon: Users },
-  { href: '/employees', label: 'Employees', icon: Briefcase },  
-  { href: '/associates', label: 'Associates', icon: Crown },
-  { href: '/users', label: 'Users', icon: UserCog }, 
-  // { href: '/other-contacts', label: 'Other Contacts', icon: Phone },
-  { href: '/calendar', label: 'Calendar', icon: CalendarDays },
-  { href: '/occasions', label: 'Occasions', icon: CalendarHeart },
-  // Meeting Map — hidden until the feature is confirmed (page: src/app/map)
-  // { href: '/map', label: 'Meeting Map', icon: MapPinned },
-  { href: '/reports', label: 'Reports', icon: FileText },
-  { href: '/recap', label: 'Yearly Recap', icon: Sparkles },
-  { href: '/settings', label: 'Settings', icon: Settings },
-  // platform owner (PocketBase superuser) only
-  ...(isOwner ? [{ href: '/organizations', label: 'Organisations', icon: Building2 }] : []),
+type MenuItem = { href: string; label: string; icon: typeof LayoutDashboard };
+const menuGroups: { name: string; items: MenuItem[] }[] = [
+  { name: 'Workspace', items: [
+    { href: '/', label: 'Dashboard', icon: LayoutDashboard },
+    { href: '/meetings', label: 'Meetings', icon: Calendar },
+    { href: '/calendar', label: 'Calendar', icon: CalendarDays },
+    { href: '/occasions', label: 'Occasions', icon: CalendarHeart },
+  ] },
+  { name: 'Directory', items: [
+    { href: '/officers', label: 'Officers', icon: Users },
+    { href: '/employees', label: 'Employees', icon: Briefcase },
+    { href: '/associates', label: 'Associates', icon: Crown },
+    { href: '/users', label: 'Users', icon: UserCog },
+    // { href: '/other-contacts', label: 'Other Contacts', icon: Phone },
+  ] },
+  { name: 'Insights', items: [
+    // Meeting Map — hidden until the feature is confirmed (page: src/app/map)
+    // { href: '/map', label: 'Meeting Map', icon: MapPinned },
+    { href: '/reports', label: 'Reports', icon: FileText },
+    { href: '/recap', label: 'Yearly Recap', icon: Sparkles },
+  ] },
+  { name: 'Admin', items: [
+    { href: '/settings', label: 'Settings', icon: Settings },
+    // platform owner (PocketBase superuser) only
+    ...(isOwner ? [{ href: '/organizations', label: 'Organisations', icon: Building2 }] : []),
+  ] },
 ];
 
   /* ---------- Real signed-in user (from PocketBase via AuthContext) ---------- */
@@ -106,7 +115,7 @@ const menuItems = [
           the off-canvas panels (z-40/z-50). Width unchanged (w-64)
           so your main-content offset keeps working. ── */
     <aside
-      className={`fixed left-0 top-0 z-[60] flex h-screen w-64 flex-col border-r border-violet-100/80 bg-white/95 shadow-[1px_0_24px_-12px_rgba(139,92,246,0.25)] backdrop-blur-md transition-[transform,width] duration-300 lg:z-30 lg:translate-x-0 ${
+      className={`fixed left-0 top-0 z-[60] flex h-screen w-64 flex-col border-r border-royal-950 bg-royal-900 text-white shadow-xl shadow-royal-950/30 transition-[transform,width] duration-300 lg:bottom-3 lg:left-3 lg:top-3 lg:z-30 lg:h-auto lg:translate-x-0 lg:rounded-[22px] lg:border-0 lg:shadow-[0_18px_40px_-18px_rgba(14,26,61,0.6)] ${
         collapsed ? 'lg:w-20' : ''
       } ${open ? 'translate-x-0' : '-translate-x-full'}`}
     >
@@ -118,40 +127,39 @@ const menuItems = [
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           aria-expanded={!collapsed}
           title={`${collapsed ? 'Expand' : 'Collapse'} sidebar (Ctrl+B)`}
-          className="absolute -right-3.5 top-[5.25rem] z-10 hidden h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-violet-100 bg-white text-slate-400 shadow-md shadow-violet-500/10 transition-all duration-200 hover:scale-110 hover:border-violet-200 hover:text-violet-600 lg:flex"
+          className="absolute -right-3.5 top-[4.75rem] z-10 hidden h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-royal-200 bg-white text-royal-700 shadow-md transition-colors duration-200 hover:bg-gold-50 lg:flex"
         >
           {collapsed ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />}
         </button>
       )}
 
-      {/* Logo */}
-      <div className={`border-b border-slate-100 p-6 ${collapsed ? 'lg:px-0 lg:py-5' : ''}`}>
+      {/* Brand — the Brihaspathi symbol (public/brand/brihaspathi-mark.png, cut from the full logo) on a white
+          disc, "Brihaspathi Meetings" beside it, the bell on the right. Collapsed rail: the symbol alone. */}
+      <div className={`shrink-0 px-4 pb-1 pt-5 ${collapsed ? 'lg:px-0 lg:pt-4' : ''}`}>
         <div className={`flex items-center gap-3 ${collapsed ? 'lg:flex-col lg:gap-3' : ''}`}>
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-slate-900 text-white shadow-md shadow-slate-900/20">
-            <CalendarDays className="h-5 w-5" />
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white shadow-[0_4px_12px_-4px_rgba(0,0,0,0.35)] ring-2 ring-gold-300/60">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/brihaspathi-mark.png" alt="Brihaspathi" className="h-8 w-8 object-contain" />
           </span>
-          <div className={`min-w-0 flex-1 ${railHide}`}>
-            <h1 className="bg-gradient-to-r from-violet-600 to-indigo-600 bg-clip-text text-xl font-extrabold tracking-tight text-transparent">
-              Civillist
-            </h1>
-            <p className="truncate text-[11px] font-medium text-slate-400" title={org?.name}>{org?.name || 'Meeting Management'}</p>
-          </div>
-          {/* desktop only — on phones the bell lives in the top bar */}
-          <NotificationBell className="hidden lg:flex" />
+          <span className={`min-w-0 flex-1 leading-tight ${railHide}`} title={org?.name}>
+            <span className="block truncate font-display text-[1.2rem] font-semibold tracking-wide text-white">Brihaspathi</span>
+            <span className="block truncate font-display text-base font-medium italic text-gold-300">Meetings</span>
+          </span>
+          <NotificationBell className="hidden shrink-0 lg:flex" />
         </div>
       </div>
 
       {/* platform owner: which organisation they are working in */}
       {isOwner && tenancy && orgs.length > 0 && (
-        <div className={`border-b border-slate-100 px-4 py-3 ${railHide}`}>
-          <label htmlFor="org-switch" className="mb-1 block px-1 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Organisation</label>
+        <div className={`shrink-0 px-4 pt-3 ${railHide}`}>
+          <label htmlFor="org-switch" className="mb-1 block px-1 text-[10px] font-bold uppercase tracking-[0.14em] text-royal-300">Organisation</label>
           <div className="relative">
-            <Building2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-violet-500" />
+            <Building2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-royal-600" />
             <select
               id="org-switch"
               value={org?.id || ''}
               onChange={(e) => switchOrg(e.target.value)}
-              className="w-full cursor-pointer appearance-none truncate rounded-xl border border-violet-100 bg-violet-50/60 py-2 pl-9 pr-3 text-sm font-semibold text-slate-800 outline-none transition-colors hover:border-violet-200 focus:border-violet-400"
+              className="w-full cursor-pointer appearance-none truncate rounded-xl border border-royal-200 bg-white py-2 pl-9 pr-3 text-sm font-semibold text-slate-800 outline-none transition-colors hover:border-royal-300 focus:border-royal-500"
             >
               {orgs.map((o) => <option key={o.id} value={o.id}>{o.name}{o.status === 'suspended' ? ' (suspended)' : ''}</option>)}
             </select>
@@ -159,53 +167,46 @@ const menuItems = [
         </div>
       )}
 
-      {/* Navigation — dark-pill active state, violet hover */}
-      <nav className={`flex-1 overflow-y-auto overflow-x-hidden p-4 ${collapsed ? 'lg:px-3' : ''}`}>
-        <p className={`mb-2 px-4 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400 ${collapsed ? 'lg:px-0 lg:text-center' : ''}`}>
-          Menu
-        </p>
-        <div className="space-y-1.5">
-          {menuItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = pathname === item.href || (item.href !== '/' && !!pathname?.startsWith(`${item.href}/`));
-
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={isActive ? 'page' : undefined}
-                onClick={onClose}
-                title={collapsed ? item.label : undefined}
-                aria-label={collapsed ? item.label : undefined}
-                className={`group flex items-center gap-3 rounded-full px-4 py-2.5 transition-all duration-200 ${
-                  collapsed ? 'lg:justify-center lg:px-0' : ''
-                } ${
-                  isActive
-                    ? 'bg-slate-900 font-semibold text-white shadow-lg shadow-slate-900/20'
-                    : 'font-medium text-slate-500 hover:bg-violet-50 hover:text-violet-700'
-                }`}
-              >
-                <Icon
-                  className={`h-5 w-5 shrink-0 transition-transform duration-200 group-hover:scale-110 ${
-                    isActive ? 'text-white' : 'text-slate-400 group-hover:text-violet-600'
-                  }`}
-                />
-                <span className={`truncate ${railHide}`}>{item.label}</span>
-
-                {/* Active indicator */}
-                {isActive && (
-                  <span className={`ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-violet-400 ${railHide}`} />
-                )}
-              </Link>
-            );
-          })}
-        </div>
+      {/* Navigation — grouped; spacing shrinks with the window height so it fits without a scroll bar */}
+      <nav className={`flex min-h-0 flex-1 flex-col gap-[clamp(0.35rem,1.4vh,0.9rem)] overflow-y-auto overflow-x-hidden px-3.5 pb-3 pt-[clamp(0.5rem,1.6vh,1rem)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${collapsed ? 'lg:px-3' : ''}`}>
+        {menuGroups.map((group) => (
+          <div key={group.name}>
+            <p className={`mb-1 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-royal-300 ${railHide}`}>{group.name}</p>
+            {collapsed && <div className="mx-auto mb-1 hidden h-px w-8 bg-white/15 lg:block" aria-hidden="true" />}
+            <div className="flex flex-col gap-0.5">
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                const isActive = pathname === item.href || (item.href !== '/' && !!pathname?.startsWith(`${item.href}/`));
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={isActive ? 'page' : undefined}
+                    onClick={onClose}
+                    title={collapsed ? item.label : undefined}
+                    aria-label={collapsed ? item.label : undefined}
+                    className={`group flex items-center gap-3 rounded-xl px-3 py-[clamp(0.3rem,1.05vh,0.6rem)] text-sm transition-colors duration-150 ${
+                      collapsed ? 'lg:justify-center lg:px-0' : ''
+                    } ${
+                      isActive
+                        ? 'bg-white font-semibold text-royal-800 shadow-sm'
+                        : 'font-medium text-royal-100 hover:bg-white/10 hover:text-white'
+                    }`}
+                  >
+                    <Icon className={`h-[18px] w-[18px] shrink-0 ${isActive ? 'text-royal-700' : 'text-royal-300 group-hover:text-white'}`} />
+                    <span className={`truncate ${railHide}`}>{item.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </nav>
 
-      {/* User Profile — pinned to the bottom, same as before */}
-      <div className={`border-t border-slate-100 p-4 ${collapsed ? 'lg:px-3' : ''}`}>
+      {/* User — pinned to the bottom */}
+      <div className={`shrink-0 p-3 ${collapsed ? 'lg:px-2.5' : ''}`}>
         <div
-          className={`flex items-center gap-3 rounded-2xl bg-[#f7f6fd] px-3 py-2.5 ring-1 ring-violet-100/70 ${
+          className={`flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.06] px-2.5 py-2 ${
             collapsed ? 'lg:flex-col lg:gap-2 lg:px-0' : ''
           }`}
         >
@@ -218,15 +219,15 @@ const menuItems = [
           >
             {avatarUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={avatarUrl} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover shadow-md ring-2 ring-white transition-transform group-hover:scale-105" />
+              <img src={avatarUrl} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover ring-2 ring-gold-300" />
             ) : (
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-600 text-sm font-bold text-white shadow-md shadow-violet-500/25 transition-transform group-hover:scale-105">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gold-200 text-xs font-bold text-royal-900">
                 {initials}
               </span>
             )}
             <span className={`min-w-0 flex-1 ${railHide}`}>
-              <span className="block truncate font-semibold capitalize text-slate-900 group-hover:text-violet-700">{displayName}</span>
-              <span className="block truncate text-xs text-slate-400">{subLabel}</span>
+              <span className="block truncate text-sm font-semibold capitalize text-white group-hover:text-gold-200">{displayName}</span>
+              <span className="block truncate text-xs text-royal-300">{subLabel}</span>
             </span>
           </Link>
           <button
@@ -235,13 +236,9 @@ const menuItems = [
             disabled={isLoggingOut}
             aria-label="Sign out"
             title="Sign out"
-            className="rounded-full p-2 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-full p-2 text-royal-300 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {isLoggingOut ? (
-              <Loader2 className="h-5 w-5 animate-spin" />
-            ) : (
-              <LogOut className="h-5 w-5" />
-            )}
+            {isLoggingOut ? <Loader2 className="h-[18px] w-[18px] animate-spin" /> : <LogOut className="h-[18px] w-[18px]" />}
           </button>
         </div>
       </div>

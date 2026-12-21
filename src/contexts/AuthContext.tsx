@@ -138,7 +138,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return {
             ok: false,
             error:
-              'This account is deactivated and is not authorized to access the Civillist Portal.',
+              'This account is deactivated and is not authorized to access the Brihaspathi Meetings Portal.',
           };
         }
 

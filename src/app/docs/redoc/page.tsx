@@ -3,8 +3,8 @@ import type { Metadata } from 'next';
 import RedocView from '@/components/docs/RedocView';
 
 export const metadata: Metadata = {
-  title: 'API Reference (ReDoc) · Civillist',
-  description: 'ReDoc / OpenAPI reference for the Civillist server routes.',
+  title: 'API Reference (ReDoc) · Brihaspathi Meetings',
+  description: 'ReDoc / OpenAPI reference for the Brihaspathi Meetings server routes.',
 };
 
 export default function RedocPage() {

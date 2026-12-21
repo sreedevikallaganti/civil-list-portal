@@ -142,7 +142,7 @@ export function getAuthErrorMessage(error: unknown): string {
         return 'Your session is no longer valid. Please sign in again.';
 
       case 403:
-        return 'You are not authorized to access the Civillist Portal.';
+        return 'You are not authorized to access the Brihaspathi Meetings Portal.';
 
       case 404:
         return `Authentication failed: the "${AUTH_COLLECTION}" collection was not found on the PocketBase server.`;

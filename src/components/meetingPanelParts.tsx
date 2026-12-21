@@ -63,8 +63,8 @@ export const ACCENT_SOFT = 'from-indigo-500/25 via-violet-500/15 to-fuchsia-500/
 ================================================================ */
 
 export const OFFICER_TYPE_STYLES: Record<string, { gradient: string; badge: string }> = {
-  IAS: { gradient: 'from-blue-500 to-indigo-600', badge: 'bg-blue-500/15 text-blue-300 ring-blue-400/30' },
-  IPS: { gradient: 'from-indigo-500 to-violet-600', badge: 'bg-indigo-500/15 text-indigo-300 ring-indigo-400/30' },
+  IAS: { gradient: 'from-ias-500 to-ias-600', badge: 'bg-ias-500/15 text-ias-300 ring-ias-400/30' },
+  IPS: { gradient: 'from-ips-500 to-ips-600', badge: 'bg-ips-500/15 text-ips-300 ring-ips-400/30' },
   Other: { gradient: 'from-slate-500 to-slate-700', badge: 'bg-slate-500/15 text-slate-300 ring-slate-400/30' },
 };
 
@@ -309,7 +309,7 @@ function TimeSlotPicker({ value, onChange, meetingDate }: {
       }`}>
         <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
           value
-            ? 'bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/30'
+            ? 'bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-slate-900/5'
             : 'bg-white text-slate-300 ring-1 ring-slate-200'
         }`}>
           <Clock className="w-5 h-5" />
@@ -343,7 +343,7 @@ function TimeSlotPicker({ value, onChange, meetingDate }: {
                 onClick={() => onChange(t)}
                 className={`py-2 rounded-xl text-xs font-bold tabular-nums whitespace-nowrap transition-all ${
                   selected
-                    ? 'bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/30 scale-[1.03]'
+                    ? 'bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-slate-900/5 scale-[1.03]'
                     : passed
                       ? 'bg-slate-50 text-slate-300 ring-1 ring-slate-100 cursor-not-allowed line-through'
                       : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:ring-indigo-300 hover:text-indigo-700 hover:bg-indigo-50/50 hover:shadow-sm'
@@ -395,7 +395,7 @@ function TimeSlotPicker({ value, onChange, meetingDate }: {
             className={`px-4 py-2 rounded-lg text-xs font-bold transition-all shrink-0 ${
               invalid
                 ? 'bg-rose-50 text-rose-600 ring-1 ring-rose-200'
-                : 'bg-slate-900 text-white hover:bg-slate-800 shadow-sm'
+                : 'bg-royal-700 text-white hover:bg-royal-800 shadow-sm'
             }`}
           >
             Set
@@ -454,7 +454,7 @@ export function DayTimeline({ T, dateISO, startTime, durationMin, events }: {
         ))}
         {start != null && end != null && (
           <div
-            className="absolute inset-y-[3px] rounded-md bg-gradient-to-r from-indigo-500 to-violet-500 shadow-lg shadow-indigo-500/40 ring-1 ring-white/40 animate-in fade-in zoom-in-95 duration-300"
+            className="absolute inset-y-[3px] rounded-md bg-gradient-to-r from-indigo-500 to-violet-500 shadow-lg shadow-slate-900/5 ring-1 ring-white/40 animate-in fade-in zoom-in-95 duration-300"
             style={{ left: toPct(start), width: toPct(Math.max(2, end - start)) }}
           />
         )}

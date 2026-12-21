@@ -19,8 +19,8 @@ export default function LegalPage({ kind, title, intro, sections }: {
     : { href: '/privacy', label: 'Privacy Policy' };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-100 via-violet-50 to-purple-100 px-3 py-6 sm:px-6 sm:py-10">
-      <div className="mx-auto max-w-4xl overflow-hidden rounded-[1.75rem] bg-white shadow-xl shadow-violet-200/50 ring-1 ring-white/70">
+    <div className="min-h-screen bg-ivory px-3 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto max-w-4xl overflow-hidden rounded-[1.75rem] bg-white shadow-xl shadow-slate-900/5 ring-1 ring-white/70">
         {/* header */}
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-8">
           <Link href="/login" className="flex items-center gap-3">
@@ -34,13 +34,13 @@ export default function LegalPage({ kind, title, intro, sections }: {
           </Link>
           <nav className="flex flex-wrap gap-2 text-sm" aria-label="Legal">
             <Link href={other.href} className="rounded-full border border-slate-200 px-4 py-2 font-semibold text-slate-700 hover:bg-slate-50">{other.label}</Link>
-            <Link href="/login" className="rounded-full bg-slate-900 px-4 py-2 font-semibold text-white hover:bg-slate-800">Sign in</Link>
+            <Link href="/login" className="rounded-full bg-royal-700 px-4 py-2 font-semibold text-white hover:bg-royal-800">Sign in</Link>
           </nav>
         </header>
 
         <main className="px-5 py-8 sm:px-10 sm:py-10">
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-violet-600">{LEGAL.appDescription}</p>
-          <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">{title}</h1>
+          <h1 className="mt-1 text-3xl font-medium tracking-tight text-slate-900 sm:text-4xl">{title}</h1>
           <p className="mt-2 text-sm text-slate-500">Effective {LEGAL.effectiveDate} · {LEGAL.company}</p>
 
           {legalPlaceholders() && (
@@ -64,7 +64,7 @@ export default function LegalPage({ kind, title, intro, sections }: {
           <div className="mt-10 space-y-10">
             {sections.map((s, i) => (
               <section key={s.id} id={s.id} className="scroll-mt-6">
-                <h2 className="text-xl font-bold text-slate-900">{i + 1}. {s.title}</h2>
+                <h2 className="font-display text-xl font-medium text-slate-900">{i + 1}. {s.title}</h2>
                 <div className="legal-body mt-3 space-y-3 text-[15px] leading-relaxed text-slate-700">{s.body}</div>
               </section>
             ))}

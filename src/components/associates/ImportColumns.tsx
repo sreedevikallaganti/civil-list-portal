@@ -174,11 +174,11 @@ export function SyncDialog({ cols, rows, fields, people, onDuplicate, dirty, bus
 
   return (
     <div className="fixed inset-0 z-[90] flex items-end justify-center bg-slate-900/40 backdrop-blur-[2px] sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby="sync-title">
-      <div className="flex max-h-[100dvh] w-full max-w-3xl flex-col overflow-hidden bg-white shadow-2xl sm:max-h-[92vh] sm:rounded-3xl">
+      <div className="flex max-h-[100dvh] w-full max-w-3xl flex-col overflow-hidden bg-white shadow-2xl sm:max-h-[92vh] sm:rounded-2xl">
         <header className="flex items-start gap-3 border-b border-slate-100 px-5 py-5 sm:px-7">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600"><RefreshCw className="h-5 w-5" /></span>
           <div className="min-w-0 flex-1">
-            <h2 id="sync-title" className="text-lg font-bold text-slate-900">Sync this file into Associates?</h2>
+            <h2 id="sync-title" className="font-display text-lg font-medium text-slate-900">Sync this file into Associates?</h2>
             <p className="text-sm text-slate-500">Choose where each column of the file goes, then approve.</p>
           </div>
           <button type="button" onClick={onCancel} disabled={busy} className={btn.icon} aria-label="Close"><X className="h-5 w-5" /></button>

@@ -101,7 +101,7 @@ export default function CreateUserPanel({ onSaved, onClose }: Props) {
       >
         <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
           <div>
-            <h2 className="text-lg font-bold text-gray-900">New User</h2>
+            <h2 className="font-display text-lg font-medium text-gray-900">New User</h2>
             <p className="text-xs text-gray-500">Create a portal login</p>
           </div>
           <button

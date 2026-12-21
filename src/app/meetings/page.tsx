@@ -79,6 +79,7 @@ import {
   completedTooEarly,
 } from '@/lib/meetingRules';
 import DayBriefPanel from '@/components/meetings/DayBriefPanel';
+import { SECTION_STYLES, meetingHasSection, parseSection, type Section } from '@/lib/sectionColors';
 import { syncStatusChange } from '@/lib/meetingStatusSync';
 import { travelIssues, type TravelIssue } from '@/lib/travelTime';
 
@@ -110,6 +111,8 @@ function MeetingsPageContent() {
   const [statusFilter, setStatusFilter] = useState<string>('all');
 
   const [typeFilter, setTypeFilter] = useState<string>('all');
+  /* ?section=IAS (Dashboard section tiles) → only meetings with someone from that section */
+  const [sectionFilter, setSectionFilter] = useState<Section | null>(null);
   const [priorityFilter, setPriorityFilter] = useState<string>('all');
 
   const [sortBy, setSortBy] = useState<string>(DEFAULT_SORT);
@@ -295,6 +298,9 @@ const [notesPopover, setNotesPopover] = useState<{ id: string; pos: PopoverPos; 
         mode: q.get('mode') === 'offline' ? 'offline' : 'online',
         date: q.get('date') || '', city: q.get('city') || '',
       });
+    } else if (parseSection(q.get('section'))) {
+      setSectionFilter(parseSection(q.get('section')));
+      requestAnimationFrame(() => tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     } else if (q.get('filter')) {
       setStatusFilter(q.get('filter')!);
       requestAnimationFrame(() => tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
@@ -319,7 +325,7 @@ const [notesPopover, setNotesPopover] = useState<{ id: string; pos: PopoverPos; 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => { setPage(1); }, [searchQuery, statusFilter, typeFilter, priorityFilter, whenFilter, sortBy, perPage]);
+  useEffect(() => { setPage(1); }, [searchQuery, statusFilter, typeFilter, sectionFilter, priorityFilter, whenFilter, sortBy, perPage]);
 
   const anyModalOpen = isPanelOpen || !!updateMeeting || !!selectedMeeting || showDeleteConfirm || showBulkDeleteConfirm || commandPaletteOpen || !!historyPerson || !!revisit || dayBriefOpen || keyPeopleOpen;
 
@@ -898,6 +904,7 @@ function openNotesPopover(e: React.MouseEvent, meeting: any, text: string) {
 
   const filteredMeetings = meetings
     .filter((meeting) => matchesFilters(meeting, currentFilters))
+    .filter((meeting) => !sectionFilter || meetingHasSection(meeting, sectionFilter))
     .sort((a: any, b: any) => {
       switch (sortBy) {
         case 'created-asc': return createdTs(a) - createdTs(b);
@@ -958,14 +965,14 @@ function openNotesPopover(e: React.MouseEvent, meeting: any, text: string) {
 
   if (loading) {
     return (
-      <div className="meetings-root relative min-h-screen bg-gradient-to-br from-indigo-200 via-violet-100 to-purple-200 p-0 sm:p-5 lg:p-8">
+      <div className="meetings-root relative min-h-screen bg-ivory p-0">
         <CustomStyles />
         <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden">
-          <div className="absolute -left-32 -top-32 h-96 w-96 rounded-full bg-violet-300/40 blur-3xl" />
-          <div className="absolute -right-32 top-1/4 h-96 w-96 rounded-full bg-sky-300/30 blur-3xl" />
+          <div className="absolute -left-32 -top-32 h-96 w-96 rounded-full bg-violet-300/40 blur-3xl hidden" />
+          <div className="absolute -right-32 top-1/4 h-96 w-96 rounded-full bg-sky-300/30 blur-3xl hidden" />
         </div>
 
-        <div className="anim-fade-in relative mx-auto max-w-[1500px] overflow-hidden bg-white sm:rounded-[1.75rem] sm:shadow-2xl sm:shadow-violet-300/40 sm:ring-1 sm:ring-white/70">
+        <div className="anim-fade-in relative mx-auto max-w-[1500px]">
           <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3.5 sm:px-6">
             <div className="flex items-center gap-3">
               <div className="skeleton h-9 w-9 rounded-xl" />
@@ -977,18 +984,18 @@ function openNotesPopover(e: React.MouseEvent, meeting: any, text: string) {
             <div className="skeleton h-10 w-36 rounded-full" />
           </div>
 
-          <div className="space-y-6 bg-[#f7f6fd] p-3 sm:p-6 lg:p-7">
+          <div className="space-y-6 px-4 py-5 sm:px-8 sm:py-6 lg:px-10">
             <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
               {[...Array(5)].map((_, i) => (
-                <div key={i} className="skeleton h-[126px] rounded-3xl" style={{ animationDelay: `${i * 80}ms` }} />
+                <div key={i} className="skeleton h-[126px] rounded-2xl" style={{ animationDelay: `${i * 80}ms` }} />
               ))}
             </div>
-            <div className="space-y-2 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-100">
+            <div className="space-y-2 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100">
               <div className="skeleton h-3 w-40 rounded-full" />
               <div className="skeleton h-2.5 w-full rounded-full" />
             </div>
-            <div className="skeleton h-[74px] rounded-3xl" />
-            <div className="rounded-3xl bg-white shadow-sm ring-1 ring-slate-100">
+            <div className="skeleton h-[74px] rounded-2xl" />
+            <div className="rounded-2xl bg-white shadow-sm ring-1 ring-slate-100">
               <div className="skeleton h-[60px] rounded-t-3xl" />
               <div className="divide-y divide-slate-100">
                 {[...Array(6)].map((_, i) => (
@@ -1012,31 +1019,28 @@ function openNotesPopover(e: React.MouseEvent, meeting: any, text: string) {
   /* -------------------------------- Main View ------------------------------- */
 
   return (
-    <div className="meetings-root relative min-h-screen bg-gradient-to-br from-indigo-200 via-violet-100 to-purple-200 p-0 sm:p-5 lg:p-8">
+    <div className="meetings-root relative min-h-screen bg-ivory p-0">
       <CustomStyles />
 
       <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="anim-blob absolute -left-32 -top-32 h-96 w-96 rounded-full bg-violet-300/40 blur-3xl" />
-        <div className="anim-blob absolute -right-32 top-1/4 h-96 w-96 rounded-full bg-sky-300/30 blur-3xl" style={{ animationDelay: '-3s' }} />
-        <div className="anim-blob absolute -bottom-32 left-1/3 h-96 w-96 rounded-full bg-fuchsia-300/25 blur-3xl" style={{ animationDelay: '-6s' }} />
+        <div className="anim-blob absolute -left-32 -top-32 h-96 w-96 rounded-full bg-violet-300/40 blur-3xl hidden" />
+        <div className="anim-blob absolute -right-32 top-1/4 h-96 w-96 rounded-full bg-sky-300/30 blur-3xl hidden" style={{ animationDelay: '-3s' }} />
+        <div className="anim-blob absolute -bottom-32 left-1/3 h-96 w-96 rounded-full bg-fuchsia-300/25 blur-3xl hidden" style={{ animationDelay: '-6s' }} />
       </div>
 
-      <div className="relative mx-auto max-w-[1500px] overflow-hidden bg-white sm:rounded-[1.75rem] sm:shadow-2xl sm:shadow-violet-300/40 sm:ring-1 sm:ring-white/70">
+      <div className="relative mx-auto max-w-[1500px]">
 
         {/* ------------------------------- App bar ------------------------------ */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-white px-4 py-3.5 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 pb-2 pt-6 sm:px-8 lg:px-10">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white shadow-sm">
-              <CalendarClock className="h-4 w-4" />
-            </span>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <p className="truncate text-sm font-bold text-slate-900">Meetings</p>
+                <h1 className="truncate font-display text-[1.75rem] font-medium leading-tight text-slate-900 sm:text-3xl">Meetings</h1>
                 <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-bold tabular-nums text-violet-600 ring-1 ring-inset ring-violet-500/15">
                   {meetings.length}
                 </span>
               </div>
-              <p className="truncate text-[11px] text-slate-400">
+              <p className="mt-0.5 truncate text-xs text-slate-500">
                 {new Date().toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' })}
               </p>
             </div>
@@ -1089,7 +1093,7 @@ function openNotesPopover(e: React.MouseEvent, meeting: any, text: string) {
               <button
                 onClick={openCreate}
                 data-tooltip="Schedule a new meeting  ·  shortcut N"
-                className="group inline-flex items-center justify-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-slate-900/10 transition-all duration-300 hover:-translate-y-0.5 hover:bg-slate-800 active:scale-[0.98]"
+                className="group inline-flex items-center justify-center gap-2 rounded-full bg-royal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-royal-900/15 transition-all duration-300 hover:-translate-y-0.5 hover:bg-royal-800 active:scale-[0.98]"
               >
                 <Plus className="h-4 w-4 transition-transform duration-300 group-hover:rotate-90" />
                 New Meeting
@@ -1102,11 +1106,11 @@ function openNotesPopover(e: React.MouseEvent, meeting: any, text: string) {
         </div>
 
         {/* ------------------------------- Content ------------------------------ */}
-        <div className="space-y-6 bg-[#f7f6fd] p-3 sm:p-6 lg:p-7">
+        <div className="space-y-6 px-4 py-5 sm:px-8 sm:py-6 lg:px-10">
 
           {/* ------------------------- Overdue banner ------------------------ */}
           {overdueMeetings.length > 0 && !overdueDismissed && (
-            <div className="anim-fade-up flex items-center gap-3 rounded-3xl border border-rose-200 bg-rose-50 px-4 py-3.5 shadow-sm sm:px-5">
+            <div className="anim-fade-up flex items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3.5 shadow-sm sm:px-5">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-100 text-rose-600">
                 <AlertTriangle className="h-4 w-4" />
               </span>
@@ -1146,11 +1150,11 @@ function openNotesPopover(e: React.MouseEvent, meeting: any, text: string) {
                   key={stat.key}
                   onClick={() => handleStatCardClick(stat.key)}
                   style={{ animationDelay: `${120 + i * 70}ms` }}
-                  className={`anim-fade-up group relative w-full overflow-hidden rounded-3xl bg-gradient-to-br p-5 text-left transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-slate-900/[0.08] active:scale-[0.98] ${stat.card} ${
+                  className={`anim-fade-up group relative w-full overflow-hidden rounded-2xl border border-stone-line bg-white p-5 text-left transition-all duration-300 hover:border-royal-200 hover:shadow-slate-900/[0.08] active:scale-[0.98] ${stat.card} ${
                     active ? 'shadow-md shadow-slate-900/10 -translate-y-0.5' : ''
                   }`}
                 >
-                  <span aria-hidden className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-white/50 transition-transform duration-300 group-hover:scale-125" />
+                  <span aria-hidden className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-white/50 hidden transition-transform duration-300 group-hover:scale-125" />
                   <div className="relative flex items-start justify-between">
                     <p className="pt-1.5 text-sm font-semibold text-slate-600">{stat.label}</p>
                     <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/80 shadow-sm transition-transform duration-300 group-hover:scale-110 ${stat.iconTint}`}>
@@ -1158,7 +1162,7 @@ function openNotesPopover(e: React.MouseEvent, meeting: any, text: string) {
                     </span>
                   </div>
                   <div className="relative mt-3 flex items-end justify-between gap-2">
-                    <span className="text-[2rem] font-extrabold leading-none tracking-tight text-slate-900">
+                    <span className="font-display text-[2rem] font-medium leading-none text-slate-900">
                       <AnimatedNumber value={count} />
                     </span>
                     <span className="pb-1 text-[10px] font-semibold text-slate-500/80">
@@ -1173,7 +1177,7 @@ function openNotesPopover(e: React.MouseEvent, meeting: any, text: string) {
 
           {/* --------------------------- Distribution bar --------------------------- */}
           {distData.length > 0 && (
-            <div className="anim-fade-up rounded-3xl bg-white px-5 py-4 shadow-sm ring-1 ring-slate-100" style={{ animationDelay: '420ms' }}>
+            <div className="anim-fade-up rounded-2xl bg-white px-5 py-4 shadow-sm ring-1 ring-slate-100" style={{ animationDelay: '420ms' }}>
               <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
                   <span className="h-1.5 w-1.5 rounded-full bg-gradient-to-r from-violet-400 to-indigo-400" />
@@ -1206,7 +1210,7 @@ function openNotesPopover(e: React.MouseEvent, meeting: any, text: string) {
           )}
 
           {/* ------------------------------- Search Bar ----------------------------- */}
-          <div className="anim-fade-up rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-100 lg:p-5" style={{ animationDelay: '220ms' }}>
+          <div className="anim-fade-up rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-100 lg:p-5" style={{ animationDelay: '220ms' }}>
             <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap lg:items-center">
 
               <div className="relative min-w-[180px] flex-1 lg:max-w-md">
@@ -1301,7 +1305,7 @@ function openNotesPopover(e: React.MouseEvent, meeting: any, text: string) {
           </div>
 
           {/* --------------------------------- Table -------------------------------- */}
-          <div ref={tableRef} className="anim-fade-up overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-100" style={{ animationDelay: '300ms' }}>
+          <div ref={tableRef} className="anim-fade-up overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-100" style={{ animationDelay: '300ms' }}>
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 lg:px-6">
               <div className="flex flex-wrap items-center gap-2.5">
@@ -1330,9 +1334,17 @@ function openNotesPopover(e: React.MouseEvent, meeting: any, text: string) {
                   </span>
                 </span>
               </div>
-              {(searchQuery || statusFilter !== 'all' || typeFilter !== 'all' || priorityFilter !== 'all' || whenFilter !== 'all' || sortBy !== DEFAULT_SORT) && (
+              {sectionFilter && (
+                <button type="button" onClick={() => setSectionFilter(null)} title="Show meetings with everyone"
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold ${SECTION_STYLES[sectionFilter].chip}`}>
+                  <span className={`h-2 w-2 rounded-full ${SECTION_STYLES[sectionFilter].dot}`} aria-hidden="true" />
+                  Meetings with {sectionFilter === 'Contact' ? 'Contacts' : sectionFilter === 'Employee' ? 'Employees' : sectionFilter === 'Associate' ? 'Associates' : `${sectionFilter} officers`}
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+              {(searchQuery || sectionFilter || statusFilter !== 'all' || typeFilter !== 'all' || priorityFilter !== 'all' || whenFilter !== 'all' || sortBy !== DEFAULT_SORT) && (
                 <button
-                  onClick={() => { setSearchQuery(''); setStatusFilter('all'); setTypeFilter('all'); setPriorityFilter('all'); setSortBy(DEFAULT_SORT); setWhenFilter('all'); }}
+                  onClick={() => { setSearchQuery(''); setSectionFilter(null); setStatusFilter('all'); setTypeFilter('all'); setPriorityFilter('all'); setSortBy(DEFAULT_SORT); setWhenFilter('all'); }}
                   className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3.5 py-1.5 text-xs font-semibold text-rose-600 transition-all duration-200 hover:bg-rose-100 active:scale-95"
                 >
                   <X className="h-3.5 w-3.5" />
@@ -1357,7 +1369,7 @@ function openNotesPopover(e: React.MouseEvent, meeting: any, text: string) {
               {paginatedMeetings.length === 0 ? (
                 <div className="anim-fade-up flex flex-col items-center justify-center py-20 text-center">
                   <div className="relative">
-                    <div className="absolute inset-0 -m-3 rounded-3xl bg-violet-100/60 blur-xl" />
+                    <div className="absolute inset-0 -m-3 rounded-2xl bg-violet-100/60 blur-xl" />
                     <div className="anim-bob relative flex h-16 w-16 items-center justify-center rounded-2xl border border-slate-200 bg-white shadow-sm">
                       <CalendarClock className="h-8 w-8 text-slate-300" />
                     </div>
@@ -1370,9 +1382,9 @@ function openNotesPopover(e: React.MouseEvent, meeting: any, text: string) {
                       ? 'Pick a participant, a date and a free time slot — it takes less than a minute.'
                       : 'Try a different search, or clear the filters to see everything.'}
                   </p>
-                  {meetings.length > 0 && (searchQuery || statusFilter !== 'all' || typeFilter !== 'all' || priorityFilter !== 'all' || whenFilter !== 'all') && (
+                  {meetings.length > 0 && (searchQuery || sectionFilter || statusFilter !== 'all' || typeFilter !== 'all' || priorityFilter !== 'all' || whenFilter !== 'all') && (
                     <button
-                      onClick={() => { setSearchQuery(''); setStatusFilter('all'); setTypeFilter('all'); setPriorityFilter('all'); setWhenFilter('all'); }}
+                      onClick={() => { setSearchQuery(''); setSectionFilter(null); setStatusFilter('all'); setTypeFilter('all'); setPriorityFilter('all'); setWhenFilter('all'); }}
                       className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50"
                     >
                       <X className="h-3.5 w-3.5" /> Clear filters
@@ -1380,7 +1392,7 @@ function openNotesPopover(e: React.MouseEvent, meeting: any, text: string) {
                   )}
                   <button
                     onClick={openCreate}
-                    className="mt-5 inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-slate-900/10 transition-all duration-200 hover:-translate-y-0.5 hover:bg-slate-800 active:scale-[0.98]"
+                    className="mt-5 inline-flex items-center gap-2 rounded-full bg-royal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-royal-900/15 transition-all duration-200 hover:-translate-y-0.5 hover:bg-royal-800 active:scale-[0.98]"
                   >
                     <Plus className="h-4 w-4" /> New Meeting
                   </button>
@@ -1836,7 +1848,7 @@ function openNotesPopover(e: React.MouseEvent, meeting: any, text: string) {
             className="anim-overlay absolute inset-0 bg-slate-900/50 backdrop-blur-sm"
             onClick={() => !deleting && setShowDeleteConfirm(false)}
           />
-          <div className="anim-scale-in relative w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl">
+          <div className="anim-scale-in relative w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
             <div className="flex items-start gap-4">
               <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-rose-50 text-rose-500">
                 <Trash2 className="h-5 w-5" />
@@ -1876,7 +1888,7 @@ function openNotesPopover(e: React.MouseEvent, meeting: any, text: string) {
             className="anim-overlay absolute inset-0 bg-slate-900/50 backdrop-blur-sm"
             onClick={() => !bulkBusy && setShowBulkDeleteConfirm(false)}
           />
-          <div className="anim-scale-in relative w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl">
+          <div className="anim-scale-in relative w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
             <div className="flex items-start gap-4">
               <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-rose-50 text-rose-500">
                 <Trash2 className="h-5 w-5" />

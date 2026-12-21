@@ -134,10 +134,10 @@ function StatCard({ icon: Icon, label, value, sub, trend, card, tint }: {
   trend?: number | null; card: string; tint: string;
 }) {
   return (
-    <div className={`group relative overflow-hidden rounded-3xl bg-gradient-to-br p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-slate-900/[0.08] ${card}`}>
+    <div className={`group relative overflow-hidden rounded-2xl border border-stone-line bg-white p-5 transition-all duration-300 hover:border-royal-200 hover:shadow-slate-900/[0.08] ${card}`}>
       <span
         aria-hidden
-        className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-white/50 transition-transform duration-300 group-hover:scale-125"
+        className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-white/50 hidden transition-transform duration-300 group-hover:scale-125"
       />
 
       <div className="relative flex items-start justify-between gap-2">
@@ -148,7 +148,7 @@ function StatCard({ icon: Icon, label, value, sub, trend, card, tint }: {
       </div>
 
       <div className="relative mt-3 flex items-end justify-between gap-2">
-        <span className="text-[2rem] font-extrabold leading-none tracking-tight text-slate-900">{value}</span>
+        <span className="font-display text-[2rem] font-medium leading-none text-slate-900">{value}</span>
         <span className="pb-1"><TrendChip delta={trend ?? null} /></span>
       </div>
 
@@ -408,25 +408,22 @@ export default function ReportsPage() {
   const tabLabel = tab === 'updates' ? 'update logs' : 'deleted records';
 
   return (
-    <div className="relative min-h-screen bg-gradient-to-br from-indigo-200 via-violet-100 to-purple-200 p-0 sm:p-5 lg:p-8">
+    <div className="relative min-h-screen bg-ivory p-0">
       {/* Ambient blobs */}
       <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -left-32 -top-32 h-96 w-96 rounded-full bg-violet-300/40 blur-3xl" />
-        <div className="absolute -right-32 top-1/4 h-96 w-96 rounded-full bg-sky-300/30 blur-3xl" />
-        <div className="absolute -bottom-32 left-1/3 h-96 w-96 rounded-full bg-fuchsia-300/25 blur-3xl" />
+        <div className="absolute -left-32 -top-32 h-96 w-96 rounded-full bg-violet-300/40 blur-3xl hidden" />
+        <div className="absolute -right-32 top-1/4 h-96 w-96 rounded-full bg-sky-300/30 blur-3xl hidden" />
+        <div className="absolute -bottom-32 left-1/3 h-96 w-96 rounded-full bg-fuchsia-300/25 blur-3xl hidden" />
       </div>
 
-      <div className="relative mx-auto max-w-[1500px] overflow-hidden bg-white sm:rounded-[1.75rem] sm:shadow-2xl sm:shadow-violet-300/40 sm:ring-1 sm:ring-white/70">
+      <div className="relative mx-auto max-w-[1500px]">
 
         {/* ── App bar ── */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-white px-4 py-3.5 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 pb-2 pt-6 sm:px-8 lg:px-10">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white shadow-sm">
-              <FileText className="h-4 w-4" />
-            </span>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <p className="truncate text-sm font-bold text-slate-900">Reports</p>
+                <h1 className="truncate font-display text-[1.75rem] font-medium leading-tight text-slate-900 sm:text-3xl">Reports</h1>
                 <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-bold tabular-nums text-violet-600 ring-1 ring-inset ring-violet-500/15">
                   {updates.length + deleted.length}
                 </span>
@@ -448,14 +445,14 @@ export default function ReportsPage() {
               <RefreshCw className={cx('h-4 w-4', refreshing && 'animate-spin')} />
             </button>
             <button onClick={() => setDrawer({ kind: 'export' })}
-              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-slate-900 px-5 text-[12.5px] font-semibold text-white shadow-lg shadow-slate-900/10 transition-all hover:-translate-y-0.5 hover:bg-slate-800 active:scale-[0.98]">
+              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-royal-700 px-5 text-[12.5px] font-semibold text-white shadow-lg shadow-royal-900/15 transition-all hover:-translate-y-0.5 hover:bg-royal-800 active:scale-[0.98]">
               <FileDown className="h-3.5 w-3.5" /> Export
             </button>
           </div>
         </div>
 
         {/* ── Content ── */}
-        <div className="space-y-5 bg-[#f7f6fd] p-3 sm:p-6 lg:p-7">
+        <div className="space-y-5 px-4 py-5 sm:px-8 sm:py-6 lg:px-10">
 
           {/* Error / warnings */}
           {error && (
@@ -494,7 +491,7 @@ export default function ReportsPage() {
             <TabButton active={tab === 'deleted'} onClick={() => switchTab('deleted')} icon={Trash2} label="Deleted records" count={deleted.length} />
           </div>
 
-          <section className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-100">
+          <section className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-100">
             <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-5 py-3.5">
               <SearchInput value={filters.q} onChange={(v) => setFilters((f) => ({ ...f, q: v }))}
                 placeholder={`Search ${tabLabel}…`} />
@@ -575,7 +572,7 @@ export default function ReportsPage() {
             <button onClick={closeDrawer}
               className="rounded-full border border-slate-200 bg-white px-4 py-2 text-[12.5px] font-semibold text-slate-500 transition hover:bg-slate-50">Cancel</button>
             <button onClick={runExport}
-              className="ml-auto rounded-full bg-slate-900 px-4 py-2 text-[12.5px] font-semibold text-white shadow-sm transition hover:bg-slate-800">
+              className="ml-auto rounded-full bg-royal-700 px-4 py-2 text-[12.5px] font-semibold text-white shadow-sm transition hover:bg-royal-800">
               Export {exportFormat.toUpperCase()}
             </button>
           </div>
