@@ -6,7 +6,14 @@ export const PREF_KEYS = {
   sidebarCollapsed: 'civillist:sidebar-collapsed', // '1' | '0'   — AppShell
   calendarView: 'civillist:calendar-view',         // day | week | month | year | agenda — Calendar page
   tooltips: 'civillist:tooltips',                  // 'off' hides the app-wide tooltips — GlobalTooltips
+  notifyMuted: 'civillist:notify-muted',           // JSON list of notification kinds not shown in the bell — NotificationCenter
+  notifyPopups: 'civillist:notify-popups',         // 'off' = no phone / desktop pop-ups — NotificationCenter
 } as const;
+
+/** Notification kinds switched off on this browser (Settings → Notifications). */
+export function mutedKinds(): string[] {
+  try { const v = JSON.parse(readPref(PREF_KEYS.notifyMuted) || '[]'); return Array.isArray(v) ? v.map(String) : []; } catch { return []; }
+}
 
 export const PREFS_EVENT = 'civillist:prefs';
 

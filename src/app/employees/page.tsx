@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Search, ChevronLeft, ChevronRight, ChevronDown, User, Briefcase,
   X, Mail, Phone, Users, Building2,
-  Plus, Database, Loader2, ArrowRight, IdCard, Pencil, Trash2,
+  Plus, Loader2, IdCard, Pencil, Trash2,
   RefreshCw, AlertCircle, CalendarPlus, Star,
 } from 'lucide-react';
 import dynamic from 'next/dynamic';
@@ -16,6 +16,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { canEdit } from '@/lib/roles';
 import { cleanName, nameError, phoneError } from '@/lib/validation';
 import PhoneInput from '@/components/PhoneInput';
+import { Highlight, RowMenu, SortHead, type SortDir } from '@/components/directory/RowTools';
 
 /* the meeting form — loaded only when "Schedule meeting" is clicked */
 const CreateMeetingPanel = dynamic(() => import('@/components/CreateMeetingPanel'), { ssr: false });
@@ -485,6 +486,17 @@ export default function EmployeesPage() {
      past the header/KPI cards manually. */
   const tableRef = useRef<HTMLDivElement>(null);
 
+  /* SORT — click a column heading. "department" = the usual order
+     (department by department, managers first, then A–Z) */
+  type EmpSortKey = 'name' | 'designation' | 'department';
+  const [sortKey, setSortKey] = useState<EmpSortKey>('department');
+  const [sortDir, setSortDir] = useState<SortDir>('asc');
+  const toggleSort = (k: EmpSortKey) => {
+    if (k === sortKey) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+    else { setSortKey(k); setSortDir('asc'); }
+    setCurrentPage(1);
+  };
+
   /* search — debounced */
   const [debouncedSearch, setDebouncedSearch] = useState('');
 
@@ -496,13 +508,21 @@ export default function EmployeesPage() {
       .filter((e) =>
         (selectedDept === 'all' || e.department === selectedDept) &&
         (!q || SEARCHABLE_FIELDS.some((f) => String(e[f] ?? '').toLowerCase().includes(q))))
-      // department by department; in each one the managers first, then everyone A–Z
-      .sort((a, b) =>
-        (selectedDept === 'all' ? String(a.department || '~').localeCompare(String(b.department || '~')) : 0) ||
-        Number(isManager(b)) - Number(isManager(a)) ||
-        String(a.name || '').localeCompare(String(b.name || '')));
+      .sort((a, b) => {
+        const flip = sortDir === 'desc' ? -1 : 1;
+        const byName = String(a.name || '').localeCompare(String(b.name || ''));
+        if (sortKey === 'name') return flip * byName;
+        if (sortKey === 'designation') {
+          const da = String(a.designation || '').trim(), db = String(b.designation || '').trim();
+          if (!da !== !db) return da ? -1 : 1; // blanks last
+          return flip * da.localeCompare(db) || byName;
+        }
+        // department by department; in each one the managers first, then everyone A–Z
+        return (selectedDept === 'all' ? flip * String(a.department || '~').localeCompare(String(b.department || '~')) : 0) ||
+          Number(isManager(b)) - Number(isManager(a)) || byName;
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [allEmployees, selectedDept, debouncedSearch]);
+  }, [allEmployees, selectedDept, debouncedSearch, sortKey, sortDir]);
   const totalItems = filteredEmployees.length;
   const totalPages = Math.max(1, Math.ceil(totalItems / perPage));
   const employees = filteredEmployees.slice((currentPage - 1) * perPage, currentPage * perPage);
@@ -516,7 +536,7 @@ export default function EmployeesPage() {
     }
     return [...map.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count);
   }, [allEmployees]);
-  const totalCount = allEmployees.length;
+
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -585,10 +605,9 @@ export default function EmployeesPage() {
   })();
 
   const handleCardClick = (dept: string) => {
+    /* the search stays (it shows as a chip) */
     setSelectedDept(dept);
     setCurrentPage(1);
-    setSearchQuery('');
-    setDebouncedSearch('');
     /* Smooth-scroll down to the table so clicking a KPI card jumps
        straight to the filtered results instead of leaving the user to
        scroll down past the header/KPI cards manually. */
@@ -721,7 +740,14 @@ export default function EmployeesPage() {
     ? (employees.length > 0 ? start + employees.length - 1 : 0)
     : Math.min(currentPage * perPage, totalItems);
 
-  const listKey = `${selectedDept}-${currentPage}-${debouncedSearch}-${perPage}`;
+  const listKey = `${selectedDept}-${currentPage}-${debouncedSearch}-${perPage}-${sortKey}-${sortDir}`;
+
+  /* what's narrowing the list right now — shown as removable chips */
+  const activeChips: { key: string; label: string; clear: () => void }[] = [
+    ...(selectedDept !== 'all' ? [{ key: 'dept', label: selectedDept, clear: () => { setSelectedDept('all'); setCurrentPage(1); } }] : []),
+    ...(debouncedSearch ? [{ key: 'q', label: `“${debouncedSearch}”`, clear: () => { setSearchQuery(''); setDebouncedSearch(''); setCurrentPage(1); } }] : []),
+  ];
+  const clearAll = () => { setSelectedDept('all'); setSearchQuery(''); setDebouncedSearch(''); setCurrentPage(1); };
 
   /* ------------------------------ Skeleton View ----------------------------- */
 
@@ -789,44 +815,9 @@ export default function EmployeesPage() {
 
       <div className="relative mx-auto max-w-[1500px]">
 
-        {/* ------------------------------- App bar ------------------------------ */}
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 pb-2 pt-6 sm:px-8 lg:px-10">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <p className="truncate text-sm font-bold text-slate-900">Employees</p>
-                <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-bold tabular-nums text-violet-600 ring-1 ring-inset ring-violet-500/15">
-                  {totalCount}
-                </span>
-              </div>
-              <p className="truncate text-[11px] text-slate-400">
-                {new Date().toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' })}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => loadAll({ fresh: true })}
-              disabled={loading}
-              title="Load the latest employee list from the HRMS"
-              className="inline-flex items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-violet-200 hover:text-violet-700 active:scale-[0.98] disabled:cursor-wait disabled:opacity-70"
-            >
-              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">Refresh</span>
-            </button>
-            <button
-              onClick={openCreate}
-              className="group inline-flex items-center justify-center gap-2 rounded-full bg-royal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-royal-900/15 transition-all duration-300 hover:-translate-y-0.5 hover:bg-royal-800 active:scale-[0.98]"
-            >
-              <Plus className="h-4 w-4 transition-transform duration-300 group-hover:rotate-90" />
-              Add Employee
-            </button>
-          </div>
-        </div>
-
-        {/* ------------------------------- Content ------------------------------ */}
-        <div className="space-y-6 px-4 py-5 sm:px-8 sm:py-6 lg:px-10">
+        {/* ------------------------------- Content ------------------------------
+            pb-24: room below the list so the round "Ask AI" button never covers the page buttons */}
+        <div className="space-y-6 px-4 pb-24 pt-6 sm:px-8 lg:px-10">
 
           {hrmsError && (
             <div className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
@@ -836,30 +827,46 @@ export default function EmployeesPage() {
             </div>
           )}
 
-          {/* ------------------------------ Page Header ----------------------------- */}
+          {/* ------------------------------ Page Header -----------------------------
+              one heading (was a small "Employees 335 · date" bar plus this title) */}
           <header className="emp-fade-up flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <div className={`flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br ${header.gradient} shadow-lg ${header.glow} ring-1 ring-inset ring-white/30`}>
+            <div className="flex min-w-0 items-center gap-4">
+              <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${header.gradient} shadow-lg ${header.glow} ring-1 ring-inset ring-white/30`}>
                 <HeaderIcon className="h-6 w-6 text-white" />
               </div>
-              <div>
-                <p className="mb-0.5 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">
-                  Employees · Management
-                </p>
-                <h1 className="text-2xl font-medium tracking-tight text-slate-900 lg:text-[28px]">{header.title}</h1>
-                <p className="mt-0.5 text-sm text-slate-500">{header.subtitle}</p>
+              <div className="min-w-0">
+                <h1 className="font-display truncate text-2xl font-medium tracking-tight text-slate-900 lg:text-[28px]">Employees Directory</h1>
+                <p className="mt-0.5 text-sm text-slate-500">Browse and manage all employee records</p>
               </div>
             </div>
-            <button
-              onClick={() => setKeyPeopleOpen(true)}
-              title="Your starred officers and employees — last met, next meeting"
-              className="inline-flex items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-violet-200 hover:bg-violet-50 hover:text-violet-700"
-            >
-              <Star className="h-4 w-4" /> Key persons
-              {keyPeopleCount > 0 && (
-                <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-slate-600">{keyPeopleCount}</span>
-              )}
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={() => loadAll({ fresh: true })}
+                disabled={loading}
+                title="Load the latest employee list from the HRMS"
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-royal-200 hover:text-royal-700 disabled:cursor-wait disabled:opacity-70"
+              >
+                <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+                <span className="hidden sm:inline">Refresh</span>
+              </button>
+              <button
+                onClick={() => setKeyPeopleOpen(true)}
+                title="Your starred officers and employees — last met, next meeting"
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-royal-200 hover:bg-royal-50 hover:text-royal-700"
+              >
+                <Star className="h-4 w-4" /> <span className="hidden sm:inline">Key persons</span>
+                {keyPeopleCount > 0 && (
+                  <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-slate-600">{keyPeopleCount}</span>
+                )}
+              </button>
+              <button
+                onClick={openCreate}
+                className="group inline-flex items-center justify-center gap-2 rounded-full bg-royal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-royal-900/15 transition-all duration-300 hover:-translate-y-0.5 hover:bg-royal-800 active:scale-[0.98]"
+              >
+                <Plus className="h-4 w-4 transition-transform duration-300 group-hover:rotate-90" />
+                Add employee
+              </button>
+            </div>
           </header>
 
           {/* --------------------------- Department-wise ---------------------------- */}
@@ -935,6 +942,7 @@ export default function EmployeesPage() {
                 <select
                   value={selectedDept}
                   onChange={(e) => { setSelectedDept(e.target.value); setCurrentPage(1); }}
+                  aria-label="Department"
                   className="w-full cursor-pointer appearance-none rounded-full border border-slate-200 bg-slate-50/80 py-2.5 pl-11 pr-9 text-sm font-medium text-slate-700 transition-all duration-200 hover:border-slate-300 hover:bg-white focus:border-violet-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-violet-500/10 sm:w-48"
                 >
                   <option value="all">All Departments</option>
@@ -946,14 +954,33 @@ export default function EmployeesPage() {
                 </select>
                 <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               </div>
-
-
             </div>
+
+            {/* what's narrowing the list */}
+            {activeChips.length > 0 && (
+              <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                <span className="mr-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Showing</span>
+                {activeChips.map((c) => (
+                  <span key={c.key} className="inline-flex items-center gap-1 rounded-full bg-royal-50 py-1 pl-3 pr-1 text-xs font-semibold text-royal-700 ring-1 ring-inset ring-royal-600/15">
+                    {c.label}
+                    <button type="button" onClick={c.clear} aria-label={`Remove ${c.label}`} className="rounded-full p-0.5 text-royal-500 hover:bg-royal-100 hover:text-royal-800">
+                      <X className="h-3 w-3" />
+                    </button>
+                  </span>
+                ))}
+                {activeChips.length > 1 && (
+                  <button type="button" onClick={clearAll} className="ml-1 text-xs font-semibold text-slate-500 underline-offset-2 hover:text-rose-600 hover:underline">
+                    Clear all
+                  </button>
+                )}
+              </div>
+            )}
           </section>
 
           {/* --------------------------------- Table -------------------------------- */}
-          <section ref={tableRef} className="emp-fade-up" style={{ animationDelay: '500ms' }}>
-            <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-100">
+          <section ref={tableRef} className="emp-fade-up scroll-mt-4" style={{ animationDelay: '500ms' }}>
+            {/* no overflow-hidden here — it would stop the column headings sticking while the page scrolls */}
+            <div className="rounded-2xl bg-white shadow-sm ring-1 ring-slate-100">
 
               {/* Table header */}
               <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 lg:px-6">
@@ -961,34 +988,24 @@ export default function EmployeesPage() {
                   <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
                     <HeaderIcon className="h-4 w-4" />
                   </span>
-                  <h3 className="truncate text-sm font-bold text-slate-900">{header.title}</h3>
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold tabular-nums text-slate-500">
-                    {totalItems}
-                  </span>
-                  {(debouncedSearch || selectedDept !== 'all') && (
-                    <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-bold text-violet-600 ring-1 ring-inset ring-violet-500/15">
-                      filtered
+                  <h3 className="truncate text-sm font-bold text-slate-900">{selectedDept === 'all' ? 'All employees' : header.title}</h3>
+                  {/* the count only when searching (the department cards above already show theirs) */}
+                  {debouncedSearch && (
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold tabular-nums text-slate-500">
+                      {totalItems} found
                     </span>
                   )}
-                  {loading && <Loader2 className="h-3.5 w-3.5 animate-spin text-violet-500" />}
+                  {loading && <Loader2 className="h-3.5 w-3.5 animate-spin text-royal-500" />}
                 </div>
-                {(debouncedSearch || selectedDept !== 'all') && (
-                  <button
-                    onClick={() => handleCardClick('all')}
-                    className="rounded-full bg-rose-50 px-3.5 py-1.5 text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-100"
-                  >
-                    Clear filters
-                  </button>
-                )}
               </div>
 
               {/* Column headers */}
-              {/* header stays put; the rows scroll under it */}
-              <div className="nice-scroll max-h-[70vh] overflow-y-auto">
-              <div className="sticky top-0 z-10 hidden grid-cols-12 gap-4 border-b border-slate-200/80 bg-slate-50/95 px-6 backdrop-blur py-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 md:grid">
-                <div className="col-span-3">Name</div>
-                <div className="col-span-3">Designation</div>
-                <div className="col-span-2">Department</div>
+              {/* one scrollbar: the page scrolls, the column headings stick to the top */}
+              <div>
+              <div className="sticky top-[61px] z-20 hidden grid-cols-12 gap-4 border-b border-slate-200/80 bg-slate-50/95 px-6 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-400 backdrop-blur md:grid lg:top-0">
+                <SortHead label="Name" field="name" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} className="col-span-3" />
+                <SortHead label="Designation" field="designation" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} className="col-span-3" />
+                <SortHead label="Department" field="department" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} help="Department by department, managers first." className="col-span-2" />
                 <div className="col-span-2">Email</div>
                 <div className="col-span-1">Contact</div>
                 <div className="col-span-1 text-center">Actions</div>
@@ -1010,7 +1027,7 @@ export default function EmployeesPage() {
                       onClick={openCreate}
                       className="mt-5 inline-flex items-center gap-2 rounded-full bg-royal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-royal-900/15 transition-all duration-200 hover:-translate-y-0.5 hover:bg-royal-800 active:scale-[0.98]"
                     >
-                      <Plus className="h-4 w-4" /> Add Employee
+                      <Plus className="h-4 w-4" /> Add employee
                     </button>
                   </div>
                 ) : (
@@ -1043,50 +1060,40 @@ export default function EmployeesPage() {
                                   </div>
                                 )}
                                 <div className="min-w-0">
-                                  <p className={`flex items-center gap-1.5 text-sm font-semibold text-slate-900 transition-colors ${cfg.nameHover}`}>
-                                    <span className="truncate">{emp.name || 'N/A'}</span>
+                                  <p className={`flex items-center gap-1.5 text-sm font-semibold leading-snug text-slate-900 transition-colors ${cfg.nameHover}`}>
+                                    <span className="line-clamp-2" title={emp.name}><Highlight text={emp.name || 'N/A'} query={debouncedSearch} /></span>
                                     {isManager(emp) && <ManagerBadge />}
                                   </p>
-                                  <p className={`flex items-center gap-1 text-[11px] opacity-0 transition-opacity duration-200 group-hover:opacity-100 ${cfg.accentText}`}>
-                                    View Profile <ArrowRight className="h-3 w-3" />
-                                  </p>
+                                  {emp.branch && <p className="truncate text-[11px] text-slate-400">{emp.branch}</p>}
                                 </div>
                               </div>
                             </div>
-                            <div className="col-span-3 truncate text-sm font-medium text-slate-800" title={emp.designation}>
-                              {emp.designation || '—'}
+                            <div className="col-span-3 line-clamp-2 text-sm font-medium leading-snug text-slate-800" title={emp.designation}>
+                              <Highlight text={emp.designation || '—'} query={debouncedSearch} />
                             </div>
                             <div className="col-span-2 flex items-center">
-                              <span className={`inline-flex items-center gap-1.5 truncate rounded-full px-2.5 py-1 text-[11px] font-semibold ${cfg.badge}`} title={emp.department}>
+                              <span className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold leading-tight ${cfg.badge}`} title={emp.department}>
                                 <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${cfg.dot}`} />
-                                {emp.department || '—'}
+                                <span className="line-clamp-2">{emp.department || '—'}</span>
                               </span>
                             </div>
                             <div className="col-span-2 truncate text-xs text-slate-600" title={emp.email}>
-                              {emp.email || '—'}
+                              {emp.email ? <Highlight text={emp.email} query={debouncedSearch} /> : <span className="text-slate-300">—</span>}
                             </div>
-                            <div className="col-span-1 truncate text-xs text-slate-600">
-                              {emp.contact_number || '—'}
+                            <div className="col-span-1 truncate text-xs tabular-nums text-slate-600">
+                              {emp.contact_number ? <Highlight text={emp.contact_number} query={debouncedSearch} /> : <span className="text-slate-300">—</span>}
                             </div>
                             <div className="col-span-1 flex items-center justify-center gap-0.5">
                               <KeyPersonToggle refId={`Employee:${emp.id}`} name={emp.name || ''} role={emp.designation || emp.department || ''} />
                               <button onClick={(e) => { e.stopPropagation(); scheduleMeeting(emp); }} title={`Schedule a meeting with ${emp.name || 'this employee'}`}
-                                className="rounded-lg p-1.5 text-slate-400 transition-all duration-200 hover:scale-110 hover:bg-violet-50 hover:text-violet-600">
+                                aria-label="Schedule meeting"
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-royal-50 hover:text-royal-700">
                                 <CalendarPlus className="h-4 w-4" />
                               </button>
                               {/* HRMS employees are maintained in the HRMS — no edit / delete here */}
-                              {emp.source !== 'hrms' && (
-                                <>
-                                  <button onClick={(e) => { e.stopPropagation(); openEdit(emp); }} title="Edit employee"
-                                    className="rounded-lg p-1.5 text-slate-400 transition-all duration-200 hover:scale-110 hover:bg-sky-50 hover:text-sky-600">
-                                    <Pencil className="h-4 w-4" />
-                                  </button>
-                                  <button onClick={(e) => { e.stopPropagation(); handleDelete(emp); }} title="Move to trash"
-                                    className="rounded-lg p-1.5 text-slate-400 transition-all duration-200 hover:scale-110 hover:bg-rose-50/60 hover:text-rose-500">
-                                    <Trash2 className="h-4 w-4" />
-                                  </button>
-                                </>
-                              )}
+                              {emp.source !== 'hrms'
+                                ? <RowMenu name={emp.name || ''} onEdit={() => openEdit(emp)} onDelete={() => handleDelete(emp)} />
+                                : <span className="w-8" aria-hidden />}
                             </div>
                           </div>
 
@@ -1125,16 +1132,7 @@ export default function EmployeesPage() {
                                     className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-3 py-1.5 text-[11px] font-semibold text-violet-700 transition-colors hover:bg-violet-100 active:scale-95">
                                     <CalendarPlus className="h-3 w-3" /> Schedule
                                   </button>
-                                  {emp.source !== 'hrms' && <>
-                                  <button onClick={(e) => { e.stopPropagation(); openEdit(emp); }}
-                                    className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-3 py-1.5 text-[11px] font-semibold text-sky-700 transition-colors hover:bg-sky-100 active:scale-95">
-                                    <Pencil className="h-3 w-3" /> Edit
-                                  </button>
-                                  <button onClick={(e) => { e.stopPropagation(); handleDelete(emp); }}
-                                    className="inline-flex items-center gap-1 rounded-full bg-rose-50/70 px-3 py-1.5 text-[11px] font-semibold text-rose-500 transition-colors hover:bg-rose-100 active:scale-95">
-                                    <Trash2 className="h-3 w-3" /> Delete
-                                  </button>
-                                  </>}
+                                  {emp.source !== 'hrms' && <RowMenu name={emp.name || ''} onEdit={() => openEdit(emp)} onDelete={() => handleDelete(emp)} />}
                                 </div>
                               </div>
                               <ChevronRight className="mt-1 h-4 w-4 flex-shrink-0 text-slate-300" />
@@ -1148,8 +1146,8 @@ export default function EmployeesPage() {
               </div>
               </div>
 
-              {/* Pagination */}
-              {totalPages > 1 && (
+              {/* Pagination — the count always shows; page buttons only when there's more than one page */}
+              {totalItems > 0 && (
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3.5">
                   <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
                     <span>Rows per page</span>
@@ -1167,7 +1165,7 @@ export default function EmployeesPage() {
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-1">
+                  {totalPages > 1 && <div className="flex items-center gap-1">
                     <button
                       onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                       disabled={safePage === 1}
@@ -1203,7 +1201,7 @@ export default function EmployeesPage() {
                     >
                       <ChevronRight className="h-4 w-4" />
                     </button>
-                  </div>
+                  </div>}
                 </div>
               )}
             </div>
@@ -1232,7 +1230,7 @@ export default function EmployeesPage() {
         return (
           <div className="fixed inset-0 z-50">
             <div
-              className="emp-overlay absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
+              className="emp-overlay absolute inset-0 bg-slate-900/20"
               onClick={() => setSelectedEmployee(null)}
             />
 
@@ -1264,6 +1262,23 @@ export default function EmployeesPage() {
                           </span>
                         )}
                       </div>
+                      {/* reach them straight from the panel */}
+                      {(d.contact_number || d.email) && (
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          {d.contact_number && (
+                            <a href={`tel:${String(d.contact_number).replace(/[^\d+]/g, '')}`}
+                              className="inline-flex items-center gap-1.5 rounded-full bg-royal-50 px-3 py-1.5 text-xs font-semibold text-royal-700 ring-1 ring-inset ring-royal-600/15 transition-colors hover:bg-royal-100">
+                              <Phone className="h-3.5 w-3.5" /> Call {d.contact_number}
+                            </a>
+                          )}
+                          {d.email && (
+                            <a href={`mailto:${d.email}`}
+                              className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-royal-50 px-3 py-1.5 text-xs font-semibold text-royal-700 ring-1 ring-inset ring-royal-600/15 transition-colors hover:bg-royal-100">
+                              <Mail className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">{d.email}</span>
+                            </a>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">

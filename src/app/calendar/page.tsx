@@ -9,10 +9,11 @@ import {
   Briefcase, Lightbulb, TrendingUp, GraduationCap,
   Presentation, ClipboardList, FolderKanban, MoreVertical, CalendarCheck, User, Loader2,
   Sunrise, CalendarDays, CalendarRange, CalendarClock, History, Filter, RotateCcw,
-  Columns3, Search, Download, Check, AlertTriangle, Keyboard, Flame, CheckCircle2, GripVertical
+  Columns3, Search, Download, Check, AlertTriangle, Flame, CheckCircle2, GripVertical
 } from 'lucide-react';
 import WeekView from '@/components/calendar/WeekView';
-import { downloadIcs, findConflicts, isMovable, isoDate, startOfWeek } from '@/components/calendar/calendarTools';
+import { findConflicts, isMovable, isoDate, startOfWeek } from '@/components/calendar/calendarTools';
+import { downloadCsv, printPdf } from '@/lib/meetingExport';
 import pb from '@/lib/pocketbase';
 import CreateMeetingPanel from '@/components/CreateMeetingPanel';
 import UpdateMeetingPanel from '@/components/UpdateMeetingPanel';
@@ -147,7 +148,6 @@ export default function CalendarPage() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string[]>([]); // empty = all
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
-  const [showShortcuts, setShowShortcuts] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const [meetings, setMeetings] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -377,7 +377,15 @@ export default function CalendarPage() {
     setPanelOpen(true);
   };
 
-  const openCreate = () => openCreateForDate(new Date());
+  /* "New Meeting" — no day chosen for them; clicking a day on the calendar opens it with that day */
+  const openCreate = () => {
+    setOffCanvasMode(null);
+    setSelectedMeeting(null);
+    setSelectedDate(null);
+    setEditingMeeting(null);
+    setPanelDate('');
+    setPanelOpen(true);
+  };
 
   /* Always re-fetch the full record before editing/updating (same as Meetings page) */
   const fetchFreshMeeting = async (id: string) => {
@@ -432,7 +440,10 @@ export default function CalendarPage() {
   const [dragMeetingId, setDragMeetingId] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
 
-  const exportVisible = () => {
+  const [exportOpen, setExportOpen] = useState(false);
+  /* the meetings in the day / week / month / year on screen → Excel (.csv) or PDF */
+  const exportVisible = (format: 'csv' | 'pdf') => {
+    setExportOpen(false);
     let from = '', to = '', label = '';
     if (viewMode === 'day') { from = to = isoDate(currentDate); label = from; }
     else if (viewMode === 'week') {
@@ -445,36 +456,16 @@ export default function CalendarPage() {
       from = isoDate(new Date(y, mo, 1)); to = isoDate(new Date(y, mo + 1, 0)); label = from.slice(0, 7);
     }
     const inRange = shown.filter((m) => { const d = getMeetingDateStr(m); return d >= from && d <= to; });
-    const n = downloadIcs(inRange, `meetings-${label}.ics`);
-    showToast(n ? `Exported ${n} meeting${n > 1 ? 's' : ''} — open the file to add them to Outlook / Google Calendar.` : 'No meetings to export in this period.', n ? 'success' : 'error');
-  };
-
-  /* Keyboard: ←/→ navigate · T today · D/W/M/Y/A views · N new · / search · ? help */
-  const onShortcut = (e: KeyboardEvent) => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
-    if (offCanvasMode || panelOpen || updateMeeting) return;
-    const el = e.target as HTMLElement | null;
-    if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) {
-      if (e.key === 'Escape') (el as HTMLInputElement).blur();
-      return;
+    if (!inRange.length) { showToast('No meetings to export in this period.', 'error'); return; }
+    if (format === 'csv') {
+      const n = downloadCsv(inRange, `meetings-${label}.csv`);
+      showToast(`Exported ${n} meeting${n > 1 ? 's' : ''} — the file opens in Excel.`, 'success');
+    } else {
+      const title = viewMode === 'day' ? `Meetings — ${from}` : viewMode === 'week' ? `Meetings — week of ${from}` : viewMode === 'year' ? `Meetings — ${label}` : `Meetings — ${new Date(`${from}T00:00:00`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}`;
+      printPdf(inRange, title);
+      showToast('Choose “Save as PDF” in the print window to download it.', 'success');
     }
-    const k = e.key;
-    const views: Record<string, ViewMode> = { d: 'day', w: 'week', m: 'month', y: 'year', a: 'agenda' };
-    if (k === 'ArrowLeft') navigate('prev');
-    else if (k === 'ArrowRight') navigate('next');
-    else if (k.toLowerCase() === 't') goToToday();
-    else if (k.toLowerCase() === 'n') openCreate();
-    else if (k === '/') searchRef.current?.focus();
-    else if (k === '?') setShowShortcuts((v) => !v);
-    else if (views[k.toLowerCase()]) setViewMode(views[k.toLowerCase()]);
-    else return;
-    e.preventDefault();
   };
-  // re-subscribed every render so the handler always sees the current view / date
-  useEffect(() => {
-    window.addEventListener('keydown', onShortcut);
-    return () => window.removeEventListener('keydown', onShortcut);
-  });
 
   const closePanel = () => {
     setPanelOpen(false);
@@ -1286,46 +1277,39 @@ export default function CalendarPage() {
                     {meetings.length}
                   </span>
                 </div>
-                <p className="mt-0.5 truncate text-xs text-slate-500">
-                  {new Date().toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' })}
-                </p>
               </div>
             </div>
 
             <div className="flex items-center gap-2">
-                <button type="button" onClick={exportVisible} title="Download the meetings in this view as an .ics file (Outlook, Google Calendar, Apple Calendar)"
-                  className="inline-flex h-10 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-600 transition-all hover:-translate-y-0.5 hover:border-violet-200 hover:text-violet-700 active:scale-95">
-                  <Download className="h-3.5 w-3.5" /> Export
-                </button>
                 <div className="relative">
-                  <button type="button" onClick={() => setShowShortcuts((v) => !v)} aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)"
-                    className={`flex h-10 w-10 items-center justify-center rounded-full border transition-all ${showShortcuts ? 'border-violet-200 bg-violet-50 text-violet-600' : 'border-slate-200 bg-white text-slate-500 hover:text-violet-600'}`}>
-                    <Keyboard className="h-4 w-4" />
+                  <button type="button" onClick={() => setExportOpen((v) => !v)} aria-haspopup="menu" aria-expanded={exportOpen}
+                    title="Download the meetings in this view"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-600 transition-all hover:-translate-y-0.5 hover:border-violet-200 hover:text-violet-700 active:scale-95">
+                    <Download className="h-3.5 w-3.5" /> Export
                   </button>
-                  {showShortcuts && (
-                    <div className="cal-scale-in absolute right-0 top-12 z-30 w-64 rounded-2xl bg-white p-3 shadow-xl ring-1 ring-slate-200">
-                      <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Keyboard shortcuts</p>
-                      {[
-                        ['← / →', 'Previous / next'],
-                        ['T', 'Jump to today'],
-                        ['D W M Y A', 'Day · Week · Month · Year · Agenda'],
-                        ['N', 'New meeting'],
-                        ['/', 'Search'],
-                        ['?', 'Show / hide this'],
-                      ].map(([k, label]) => (
-                        <div key={k} className="flex items-center justify-between gap-3 py-1 text-xs">
-                          <span className="text-slate-600">{label}</span>
-                          <kbd className="shrink-0 rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500">{k}</kbd>
-                        </div>
-                      ))}
-                      <p className="mt-2 border-t border-slate-100 pt-2 text-[11px] leading-relaxed text-slate-400">Tip: drag a meeting to another day (or time, in Week view) to reschedule it.</p>
-                    </div>
+                  {exportOpen && (
+                    <>
+                      <div className="fixed inset-0 z-20" onClick={() => setExportOpen(false)} aria-hidden="true" />
+                      <div role="menu" className="cal-scale-in absolute right-0 top-12 z-30 w-56 rounded-2xl bg-white p-1.5 shadow-xl ring-1 ring-slate-200">
+                        <p className="px-2.5 pb-1 pt-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Meetings in this view</p>
+                        <button type="button" role="menuitem" onClick={() => exportVisible('csv')}
+                          className="flex w-full flex-col rounded-xl px-2.5 py-2 text-left hover:bg-slate-50">
+                          <span className="text-sm font-semibold text-slate-800">Excel (.csv)</span>
+                          <span className="text-[11px] text-slate-400">A spreadsheet of the meetings</span>
+                        </button>
+                        <button type="button" role="menuitem" onClick={() => exportVisible('pdf')}
+                          className="flex w-full flex-col rounded-xl px-2.5 py-2 text-left hover:bg-slate-50">
+                          <span className="text-sm font-semibold text-slate-800">PDF</span>
+                          <span className="text-[11px] text-slate-400">A printable list — choose “Save as PDF”</span>
+                        </button>
+                      </div>
+                    </>
                   )}
                 </div>
               <button
                 type="button"
                 onClick={openCreate}
-                data-tooltip="Schedule a new meeting  ·  shortcut N"
+                data-tooltip="Schedule a new meeting"
                 className="group inline-flex items-center justify-center gap-2 rounded-full bg-royal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-royal-900/15 transition-all duration-300 hover:-translate-y-0.5 hover:bg-royal-800 active:scale-[0.98]"
               >
                 <Plus className="h-4 w-4 transition-transform duration-300 group-hover:rotate-90" />
@@ -1356,16 +1340,9 @@ export default function CalendarPage() {
             )}
 
             {/* Header: title + nav + view tabs */}
-            <div className="cal-fade-up flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <h1 className="text-2xl font-medium tracking-tight text-slate-900 lg:text-3xl">
-                  Meeting{' '}
-                  <span className="text-royal-700">
-                    Calendar
-                  </span>
-                </h1>
-                <p className="mt-1 text-sm text-slate-500">{getHeaderLabel()}</p>
-              </div>
+            <div className="cal-fade-up flex flex-wrap items-center justify-between gap-4">
+              {/* the page title is "Calendar" at the top — here only the period on screen, next to its arrows */}
+              <p className="text-lg font-semibold tracking-tight text-slate-800 lg:text-xl" aria-live="polite">{getHeaderLabel()}</p>
 
               <div className="flex flex-wrap items-center gap-2">
                 {/* Nav cluster */}
@@ -1374,7 +1351,7 @@ export default function CalendarPage() {
                     type="button"
                     onClick={() => navigate('prev')}
                     aria-label="Previous"
-                    data-tooltip={`Previous ${viewMode === "agenda" ? "month" : viewMode}  ·  shortcut ←`}
+                    data-tooltip={`Previous ${viewMode === "agenda" ? "month" : viewMode}`}
                     className="flex h-8 w-8 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-violet-50 hover:text-violet-600 active:scale-90"
                   >
                     <ChevronLeft className="h-4 w-4" />
@@ -1382,7 +1359,7 @@ export default function CalendarPage() {
                   <button
                     type="button"
                     onClick={goToToday}
-                    data-tooltip="Jump to today  ·  shortcut T"
+                    data-tooltip="Jump to today"
                     className="rounded-full px-3.5 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:bg-violet-50 hover:text-violet-600 active:scale-95"
                   >
                     Today
@@ -1391,7 +1368,7 @@ export default function CalendarPage() {
                     type="button"
                     onClick={() => navigate('next')}
                     aria-label="Next"
-                    data-tooltip={`Next ${viewMode === "agenda" ? "month" : viewMode}  ·  shortcut →`}
+                    data-tooltip={`Next ${viewMode === "agenda" ? "month" : viewMode}`}
                     className="flex h-8 w-8 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-violet-50 hover:text-violet-600 active:scale-90"
                   >
                     <ChevronRight className="h-4 w-4" />
@@ -1409,7 +1386,7 @@ export default function CalendarPage() {
                         type="button"
                         onClick={() => setViewMode(tab.value)}
                         aria-pressed={active}
-                        data-tooltip={`${tab.label} view  ·  shortcut ${tab.key}`}
+                        data-tooltip={`${tab.label} view`}
                         className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all duration-200 ${
                           active
                             ? 'bg-slate-900 text-white shadow-sm'
@@ -1438,13 +1415,11 @@ export default function CalendarPage() {
                   aria-label="Search meetings"
                   className="h-10 w-full rounded-full border border-slate-200 bg-slate-50/80 pl-10 pr-9 text-sm text-slate-900 placeholder-slate-400 transition-all hover:border-slate-300 focus:border-violet-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-violet-500/10"
                 />
-                {search ? (
+                {search && (
                   <button type="button" onClick={() => setSearch('')} aria-label="Clear search"
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600">
                     <X className="h-3.5 w-3.5" />
                   </button>
-                ) : (
-                  <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded-md border border-slate-200 bg-white px-1.5 text-[10px] font-semibold text-slate-400">/</kbd>
                 )}
               </div>
 

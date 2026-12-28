@@ -16,6 +16,7 @@ import {
 import pb from '@/lib/pocketbase';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLivePeople } from '@/lib/liveDirectory';
+import { PREF_KEYS, PREFS_EVENT, mutedKinds, readPref } from '@/lib/preferences';
 import { buildNotifications, type AppNotification, type NotificationKind } from '@/lib/notifications';
 import { metBeforeFor, scheduleHref } from '@/lib/trips';
 
@@ -94,7 +95,16 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const { people } = useLivePeople(meetings);
   const myEmail = String(user?.email || '');
   const all = useMemo(() => buildNotifications(meetings, people, now, myEmail), [meetings, people, now, myEmail]);
-  const items = useMemo(() => all.filter((n) => !store.dismissed.includes(n.id)), [all, store.dismissed]);
+  /* Settings → Notifications: kinds switched off, and whether pop-ups are allowed (this browser) */
+  const [muted, setMuted] = useState<string[]>([]);
+  const [popupsOff, setPopupsOff] = useState(false);
+  useEffect(() => {
+    const sync = () => { setMuted(mutedKinds()); setPopupsOff(readPref(PREF_KEYS.notifyPopups) === 'off'); };
+    sync();
+    window.addEventListener(PREFS_EVENT, sync);
+    return () => window.removeEventListener(PREFS_EVENT, sync);
+  }, []);
+  const items = useMemo(() => all.filter((n) => !store.dismissed.includes(n.id) && !muted.includes(n.kind)), [all, store.dismissed, muted]);
 
   const update = useCallback((fn: (s: Store) => Store) => {
     setStore((prev) => { const next = fn(prev); save(storeKey, next); return next; });
@@ -102,14 +112,14 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
 
   /* new unread alerts → a system notification, once each */
   useEffect(() => {
-    if (!user || !canAlert() || Notification.permission !== 'granted') return;
+    if (!user || popupsOff || !canAlert() || Notification.permission !== 'granted') return;
     const fresh = items.filter((n) => ALERT_KINDS.includes(n.kind) && !store.read.includes(n.id) && !store.alerted.includes(n.id));
     if (!fresh.length) return;
     fresh.slice(0, MAX_POPUPS).forEach((n) => void popUp(n));
     // remembering what was shown is the effect's whole purpose (it is persisted with the read state)
     // eslint-disable-next-line react-hooks/set-state-in-effect
     update((s) => ({ ...s, alerted: [...new Set([...s.alerted, ...fresh.map((n) => n.id)])] }));
-  }, [user, items, store.read, store.alerted, update]);
+  }, [user, popupsOff, items, store.read, store.alerted, update]);
 
   const value: Ctx = {
     items,

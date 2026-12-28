@@ -5,7 +5,7 @@
      2. Where meetings stand — donut by status (Completed / Scheduled / Rescheduled / Cancelled)
      3. When you meet — heatmap: weekday × time of day, all time or one dated week
    Plain SVG/HTML, no chart library. Categorical colours checked with the dataviz validator
-   (#2F4C9F royal, #C9952E gold, #9B4F96 plum; Cancelled is a neutral grey). Gold sits below 3:1 on
+   (#07528B logo blue, #F59E0B amber, #0D9488 teal; Cancelled is a neutral grey). Gold sits below 3:1 on
    white, so every donut slice also has a labelled legend row with its count. */
 
 import { useMemo, useState } from 'react';
@@ -14,7 +14,7 @@ import { useNow } from '@/lib/useNow';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Meeting = Record<string, any>;
 
-const ROYAL = '#2F4C9F';
+const ROYAL = '#07528B';
 
 const statusOf = (m: Meeting) => String(m.status_flag || m.status || '').toLowerCase();
 const isCancelled = (s: string) => s.includes('cancel') || s.includes('reject');
@@ -138,7 +138,7 @@ function MonthlyArea({ meetings, now }: { meetings: Meeting[]; now: number }) {
 
 /* ── 2. donut: meetings by status ── */
 const STATUS_COLORS: Record<string, string> = {
-  Completed: '#2F4C9F', Scheduled: '#C9952E', Rescheduled: '#9B4F96', Cancelled: '#B8BDC8',
+  Completed: '#07528B', Scheduled: '#F59E0B', Rescheduled: '#0D9488', Cancelled: '#B8BDC8',
 };
 
 function StatusDonut({ counts }: { counts: Record<string, number> }) {
@@ -193,7 +193,7 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const BANDS = ['Morning', 'Afternoon', 'Evening'];
 // sequential, one hue light → dark (royal); 0 is a quiet empty cell
-const HEAT = ['#F4F3EF', '#E3E9F7', '#C7D2EE', '#9DB0E0', '#4865B6', '#1E3A8A'];
+const HEAT = ['#F1F5F9', '#DCEAF4', '#B9D4E9', '#8BB6D8', '#1F6CA6', '#07528B'];
 
 /** "14:00" / "11:00 AM" / "7:30 pm" → hour 0–23, or null */
 function hourOf(t: unknown): number | null {
@@ -301,7 +301,7 @@ function WhenHeatmap({ meetings, now }: { meetings: Meeting[]; now: number }) {
                     onFocus={() => setHover(v ? { r, c } : null)} onBlur={() => setHover(null)}
                     aria-label={`${d} ${BANDS[c].toLowerCase()}: ${v} meeting${v === 1 ? '' : 's'}${v ? ` — ${grid[r][c].map((x) => fmtDay(x, true)).join(', ')}` : ''}`}
                     className={`relative flex h-[1.4rem] items-center justify-center rounded-md text-[11px] font-semibold tabular-nums ring-2 outline-none ${on ? 'ring-royal-300' : 'ring-white'}`}
-                    style={{ background: HEAT[st], color: st >= 4 ? '#FFFFFF' : '#1E3A8A' }}>
+                    style={{ background: HEAT[st], color: st >= 4 ? '#FFFFFF' : '#064573' }}>
                     {v || ''}
                     {on && (
                       <span className={`pointer-events-none absolute bottom-full z-20 mb-2 w-44 rounded-xl bg-slate-900 p-2.5 text-left text-[11px] font-normal text-white shadow-xl ${c === 2 ? 'right-0' : c === 0 ? 'left-0' : 'left-1/2 -translate-x-1/2'}`}>

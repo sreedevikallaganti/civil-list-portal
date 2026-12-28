@@ -353,6 +353,9 @@ export type OccasionEmailInput = {
   role?: string;         // new posting ("Collector, Madurai")
   notes?: string;        // special event notes
   sendAs: SendAs;
+  /** edited in the preview before sending: the paragraphs (one per line / blank line) and the subject */
+  message?: string;
+  subject?: string;
 };
 
 const OCCASION_STYLE: Record<OccasionEmailKind, { badge: string; accent: Accent }> = {
@@ -428,8 +431,18 @@ function occasionMessage(o: OccasionEmailInput): { subject: string; heading: str
   }
 }
 
+/** The standard subject and paragraphs, for the "preview & edit" box before sending. */
+export function occasionDraft(o: OccasionEmailInput): { subject: string; message: string } {
+  const m = occasionMessage(o);
+  return { subject: m.subject, message: m.lines.map(plain).join('\n\n') };
+}
+
 export function occasionEmail(o: OccasionEmailInput) {
-  const { subject, heading, lines, closing } = occasionMessage(o);
+  const base = occasionMessage(o);
+  const { heading, closing } = base;
+  const edited = String(o.message || '').split(/\n+/).map((l) => l.trim()).filter(Boolean);
+  const lines = edited.length ? edited : base.lines;
+  const subject = String(o.subject || '').trim() || base.subject;
   const dear = `Dear ${oneLine(o.recipientName) || 'Sir/Madam'},`;
   const style = OCCASION_STYLE[o.kind];
   const signature = orgSignature(o.sendAs.org, closing);

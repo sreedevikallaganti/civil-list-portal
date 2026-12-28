@@ -35,6 +35,10 @@ function dateOf(rec) {
   return v.slice(0, 10);
 }
 
+function deletedOf(rec) {
+  try { return rec.getBool("deleted"); } catch (_) { return false; }
+}
+
 function isBlocking(status) {
   return NON_BLOCKING.indexOf(String(status || "Scheduled").toLowerCase()) === -1;
 }
@@ -58,16 +62,35 @@ function slotChanged(rec) {
   if (orig.getString("meeting_time") !== rec.getString("meeting_time")) return true;
   if (orig.getFloat("duration") !== rec.getFloat("duration")) return true;
   if (!isBlocking(orig.getString("status")) && isBlocking(rec.getString("status"))) return true; // un-cancelling
+  if (deletedOf(orig) && !deletedOf(rec)) return true; // restored from the bin
   return false;
 }
 
-function assertNoConflict(app, rec, isUpdate) {
+// Inside the save's transaction (the *Execute hooks), take SQLite's write lock BEFORE reading:
+// a do-nothing UPDATE makes the transaction a writer, so a second booking sent at the same moment
+// waits here until the first is committed — and then sees it. Without it both read "no clash".
+function lockForWrite(app) {
+  try { app.db().newQuery("UPDATE meetings SET id = id WHERE 0").execute(); } catch (_) {}
+}
+
+// for the API request hooks: run the rest of the save (the *Execute hooks + the INSERT / UPDATE)
+// in one transaction, so the second check and the write can't be split by another booking
+function saveInTransaction(e) {
+  e.app.runInTransaction((txApp) => {
+    e.app = txApp;
+    e.next();
+  });
+}
+
+function assertNoConflict(app, rec, isUpdate, lock) {
   if (!isBlocking(rec.getString("status"))) return;
+  if (deletedOf(rec)) return; // a meeting in the bin blocks nothing
   if (isUpdate && !slotChanged(rec)) return;
 
   const me = interval(rec);
   if (!me) return; // incomplete data — let normal validation handle it
 
+  if (lock) lockForWrite(app);
   const d = dayNum(me.date);
   // multi-tenancy: only meetings of the same organisation can clash
   let org = "";
@@ -86,7 +109,7 @@ function assertNoConflict(app, rec, isUpdate) {
 
   for (const r of rows) {
     if (!isBlocking(r.getString("status"))) continue;
-    if (r.getBool("deleted")) continue;
+    if (deletedOf(r)) continue;
     const other = interval(r);
     if (!other) continue;
     if (me.start < other.end && me.end > other.start) {
@@ -99,4 +122,4 @@ function assertNoConflict(app, rec, isUpdate) {
   }
 }
 
-module.exports = { assertNoConflict: assertNoConflict };
+module.exports = { assertNoConflict: assertNoConflict, saveInTransaction: saveInTransaction };

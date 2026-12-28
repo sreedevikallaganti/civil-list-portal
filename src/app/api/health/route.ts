@@ -7,6 +7,7 @@
 // ok / warning / down per service — never addresses, emails, tokens or other secrets.
 // HTTP 200 when the app is usable (ok or degraded), 503 when it is down.
 import { NextRequest, NextResponse } from 'next/server';
+import { resolvePbURL } from '@/lib/pbTarget';
 import fs from 'fs';
 import path from 'path';
 import nodemailer from 'nodemailer';
@@ -42,12 +43,14 @@ const timed = async (
 /* ── PocketBase: the database every page depends on ── */
 function pocketbase() {
   return timed('database', 'Database (PocketBase)', true, async () => {
-    const url = (process.env.POCKETBASE_URL || process.env.NEXT_PUBLIC_POCKETBASE_URL || '').replace(/\/+$/, '');
+    const url = await resolvePbURL(); // main address, or POCKETBASE_FALLBACK_URL while the main one is down
     if (!url) return { status: 'down', detail: 'POCKETBASE_URL is not set in .env.local' };
+    const onFallback = !!process.env.POCKETBASE_FALLBACK_URL && url === process.env.POCKETBASE_FALLBACK_URL.trim().replace(/\/+$/, '');
     const res = await fetch(`${url}/api/health`, { cache: 'no-store', signal: AbortSignal.timeout(TIMEOUT_MS) });
-    return res.ok
-      ? { status: 'ok', detail: 'Reachable — logins, meetings and the directory work' }
-      : { status: 'down', detail: `PocketBase answered ${res.status}` };
+    if (!res.ok) return { status: 'down', detail: `PocketBase answered ${res.status}` };
+    return onFallback
+      ? { status: 'warn', detail: `The main address can't be reached — using the fallback ${url} (everything still works)` }
+      : { status: 'ok', detail: 'Reachable — logins, meetings and the directory work' };
   });
 }
 

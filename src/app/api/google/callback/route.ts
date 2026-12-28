@@ -3,18 +3,21 @@ import { NextRequest, NextResponse } from 'next/server';
 import { google } from 'googleapis';
 import { createOAuthClient, getRedirectUri, saveRefreshToken, verifyState } from '@/lib/googleAuth';
 import { getSender } from '@/lib/senders';
+import { CALLBACK_CSP, callbackHtml, oauthErrorText } from '@/lib/oauthPage';
 
 export const runtime = 'nodejs';
 
+// title / body are plain text — callbackHtml escapes them, and the CSP blocks any script
 const page = (title: string, body: string) =>
-  new NextResponse(
-    `<!doctype html><meta charset="utf-8"><title>${title}</title>
-     <div style="font-family:Segoe UI,Arial,sans-serif;max-width:480px;margin:80px auto;text-align:center">
-       <h2>${title}</h2><p style="color:#64748b">${body}</p>
-       <p><a href="/settings#google" style="color:#4f46e5">Back to Settings → Google accounts</a></p>
-     </div>`,
-    { headers: { 'Content-Type': 'text/html; charset=utf-8' } },
-  );
+  new NextResponse(callbackHtml(title, body), {
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Content-Security-Policy': CALLBACK_CSP,
+      'X-Content-Type-Options': 'nosniff',
+      'Cache-Control': 'no-store',
+      'Referrer-Policy': 'no-referrer',
+    },
+  });
 
 export async function GET(req: NextRequest) {
   const code = req.nextUrl.searchParams.get('code');
@@ -23,7 +26,8 @@ export async function GET(req: NextRequest) {
     // opened directly — this address is only meant for Google to come back to after sign-in
     return page('Nothing to do here', 'This page is only used by Google after you sign in. To connect an account, go to Settings → Google accounts and click Connect.');
   }
-  if (error || !code) return page('Google connection cancelled', error === 'access_denied' ? 'Permission wasn’t given on the Google screen. Click Connect again and choose Allow.' : error || 'No authorization code received.');
+  // never echo the URL's `error` value — only Google's known codes map to a message
+  if (error || !code) return page('Google connection cancelled', oauthErrorText(error));
   const state = verifyState(req.nextUrl.searchParams.get('state'));
   if (!state) {
     return page('Link expired', 'The sign-in link is older than 10 minutes. Start again from Settings → Google accounts → Connect (admins only).');

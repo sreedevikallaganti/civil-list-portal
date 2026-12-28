@@ -18,7 +18,7 @@ const TZ_OFFSET_MIN = Number($os.getenv("APP_TZ_OFFSET_MIN")) || 330;
 const DAY_BEFORE_AT = 18 * 60; // 18:00
 // Always copy these addresses too (e.g. the office / organiser). Leave [] for none.
 const EXTRA_RECIPIENTS = [];
-const APP_NAME = "Civillist Meetings";
+const APP_NAME = "Brihaspathi Meetings";
 
 /* ------------------------------ helpers ------------------------------ */
 
@@ -74,9 +74,16 @@ function prettyDate(iso) {
   return WEEKDAYS[d.getUTCDay()] + ", " + d.getUTCDate() + " " + MONTHS[d.getUTCMonth()] + " " + d.getUTCFullYear();
 }
 
+function videoName(link) {
+  if (/zoom\.us\//i.test(link)) return "Zoom";
+  if (/meet\.google\.com\//i.test(link)) return "Google Meet";
+  if (/teams\.(microsoft|live)\.com\//i.test(link)) return "Microsoft Teams";
+  return "the video call";
+}
+
 function emailHtml(rec, date, when, startMin) {
   const dur = Math.round(rec.getFloat("duration") || 30);
-  const meet = rec.getString("meet_link");
+  const meet = /^https?:\/\//i.test(rec.getString("meet_link")) ? rec.getString("meet_link") : "";
   const row = (k, v) => v ? `<tr><td style="padding:6px 14px 6px 0;color:#64748b;font-weight:600">${k}</td><td style="padding:6px 0;color:#0f172a">${v}</td></tr>` : "";
   return `<div style="font-family:Segoe UI,Arial,sans-serif;max-width:560px;margin:auto;padding:8px">
     <p style="margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#7c3aed">Reminder · ${esc(when)}</p>
@@ -86,7 +93,7 @@ function emailHtml(rec, date, when, startMin) {
       ${row("With", esc(rec.getString("officer_name")))}
       ${row("Where", esc(rec.getString("location")))}
     </table>
-    ${meet ? `<p style="margin:20px 0"><a href="${esc(meet)}" style="background:#4f46e5;color:#fff;padding:10px 22px;border-radius:999px;text-decoration:none;font-weight:600">Join on Google Meet</a></p>` : ""}
+    ${meet ? `<p style="margin:20px 0"><a href="${esc(meet)}" style="background:#4f46e5;color:#fff;padding:10px 22px;border-radius:999px;text-decoration:none;font-weight:600">Join on ${videoName(meet)}</a></p>` : ""}
     <p style="margin-top:22px;color:#94a3b8;font-size:12px">Automatic reminder from ${APP_NAME}.</p>
   </div>`;
 }
@@ -123,6 +130,10 @@ function runReminders(app, nowMs, send) {
 
   for (const rec of rows) {
     if (rec.getBool("deleted")) continue;
+    // "send invite" switched off for this meeting → nobody outside gets emails about it
+    let invite = true;
+    try { if (rec.collection().fields.getByName("send_invite")) invite = rec.getBool("send_invite"); } catch (_) {}
+    if (!invite) continue;
     if (ACTIVE.indexOf(String(rec.getString("status") || "Scheduled").toLowerCase()) === -1) continue;
     let date = "";
     try { date = rec.getDateTime("meeting_date").string().slice(0, 10); } catch (_) {}
@@ -138,11 +149,15 @@ function runReminders(app, nowMs, send) {
     const to = recipientsOf(rec);
     if (!to.length) continue;
     const subject = (kind === "Tomorrow" ? "Tomorrow" : "In 1 hour") + ": " + (rec.getString("agenda") || "Meeting") + " at " + hhmm(t);
-    try {
-      send(app, to, subject, emailHtml(rec, date, kind, t));
-      sent.push({ id: rec.id, kind: kind, to: to });
-    } catch (err) {
-      app.logger().error("Meeting reminder failed", "meeting", rec.id, "error", String(err));
+    // one email per person — nobody sees the other participants' addresses
+    const html = emailHtml(rec, date, kind, t);
+    for (const address of to) {
+      try {
+        send(app, [address], subject, html);
+        sent.push({ id: rec.id, kind: kind, to: [address] });
+      } catch (err) {
+        app.logger().error("Meeting reminder failed", "meeting", rec.id, "to", address, "error", String(err));
+      }
     }
   }
   if (sent.length) app.logger().info("Meeting reminders sent", "count", sent.length);

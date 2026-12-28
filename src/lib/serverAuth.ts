@@ -5,6 +5,7 @@
 // Results are cached briefly so a burst of requests doesn't hit PocketBase every time.
 import { NextRequest, NextResponse } from 'next/server';
 import { roleOf, type Role } from './roles';
+import { currentPbURL } from './pbTarget';
 
 type AuthUser = { id: string; email?: string; name?: string; permissions?: string | string[]; role?: string; status?: string; collectionName?: string; org?: string };
 
@@ -12,9 +13,9 @@ const CACHE_MS = 60_000;
 const cache = new Map<string, { user: AuthUser; at: number }>();
 
 export function pbURL() {
-  const url = process.env.POCKETBASE_URL || process.env.NEXT_PUBLIC_POCKETBASE_URL;
+  const url = currentPbURL(); // main address, or POCKETBASE_FALLBACK_URL while the main one is down
   if (!url) throw new Error('POCKETBASE_URL is not set');
-  return url.replace(/\/+$/, '');
+  return url;
 }
 
 async function verifyToken(token: string): Promise<AuthUser | null> {
@@ -138,6 +139,31 @@ export async function requireGoogleOrg(req: NextRequest, user: AuthUser): Promis
     { error: 'Google Calendar isn’t enabled for your organisation.', googleDisabled: true },
     { status: 403 },
   );
+}
+
+const isRecordId = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9]{15}$/i.test(v);
+
+/**
+ * A meeting record, read with the CALLER's own session — so PocketBase's API rules decide whether
+ * they may see it (their organisation only). For a platform owner (superuser, who bypasses the rules)
+ * the meeting must belong to the organisation they are working in (X-Org), when one is set.
+ * null = no such meeting for this caller. Use it before acting on anything the meeting points to
+ * (its Google event, its Zoom meeting, its participants), instead of trusting ids from the browser.
+ */
+export async function loadMeetingFor(req: NextRequest, user: AuthUser, meetingId: unknown): Promise<Record<string, any> | null> {
+  if (!isRecordId(meetingId)) return null;
+  const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim();
+  const res = await fetch(`${pbURL()}/api/collections/meetings/records/${meetingId}`, {
+    headers: { Authorization: token }, cache: 'no-store',
+  }).catch(() => null);
+  if (!res?.ok) return null;
+  const meeting = await res.json().catch(() => null);
+  if (!meeting?.id) return null;
+  if (user.collectionName === '_superusers') {
+    const org = orgOfRequest(req, user);
+    if (org && meeting.org && meeting.org !== org) return null;
+  }
+  return meeting;
 }
 
 /** Escapes text before it goes into an HTML email. */

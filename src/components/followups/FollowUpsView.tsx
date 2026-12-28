@@ -9,7 +9,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { ArrowLeft, CalendarCheck2, CalendarClock, CalendarDays, CalendarPlus, CheckCircle2, ChevronLeft, ChevronRight, ClipboardList, MapPin, PencilLine, RefreshCw, Search, X } from 'lucide-react';
+import { AlarmClock, ArrowLeft, CalendarDays, CalendarPlus, Check, CheckCircle2, ChevronLeft, ChevronRight, Loader2, MapPin, PencilLine, RefreshCw, Search, X } from 'lucide-react';
 import pb from '@/lib/pocketbase';
 import { useAuth } from '@/contexts/AuthContext';
 import { canEdit } from '@/lib/roles';
@@ -17,6 +17,7 @@ import { useNow } from '@/lib/useNow';
 import { cityLabel } from '@/lib/cities';
 import { meetingCityKey } from '@/lib/revisit';
 import { buildFollowUps, OPEN_STATES, type FollowUpItem, type FollowUpState } from '@/lib/followUps';
+import { showToast } from '@/components/Toaster';
 
 const MeetingDetailsPanel = dynamic(() => import('@/components/MeetingDetailsPanel'), { ssr: false });
 const UpdateMeetingPanel = dynamic(() => import('@/components/UpdateMeetingPanel'), { ssr: false });
@@ -25,7 +26,7 @@ const CreateMeetingPanel = dynamic(() => import('@/components/CreateMeetingPanel
 type Tab = 'open' | 'overdue' | 'week' | 'later' | 'booked' | 'done' | 'none' | 'all';
 
 const TABS: { key: Tab; label: string; states: FollowUpState[]; hint: string }[] = [
-  { key: 'open', label: 'To do', states: OPEN_STATES, hint: 'Follow-ups nobody has acted on yet' },
+  { key: 'open', label: 'Board', states: OPEN_STATES, hint: 'Everything still to do — tick Done, snooze it, or book the next meeting' },
   { key: 'overdue', label: 'Overdue', states: ['overdue'], hint: 'The planned date has passed' },
   { key: 'week', label: 'This week', states: ['today', 'week'], hint: 'Due today or in the next 7 days' },
   { key: 'later', label: 'Later', states: ['later', 'nodate'], hint: 'Due after this week, or no date set' },
@@ -191,6 +192,50 @@ export default function FollowUpsView() {
     return map;
   }, [items]);
 
+  /* ---------- board actions: Done and Snooze (both with Undo) ---------- */
+  const [busy, setBusy] = useState<Record<string, boolean>>({});
+  const putRecord = (rec: { id: string }) => setMeetings((prev) => prev?.map((x) => (x.id === rec.id ? rec : x)) ?? prev);
+  const saveFields = async (id: string, fields: Record<string, string>) => {
+    setBusy((b) => ({ ...b, [id]: true }));
+    try {
+      const rec = await pb.collection('meetings').update(id, fields, { requestKey: null });
+      putRecord(rec);
+      return rec;
+    } finally {
+      setBusy((b) => { const n = { ...b }; delete n[id]; return n; });
+    }
+  };
+  const markDone = async (i: FollowUpItem) => {
+    const id = i.meeting.id;
+    try {
+      const rec = await saveFields(id, { follow_up_done: new Date().toISOString() });
+      if (!('follow_up_done' in rec)) {
+        showToast('Couldn’t tick it done — the database is missing the “follow_up_done” field. Please ask your administrator to apply the latest update.', 'error');
+        return;
+      }
+      showToast(`Follow-up with ${i.meeting.officer_name || 'them'} marked done`, undefined, 'success', {
+        action: { label: 'Undo', icon: 'undo', onClick: () => { saveFields(id, { follow_up_done: '' }).catch(() => showToast('Couldn’t undo. Please try again.', 'error')); } },
+      });
+    } catch {
+      showToast('Couldn’t save. Please try again.', 'error');
+    }
+  };
+  const snooze = async (i: FollowUpItem, days: number) => {
+    const id = i.meeting.id;
+    const before = i.date;
+    const d = new Date(now);
+    d.setDate(d.getDate() + days);
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    try {
+      await saveFields(id, { follow_up_date: iso });
+      showToast(`Moved to ${fmtISO(iso)}`, undefined, 'success', {
+        action: { label: 'Undo', icon: 'undo', onClick: () => { saveFields(id, { follow_up_date: before }).catch(() => showToast('Couldn’t undo. Please try again.', 'error')); } },
+      });
+    } catch {
+      showToast('Couldn’t move it. Please try again.', 'error');
+    }
+  };
+
   const fresh = async (m: any) => (await pb.collection('meetings').getOne(m.id, { requestKey: null }).catch(() => null)) || m;
   const loading = meetings === null;
   const activeTab = TABS.find((x) => x.key === tab)!;
@@ -223,25 +268,6 @@ export default function FollowUpsView() {
           {error && (
             <p className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">Couldn’t load the meetings — {error}</p>
           )}
-
-          {/* summary */}
-          <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {([
-              { t: 'overdue', label: 'Overdue', icon: CalendarClock, tone: 'text-rose-600 bg-rose-50' },
-              { t: 'week', label: 'Due this week', icon: CalendarClock, tone: 'text-amber-600 bg-amber-50' },
-              { t: 'booked', label: 'Follow-up meeting booked', icon: CalendarCheck2, tone: 'text-violet-600 bg-violet-50' },
-              { t: 'none', label: 'Held, nothing planned', icon: ClipboardList, tone: 'text-slate-600 bg-slate-100' },
-            ] as const).map((c) => (
-              <button key={c.t} type="button" onClick={() => { setTab(c.t); setDay(''); }}
-                className={`flex items-center gap-3 rounded-2xl border bg-white p-4 text-left transition hover:-translate-y-0.5 hover:shadow-sm ${tab === c.t ? 'border-violet-300 ring-2 ring-violet-500/15' : 'border-slate-200'}`}>
-                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${c.tone}`}><c.icon className="h-5 w-5" /></span>
-                <span className="min-w-0">
-                  <span className="block text-2xl font-extrabold tabular-nums text-slate-900">{loading ? '…' : counts[c.t]}</span>
-                  <span className="block truncate text-[11px] font-medium text-slate-500">{c.label}</span>
-                </span>
-              </button>
-            ))}
-          </section>
 
           {/* opened for a meeting that has no follow-up yet */}
           {focusBare && (
@@ -332,6 +358,35 @@ export default function FollowUpsView() {
                     {search ? 'Try a different name or word.' : tab === 'open' || tab === 'overdue' || tab === 'week' ? 'No follow-ups waiting — all caught up.' : 'No meetings in this list yet.'}
                   </p>
                 </div>
+              ) : tab === 'open' && !day ? (
+                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                  {BOARD_COLUMNS.map((col) => {
+                    const cards = shown.filter((i) => col.states.includes(i.state));
+                    return (
+                      <section key={col.key} aria-label={col.title} className="flex min-w-0 flex-col gap-2.5 rounded-2xl bg-slate-100/80 p-3">
+                        <div className="flex items-center justify-between px-1">
+                          <h2 className={`text-sm font-bold ${col.tone}`}>{col.title}</h2>
+                          <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold tabular-nums text-slate-600">{cards.length}</span>
+                        </div>
+                        {cards.length === 0 ? (
+                          <p className="rounded-xl border border-dashed border-slate-300 px-3 py-6 text-center text-xs text-slate-400">{col.empty}</p>
+                        ) : (
+                          <ul className="space-y-2">
+                            {cards.slice(0, limit).map((i) => (
+                              <FollowUpCard key={i.meeting.id} item={i} editable={editable}
+                                highlighted={i.meeting.id === focusId}
+                                busy={!!busy[i.meeting.id]}
+                                onOpen={() => setSelected(i.meeting)}
+                                onEdit={() => editFollowUp(i.meeting)}
+                                onDone={() => markDone(i)}
+                                onSnooze={(days) => snooze(i, days)} />
+                            ))}
+                          </ul>
+                        )}
+                      </section>
+                    );
+                  })}
+                </div>
               ) : (
                 <ul className="space-y-1.5">
                   {shown.slice(0, limit).map((i) => (
@@ -342,7 +397,7 @@ export default function FollowUpsView() {
                   ))}
                 </ul>
               )}
-              {shown.length > limit && (
+              {shown.length > limit && !(tab === 'open' && !day) && (
                 <button type="button" onClick={() => setLimit((l) => l + 50)}
                   className="mt-3 w-full rounded-full border border-slate-200 bg-white py-2 text-xs font-semibold text-slate-600 hover:border-violet-200 hover:text-violet-700">
                   Show more ({shown.length - limit} left)
@@ -465,7 +520,7 @@ function FollowUpRow({ item, editable, highlighted, onOpen, onUpdate }: {
   const place = placeOf(m);
   const date = item.date ? new Date(`${item.date}T00:00:00`) : null;
   const nextOn = item.next ? fmt(new Date(`${String(item.next.meeting_date).slice(0, 10)}T00:00:00`)) : '';
-  const when = open ? relative(item.daysFromToday) : state === 'booked' ? `meeting ${nextOn}` : state === 'done' ? `met ${nextOn}` : '';
+  const when = open ? relative(item.daysFromToday) : state === 'booked' ? `meeting ${nextOn}` : state === 'done' ? (item.next ? `met ${nextOn}` : 'ticked done') : '';
   const iconBtn = 'flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition-colors hover:border-violet-200 hover:text-violet-700';
 
   return (
@@ -515,6 +570,74 @@ function FollowUpRow({ item, editable, highlighted, onOpen, onUpdate }: {
           </>
         )}
       </div>
+    </li>
+  );
+}
+
+/* ---------------------------- the board ---------------------------- */
+
+const BOARD_COLUMNS: { key: string; title: string; states: FollowUpState[]; tone: string; empty: string }[] = [
+  { key: 'overdue', title: 'Overdue', states: ['overdue'], tone: 'text-rose-700', empty: 'Nothing late' },
+  { key: 'today', title: 'Today', states: ['today'], tone: 'text-amber-700', empty: 'Nothing due today' },
+  { key: 'week', title: 'This week', states: ['week'], tone: 'text-royal-700', empty: 'Nothing else this week' },
+  { key: 'later', title: 'Later', states: ['later', 'nodate'], tone: 'text-slate-600', empty: 'Nothing planned later' },
+];
+
+function FollowUpCard({ item, editable, highlighted, busy, onOpen, onEdit, onDone, onSnooze }: {
+  item: FollowUpItem; editable: boolean; highlighted?: boolean; busy?: boolean;
+  onOpen: () => void; onEdit: () => void; onDone: () => void; onSnooze: (days: number) => void;
+}) {
+  const { meeting: m, state } = item;
+  const [snoozing, setSnoozing] = useState(false);
+  const task = item.notes ? item.notes.split('\n')[0] : `Follow up with ${m.officer_name || 'them'}`;
+  const due = item.date
+    ? `${state === 'overdue' ? 'was due' : 'due'} ${fmtISO(item.date)}${item.daysFromToday !== null && Math.abs(item.daysFromToday) <= 7 ? ` · ${relative(item.daysFromToday)}` : ''}`
+    : 'no date set';
+  const chip = 'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition disabled:opacity-50';
+
+  return (
+    <li id={`fu-${m.id}`} className={`scroll-mt-24 rounded-2xl border bg-white p-3 shadow-sm transition ${
+      highlighted ? 'border-violet-400 ring-2 ring-violet-500/25' : 'border-stone-line hover:border-slate-300'}`}>
+      <button type="button" onClick={onOpen} className="block w-full text-left" title="Open the meeting this came from">
+        <p className="line-clamp-2 text-[13px] font-bold leading-snug text-slate-900">{task}</p>
+        <p className="mt-1 truncate text-xs text-slate-600">
+          {m.officer_name || 'Unknown person'}{m.designation ? ` · ${m.designation}` : ''}
+        </p>
+        <p className="mt-0.5 truncate text-[11px] text-slate-400">From “{titleOf(m)}” · held {fmt(item.heldAt)}</p>
+        <p className={`mt-1 text-[11px] font-semibold ${state === 'overdue' ? 'text-rose-600' : state === 'today' ? 'text-amber-700' : 'text-slate-500'}`}>{due}</p>
+      </button>
+
+      {editable && (
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+          <button type="button" onClick={onDone} disabled={busy}
+            className={`${chip} bg-royal-700 text-white hover:bg-royal-800`}>
+            {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3" />} Done
+          </button>
+          <button type="button" onClick={() => setSnoozing((v) => !v)} disabled={busy} aria-expanded={snoozing}
+            className={`${chip} border border-slate-200 bg-white text-slate-600 hover:border-royal-300 hover:text-royal-700`}>
+            <AlarmClock className="h-3 w-3" /> Snooze
+          </button>
+          <Link href={`/meetings?followup=${m.id}`} data-tooltip="Book the follow-up meeting — person, place and date filled in"
+            className={`${chip} border border-slate-200 bg-white text-slate-600 hover:border-royal-300 hover:text-royal-700`}>
+            <CalendarPlus className="h-3 w-3" /> Meet
+          </Link>
+          <button type="button" onClick={onEdit} aria-label="Change the follow-up date or notes" data-tooltip="Change the date or notes"
+            className="ml-auto flex h-7 w-7 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-royal-700">
+            <PencilLine className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+      {editable && snoozing && (
+        <div className="mt-2 flex flex-wrap gap-1.5 border-t border-slate-100 pt-2">
+          {[['Tomorrow', 1], ['In 3 days', 3], ['Next week', 7]].map(([label, days]) => (
+            <button key={label} type="button" disabled={busy}
+              onClick={() => { setSnoozing(false); onSnooze(Number(days)); }}
+              className={`${chip} bg-slate-100 text-slate-700 hover:bg-royal-50 hover:text-royal-700`}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
     </li>
   );
 }

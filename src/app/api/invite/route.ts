@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireUser } from '@/lib/serverAuth';
+import { loadMeetingFor, requireUser, safeUrl } from '@/lib/serverAuth';
 import { mailerFor } from '@/lib/mailer';
 import { sendMeetingEmails, slotLabel, isoDateOf, timeOf, type Recipient } from '@/lib/meetingMail';
 
@@ -56,9 +56,19 @@ export async function POST(req: NextRequest) {
     const rescheduled = body.template === 'rescheduled' || !!notice;
     const prev = body.previous && typeof body.previous === 'object'
       ? slotLabel(isoDateOf(body.previous.date), timeOf(body.previous.time)) : '';
-    const meeting = {
-      id: meetingId, agenda, meeting_date: isoDate, meeting_time: isoTime, duration, location, meet_link: meetLink,
+    // a saved meeting: the email is built from the record (read with the caller's session), not from
+    // what the browser sends; without meetingId (not saved yet) the sent details are used
+    let meeting: Record<string, any> = {
+      id: meetingId, agenda, meeting_date: isoDate, meeting_time: isoTime, duration, location, meet_link: safeUrl(meetLink),
     };
+    if (meetingId) {
+      const saved = await loadMeetingFor(req, user, meetingId);
+      if (!saved) return NextResponse.json({ error: 'That meeting wasn’t found — save it first.' }, { status: 404 });
+      meeting = {
+        id: saved.id, agenda: saved.agenda || agenda, meeting_date: saved.meeting_date, meeting_time: saved.meeting_time,
+        duration: saved.duration, location: saved.location, meeting_place: saved.meeting_place, meet_link: safeUrl(saved.meet_link),
+      };
+    }
     // calendar (optional): the Google event { uid, organizer, sequence } from /api/google —
     // the attached invite then answers into that event
     const cal = body.calendar && typeof body.calendar === 'object' ? {

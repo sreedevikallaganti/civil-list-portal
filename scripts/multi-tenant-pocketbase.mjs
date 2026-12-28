@@ -10,7 +10,9 @@
 //   3. creates your first organisation (or uses the existing one) and puts every record
 //      that has no org yet into it — so the existing data and logins keep working
 //   4. replaces the API rules: signed-in people only ever see / change records of their
-//      own organisation; viewers are read-only; only org admins manage that org's users
+//      own organisation; viewers are read-only; only org admins manage that org's users.
+//      Who is admin / viewer is decided exactly as the app does (scripts/lib/roleRules.mjs).
+//      The shared officer directories: everyone reads, editors add / correct, admins delete.
 //   5. makes `org` required, so no record can be created without one
 //
 // Afterwards PocketBase superusers (the platform owner) create more organisations on the
@@ -20,6 +22,7 @@
 import fs from 'node:fs';
 import readline from 'node:readline/promises';
 import { stdin as input, stdout as output } from 'node:process';
+import { ADMIN_RULE, WRITER_RULE } from './lib/roleRules.mjs';
 
 const DRY = process.argv.includes('--dry-run');
 const YES = process.argv.includes('--yes');
@@ -36,10 +39,10 @@ const TENANT = [
 const all = (...parts) => parts.filter(Boolean).join(' && ');
 const MEMBER = all('@request.auth.id != ""', '@request.auth.org != ""', '@request.auth.org.status != "suspended"');
 const SAME_ORG = 'org = @request.auth.org';
-// (an empty JSON `permissions` makes `!~` false in PocketBase, hence the explicit null / "" checks)
-const WRITER = all('@request.auth.role !~ "viewer"',
-  '(@request.auth.permissions = null || @request.auth.permissions = "" || @request.auth.permissions !~ "viewer")');
-const ADMIN = '(@request.auth.role ~ "admin" || @request.auth.permissions ~ "admin")';
+// admin / not-viewer — exactly the decision the app makes (src/lib/roles.ts roleOf):
+// role first, then permissions; built in scripts/lib/roleRules.mjs, checked by a test
+const WRITER = WRITER_RULE;
+const ADMIN = ADMIN_RULE;
 const NEW_IN_MY_ORG = '@request.body.org = @request.auth.org';
 const ORG_UNCHANGED = '(@request.body.org:isset = false || @request.body.org = @request.auth.org)';
 // people may edit their own profile, but not their role / permissions / status
@@ -69,6 +72,17 @@ const RULES = {
     updateRule: null,
     deleteRule: all(MEMBER, SAME_ORG, ADMIN),
   },
+};
+// the officer directories are shared by every organisation (no org field): members of any active
+// organisation read them; editors add and correct officers (from the meeting form); only admins
+// delete — a delete (or a merge) removes an officer for everyone
+const DIRECTORY = ['ias_directory', 'ips_directory', 'ifs_directory', 'irs_directory'];
+const DIRECTORY_RULES = {
+  listRule: MEMBER,
+  viewRule: MEMBER,
+  createRule: all(MEMBER, WRITER),
+  updateRule: all(MEMBER, WRITER),
+  deleteRule: all(MEMBER, ADMIN),
 };
 const ORG_RULES = {
   listRule: 'id = @request.auth.org',
@@ -172,6 +186,17 @@ try {
     for (const k of changed) console.log(`     ${k.padEnd(10)} ${show(c[k])}\n     ${''.padEnd(10)} → ${show(next[k])}`);
   }
 
+  const dirs = {};
+  for (const name of DIRECTORY) {
+    const c = await getCollection(name);
+    if (!c || c.type === 'view') continue;
+    dirs[name] = c;
+    const changed = RULE_KEYS.filter((k) => c[k] !== DIRECTORY_RULES[k]);
+    if (!changed.length) { console.log(`  ✓ ${name}: already set (shared directory)`); continue; }
+    console.log(`  ${name} (shared directory):`);
+    for (const k of changed) console.log(`     ${k.padEnd(10)} ${show(c[k])}\n     ${''.padEnd(10)} → ${show(DIRECTORY_RULES[k])}`);
+  }
+
   if (DRY) { console.log('\nDry run — nothing was changed.'); process.exit(0); }
   if (!YES && (await rl.question('\nApply all of this? Type "yes": ')).trim().toLowerCase() !== 'yes') {
     console.log('Cancelled — nothing was changed.');
@@ -252,6 +277,13 @@ try {
     if (Object.keys(patch).length) {
       cols[name] = await api(`/api/collections/${c.id}`, { method: 'PATCH', body: patch });
       console.log(`✔ ${name}: rules updated`);
+    }
+  }
+  for (const [name, c] of Object.entries(dirs)) {
+    const patch = Object.fromEntries(RULE_KEYS.filter((k) => c[k] !== DIRECTORY_RULES[k]).map((k) => [k, DIRECTORY_RULES[k]]));
+    if (Object.keys(patch).length) {
+      await api(`/api/collections/${c.id}`, { method: 'PATCH', body: patch });
+      console.log(`✔ ${name}: rules updated (shared directory)`);
     }
   }
   const orgPatch = Object.fromEntries(RULE_KEYS.filter((k) => orgCol[k] !== ORG_RULES[k]).map((k) => [k, ORG_RULES[k]]));

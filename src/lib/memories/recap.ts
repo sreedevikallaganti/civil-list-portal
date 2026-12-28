@@ -8,7 +8,8 @@ import {
   type MemoryMeeting,
 } from "@/lib/memories/meetingUtils";
 
-export type ServiceFilter = "all" | "IAS" | "IPS";
+export type ServiceFilter = "all" | "IAS" | "IPS" | "IFS" | "IRS";
+export const RECAP_SERVICES = ["IAS", "IPS", "IFS", "IRS"] as const;
 
 export type RecapPhoto = { meeting: MemoryMeeting; name: string };
 
@@ -97,6 +98,7 @@ export type Recap = {
   newOfficers: number;
   ias: number; // meetings with IAS officers
   ips: number; // meetings with IPS officers
+  byService: Record<(typeof RECAP_SERVICES)[number], number>; // meetings per service
   departments: number;
   topDepartment: { name: string; count: number } | null;
   places: number;
@@ -151,6 +153,7 @@ export function computeRecap(all: MemoryMeeting[], year: number, service: Servic
   let completed = 0;
   let ias = 0;
   let ips = 0;
+  const byService = { IAS: 0, IPS: 0, IFS: 0, IRS: 0 };
 
   for (const { m, day } of inYear) {
     byMonth[day.getMonth()]++;
@@ -161,6 +164,7 @@ export function computeRecap(all: MemoryMeeting[], year: number, service: Servic
     const svc = officerService(m);
     if (svc === "IAS") ias++;
     if (svc === "IPS") ips++;
+    if (svc) byService[svc]++;
 
     for (const [key, , isMain] of identity.people(m)) {
       if (service === "all" || isMain) people.add(key);
@@ -207,6 +211,7 @@ export function computeRecap(all: MemoryMeeting[], year: number, service: Servic
     newOfficers: [...people].filter((k) => !knownBefore.has(k)).length,
     ias,
     ips,
+    byService,
     departments: departments.size,
     topDepartment: topDept ? { name: topDept[0], count: topDept[1] } : null,
     places: places.size,

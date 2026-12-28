@@ -196,6 +196,7 @@ export async function checkSeries(dates: string[], time: string, duration: numbe
 export function useBusySlots(date: string, excludeId?: string | null, enabled = true) {
   const [blocks, setBlocks] = useState<BusyBlock[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadedFor, setLoadedFor] = useState(''); // the date whose meetings `blocks` holds
   const [version, setVersion] = useState(0);
   const refresh = useCallback(() => setVersion((v) => v + 1), []);
   const active = enabled && ISO_RE.test(date || '');
@@ -215,7 +216,7 @@ export function useBusySlots(date: string, excludeId?: string | null, enabled = 
         requestKey: `busy-slots-${date}-${version}`,
       })
       .then((rows) => {
-        if (!cancelled) setBlocks(rows.map(toBlock).filter(Boolean) as BusyBlock[]);
+        if (!cancelled) { setBlocks(rows.map(toBlock).filter(Boolean) as BusyBlock[]); setLoadedFor(date); }
       })
       .catch((err) => {
         if (!cancelled && !err?.isAbort) console.error('[busySlots] failed to load meetings:', err);
@@ -325,5 +326,5 @@ export function useBusySlots(date: string, excludeId?: string | null, enabled = 
       ((b.officerId && ids.has(b.officerId)) || (b.email && emails.has(b.email.toLowerCase()))));
   }, [others, date]);
 
-  return { loading, blocks: others, dayBlocks, findConflicts, freeMinutesFrom, suggest, participantMeetings, refresh };
+  return { loading, loadedFor, blocks: others, dayBlocks, findConflicts, freeMinutesFrom, suggest, participantMeetings, refresh };
 }

@@ -22,9 +22,8 @@ if (!pbUrl) {
 const nextConfig = {
   allowedDevOrigins: devOrigins(),
 
-  async rewrites() {
-    return pbUrl ? [{ source: '/pb/:path*', destination: `${pbUrl}/:path*` }] : [];
-  },
+  /* /pb/* → PocketBase is handled by src/app/pb/[...path]/route.ts, which also switches to
+     POCKETBASE_FALLBACK_URL while the main address can't be reached (a rewrite can't). */
 
   /* installable app: the service worker must never be cached, so phones pick up new versions */
   async headers() {

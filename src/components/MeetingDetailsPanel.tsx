@@ -27,13 +27,12 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import {
-  Calendar, CalendarDays, CalendarPlus, Clock, MapPin, Tag, Briefcase, AlignLeft,
+  CalendarDays, CalendarPlus, Clock, MapPin, AlignLeft,
   Phone, Mail, History, RefreshCw, X, Edit2, RotateCcw, Trash2, StickyNote,
   ChevronDown, Loader2, Check, Building2, Globe, Copy, AlertTriangle, MessageCircle,
 } from 'lucide-react';
 import pb from '@/lib/pocketbase';
-import { logActivity, meetingLabel } from '@/lib/activity';
-import { apiJSON } from '@/lib/apiClient';
+import { apiJSON, deleteMeeting } from '@/lib/apiClient';
 import { videoPlatform } from '@/lib/videoCall';
 import { showToast } from '@/components/Toaster';
 import { STATUS_STYLES, parseHistory, saveFollowUpNote } from '@/components/UpdateMeetingPanel';
@@ -100,9 +99,6 @@ const PRIORITY_BADGE: Record<string, { badge: string; dot: string }> = {
   low:    { badge: 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20', dot: 'bg-emerald-300' },
 };
 
-/* Same archive collection the Meetings page uses for soft delete */
-const ARCHIVE_COLLECTION = 'deleted_records';
-
 /* ------------------------------- Helpers ------------------------------- */
 
 const dateToTime = (value: any): number => {
@@ -158,18 +154,14 @@ const getStatusStyle = (key: string) =>
     badge: 'bg-gray-100 text-gray-600 ring-1 ring-inset ring-gray-500/20',
   };
 
-/* ------------------------------ Info tile ----------------------------- */
+/* ------------------------------ Detail row ----------------------------- */
 
-function InfoTile({ icon: Icon, tint, label, children, className = '' }: { icon: any; tint: string; label: string; children: ReactNode; className?: string }) {
+function DetailRow({ icon: Icon, label, children }: { icon: any; label: string; children: ReactNode }) {
   return (
-    <div className={`${className} group/tile rounded-2xl border border-slate-200/80 bg-white p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md hover:shadow-slate-900/[0.04]`}>
-      <div className="flex items-center gap-2">
-        <span className={`flex h-6 w-6 items-center justify-center rounded-lg ${tint} transition-transform duration-300 group-hover/tile:scale-110`}>
-          <Icon className="h-3.5 w-3.5" />
-        </span>
-        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</p>
-      </div>
-      <div className="mt-2 text-sm font-semibold text-slate-900">{children}</div>
+    <div className="flex gap-3 py-3">
+      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+      <dt className="w-16 shrink-0 text-xs font-semibold text-slate-500">{label}</dt>
+      <dd className="min-w-0 flex-1 text-sm font-semibold text-slate-900">{children}</dd>
     </div>
   );
 }
@@ -267,6 +259,7 @@ export default function MeetingDetailsPanel({
       }, { timeoutMs: 120_000 });
       const update: Record<string, string> = {};
       if (r.eventId) update.gcal_event_id = r.eventId;
+      if (r.eventId && r.sender && r.sender !== d.sender) update.sender = r.sender; // the account holding the event
       if (r.htmlLink) update.gcal_link = r.htmlLink;
       if (r.meetLink && !zoom) update.meet_link = r.meetLink;
       if (Object.keys(update).length) {
@@ -312,37 +305,18 @@ export default function MeetingDetailsPanel({
     }
   }
 
-  /* Soft delete — archive a snapshot into `deleted_records`, then remove
-     from `meetings` (identical to the Meetings page). */
+  /* Delete — lib/apiClient deleteMeeting (same as the Meetings page): removes the Google Calendar
+     event and Zoom meeting, archives a snapshot into `deleted_records`, then deletes the record. */
   const confirmDelete = async () => {
     if (!d || deleting) return;
     setDeleting(true);
-    let failedStep: 'archive' | 'delete' = 'archive';
     try {
-      const { id: originalId, ...recordData } = d;
-
-      await pb.collection(ARCHIVE_COLLECTION).create({
-        original_collection: 'meetings',
-        original_id: originalId,
-        record_type: 'Meeting',
-        record_data: recordData,
-        deleted_at: new Date().toISOString(),
-      });
-
-      failedStep = 'delete';
-      await pb.collection('meetings').delete(d.id);
-      logActivity('deleted', 'meeting', meetingLabel(d), d.id);
-
+      await deleteMeeting(d);
       showToast('Meeting deleted', 'success');
       setShowDeleteConfirm(false);
       onDeleted?.();
     } catch {
-      showToast(
-        failedStep === 'archive'
-          ? 'Failed to archive this meeting before deleting it. Please try again.'
-          : 'This meeting was archived, but the delete step failed. Please try again.',
-        'error'
-      );
+      showToast('This meeting couldn’t be deleted. Please try again.', 'error');
     } finally {
       setDeleting(false);
     }
@@ -362,6 +336,16 @@ export default function MeetingDetailsPanel({
   const emailVal = d.contact_email || d.email || '';
   const followUpText = d.follow_up_notes || d.followup_notes || d.follow_up || d.followup || '';
   const history = parseHistory(d.status_history);
+  const durMin = Number(d.duration) || 0;
+  const startLabel = formatTimeDisplay(d.meeting_time || '');
+  const endLabel = (() => {
+    const m = String(d.meeting_time || '').match(/^(\d{1,2}):(\d{2})/);
+    if (!m || !durMin || startLabel === '—') return '';
+    const end = (parseInt(startLabel.slice(0, 2), 10) * 60 + parseInt(startLabel.slice(3, 5), 10) + durMin) % (24 * 60);
+    return `${String(Math.floor(end / 60)).padStart(2, '0')}:${String(end % 60).padStart(2, '0')}`;
+  })();
+  const timeRange = startLabel === '—' ? 'No time set' : endLabel ? `${startLabel} – ${endLabel}` : startLabel;
+  const durationLabel = durMin ? (durMin < 60 ? `${durMin} min` : `${Math.floor(durMin / 60)} hr${durMin % 60 ? ` ${durMin % 60} min` : ''}`) : '';
 
   return (
     <>
@@ -373,66 +357,105 @@ export default function MeetingDetailsPanel({
           onClick={onClose}
         />
 
-        <aside className="mdp-panel mdp-scroll absolute right-0 top-0 flex h-full w-full flex-col overflow-y-auto bg-white shadow-2xl sm:max-w-xl lg:max-w-2xl">
-          <div className={`h-1.5 w-full ${tc ? tc.band : 'bg-gradient-to-r from-violet-500 to-indigo-500'}`} />
-
-          {/* Header */}
-          <div className={`border-b px-5 py-4 ${tc ? tc.headerBg : 'border-slate-100 bg-white'}`}>
+        <aside className="mdp-panel mdp-scroll absolute right-0 top-0 flex h-full w-full flex-col overflow-y-auto bg-ivory shadow-2xl sm:max-w-xl lg:max-w-2xl">
+          {/* ============ Header — what, when, where, and what you can do ============ */}
+          <div className="bg-peri-500 px-5 pb-5 pt-4 text-white sm:px-6">
             <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${st.badge}`}>
-                    <span className={`h-1.5 w-1.5 rounded-full ${st.dot} ${sk === 'scheduled' ? 'animate-pulse' : ''}`} />
-                    {st.label}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${st.badge}`}>
+                  <span className={`h-1.5 w-1.5 rounded-full ${st.dot} ${sk === 'scheduled' ? 'animate-pulse' : ''}`} />
+                  {st.label}
+                </span>
+                {d.meeting_type && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold capitalize text-white ring-1 ring-inset ring-white/15">
+                    {PanelTypeIcon && <PanelTypeIcon className="h-3 w-3" />}
+                    {tc?.label || d.meeting_type}
                   </span>
-                  {d.meeting_type && (
-                    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold capitalize ${tc ? tc.badge : 'bg-gray-100 text-gray-600 ring-1 ring-inset ring-gray-500/15'}`}>
-                      {PanelTypeIcon && <PanelTypeIcon className="h-3 w-3" />}
-                      {tc?.label || d.meeting_type}
-                    </span>
-                  )}
-
-                  {followUpText && (
-                    <button
-                      onClick={() => setFollowUpOpen(true)}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-800 ring-1 ring-inset ring-amber-500/30 transition-all duration-200 hover:-translate-y-0.5 hover:bg-amber-200 active:scale-95"
-                      title="Open follow-up notes"
-                    >
-                      <StickyNote className="h-3 w-3" />
-                      Follow-up
-                      <ChevronDown className={`h-3 w-3 transition-transform duration-300 ${followUpOpen ? 'rotate-180' : ''}`} />
-                    </button>
-                  )}
-
-                  {!followUpText && (
-                    <button
-                      onClick={() => startFollowUpEdit('')}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-amber-300 bg-white px-2.5 py-1 text-[11px] font-bold text-amber-600 transition-all duration-200 hover:bg-amber-50 active:scale-95"
-                      title="Add a follow-up note"
-                    >
-                      <StickyNote className="h-3 w-3" />
-                      Add follow-up
-                    </button>
-                  )}
-                </div>
-                <h2 className="font-display mt-2 text-lg font-medium leading-snug text-slate-900">{getMeetingTitle(d)}</h2>
-                {di && (
-                  <p className="mt-0.5 text-xs font-medium text-slate-400">
-                    {di.weekday} · {di.full}
-                  </p>
+                )}
+                {d.priority && (
+                  <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold capitalize ${pr?.badge || 'bg-white/10 text-white'}`}>
+                    <span className={`h-1.5 w-1.5 rounded-full ${pr?.dot || 'bg-white/60'}`} />
+                    {d.priority} priority
+                  </span>
                 )}
               </div>
               <button
                 onClick={onClose}
-                className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-400 transition-all hover:border-rose-200 hover:bg-rose-50 hover:text-rose-500 active:scale-90"
+                className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-white/10 text-white/80 transition-all hover:bg-white/20 hover:text-white active:scale-90"
                 aria-label="Close panel"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
+            <h2 className="font-display mt-3 text-2xl font-medium leading-snug text-white">{getMeetingTitle(d)}</h2>
+
+            <div className="mt-3 space-y-1.5 text-[13px] text-peri-50">
+              <p className="flex items-center gap-2">
+                <CalendarDays className="h-4 w-4 shrink-0 text-gold-100" />
+                <span className="font-semibold text-white">{di ? `${di.weekday}, ${di.full}` : 'No date'}</span>
+              </p>
+              <p className="flex items-center gap-2">
+                <Clock className="h-4 w-4 shrink-0 text-gold-100" />
+                <span>
+                  <span className="font-semibold text-white">{timeRange}</span>
+                  {durationLabel && <span className="text-peri-100"> · {durationLabel}</span>}
+                </span>
+              </p>
+              {(d.location || d.city || d.meeting_place) && (
+                <p className="flex items-center gap-2">
+                  <MapPin className="h-4 w-4 shrink-0 text-gold-100" />
+                  <span className="break-words">{[d.location || d.meeting_place, d.city].filter(Boolean).join(', ')}</span>
+                </p>
+              )}
+            </div>
+
+            {/* actions */}
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <button
+                onClick={() => onEdit(d)}
+                className="inline-flex items-center justify-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-royal-800 shadow-sm transition-all hover:bg-royal-50 active:scale-[0.98]"
+              >
+                <Edit2 className="h-3.5 w-3.5" /> Edit
+              </button>
+              <button
+                onClick={() => onUpdate(d)}
+                className="inline-flex items-center justify-center gap-1.5 rounded-full bg-white/10 px-4 py-2 text-xs font-semibold text-white ring-1 ring-inset ring-white/15 transition-all hover:bg-white/20 active:scale-[0.98]"
+              >
+                <RotateCcw className="h-3.5 w-3.5" /> Update status
+              </button>
+              {!/cancel|reject/i.test(String(d.status || '')) && (() => {
+                const cls = 'inline-flex items-center justify-center gap-1.5 rounded-full bg-white/10 px-4 py-2 text-xs font-semibold text-white ring-1 ring-inset ring-white/15 transition-all hover:bg-white/20 active:scale-[0.98]';
+                const tip = d.follow_up_date ? 'Change the follow-up date and notes' : 'Add a follow-up date and notes';
+                const inner = <><CalendarPlus className="h-3.5 w-3.5" /> Follow-up</>;
+                return onFollowUp
+                  ? <button onClick={() => onFollowUp(d)} data-tooltip={tip} className={cls}>{inner}</button>
+                  : <Link href={`/meetings?edit=${d.id}&section=followup`} data-tooltip={tip} className={cls}>{inner}</Link>;
+              })()}
+              <div className="ml-auto flex items-center gap-1.5">
+                {(() => {
+                  const cls = 'flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white/80 ring-1 ring-inset ring-white/15 transition-all hover:bg-white/20 hover:text-white active:scale-95';
+                  const title = 'Duplicate — create a new meeting with the same details';
+                  return onDuplicate
+                    ? <button onClick={() => onDuplicate(d)} title={title} aria-label="Duplicate meeting" className={cls}><Copy className="h-4 w-4" /></button>
+                    : <Link href={`/meetings?duplicate=${d.id}`} title={title} aria-label="Duplicate meeting" className={cls}><Copy className="h-4 w-4" /></Link>;
+                })()}
+                <button
+                  onClick={() => (onDelete ? onDelete(d) : setShowDeleteConfirm(true))}
+                  title="Delete meeting"
+                  aria-label="Delete meeting"
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white/80 ring-1 ring-inset ring-white/15 transition-all hover:bg-rose-500 hover:text-white active:scale-95"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* ============ Body ============ */}
+          <div className="flex-1 space-y-4 px-4 py-5 sm:px-5">
             {(d.sync_gcal || d.add_meet) && !d.gcal_event_id && !/cancel|reject/i.test(d.status || '') && (
-              <div className="mt-3.5 flex flex-wrap items-center gap-2 rounded-2xl bg-amber-50 px-3.5 py-2.5 ring-1 ring-inset ring-amber-200">
+              <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-amber-50 px-3.5 py-2.5 ring-1 ring-inset ring-amber-200">
                 <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
                 <p className="min-w-0 flex-1 text-xs font-medium text-amber-800">
                   Not in Google Calendar yet{d.add_meet ? ' — no Meet link' : ''}.
@@ -448,210 +471,131 @@ export default function MeetingDetailsPanel({
               </div>
             )}
 
-            {/* Action buttons */}
-            <div className="mt-3.5 flex items-center gap-2">
-              <button
-                onClick={() => onEdit(d)}
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-royal-700 px-4 py-2.5 text-xs font-semibold text-white shadow-md shadow-royal-900/15 transition-all duration-200 hover:-translate-y-0.5 hover:bg-royal-800 active:scale-[0.98]"
-              >
-                <Edit2 className="h-3.5 w-3.5" /> Edit
-              </button>
-              <button
-                onClick={() => onUpdate(d)}
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-700 transition-all duration-200 hover:-translate-y-0.5 hover:bg-amber-100 active:scale-[0.98]"
-              >
-                <RotateCcw className="h-3.5 w-3.5" /> Update
-              </button>
-              {!/cancel|reject/i.test(String(d.status || '')) && (() => {
-                const cls = 'inline-flex items-center justify-center gap-1.5 rounded-full border border-violet-200 bg-violet-50 px-4 py-2.5 text-xs font-semibold text-violet-700 transition-all duration-200 hover:-translate-y-0.5 hover:bg-violet-100 active:scale-[0.98]';
-                const tip = d.follow_up_date ? 'Change the follow-up date and notes' : 'Add a follow-up date and notes';
-                const inner = <><CalendarPlus className="h-3.5 w-3.5" /><span className="hidden sm:inline">Follow-up</span></>;
-                return onFollowUp
-                  ? <button onClick={() => onFollowUp(d)} data-tooltip={tip} className={cls}>{inner}</button>
-                  : <Link href={`/meetings?edit=${d.id}&section=followup`} data-tooltip={tip} className={cls}>{inner}</Link>;
-              })()}
-              {(() => {
-                const cls = 'inline-flex items-center justify-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-600 transition-all duration-200 hover:-translate-y-0.5 hover:border-violet-200 hover:text-violet-700 active:scale-[0.98]';
-                const inner = <><Copy className="h-3.5 w-3.5" /><span className="hidden sm:inline">Duplicate</span></>;
-                const title = 'Duplicate — create a new meeting with the same details';
-                return onDuplicate
-                  ? <button onClick={() => onDuplicate(d)} title={title} className={cls}>{inner}</button>
-                  : <Link href={`/meetings?duplicate=${d.id}`} title={title} className={cls}>{inner}</Link>;
-              })()}
-              <button
-                onClick={() => (onDelete ? onDelete(d) : setShowDeleteConfirm(true))}
-                className="inline-flex items-center justify-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-600 transition-all duration-200 hover:-translate-y-0.5 hover:bg-rose-100 active:scale-[0.98]"
-                aria-label="Delete meeting"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
-
-          {/* Body */}
-          <div className="flex-1 space-y-4 px-5 py-5">
             {/* Meet / Zoom link — copy it or WhatsApp it to anyone the email didn't reach */}
             {d.meet_link && <MeetingShareCard meeting={d} />}
 
-            {d.meeting_type && (
-              <div className={`flex items-center gap-3 rounded-2xl border p-4 ${tc ? tc.highlightCard : 'border-slate-200 bg-slate-50'}`}>
-                <span className={`flex h-10 w-10 items-center justify-center rounded-xl text-white shadow-sm ${tc ? tc.strip : 'bg-slate-300'}`}>
-                  {PanelTypeIcon && <PanelTypeIcon className="h-5 w-5" />}
-                </span>
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Meeting Type</p>
-                  <p className="text-sm font-bold capitalize text-slate-900">{tc?.label || d.meeting_type}</p>
-                </div>
-                <span className={`ml-auto h-2.5 w-2.5 rounded-full ${tc ? tc.legendDot : 'bg-gray-400'}`} />
-              </div>
-            )}
-
-            {/* Follow-up notes — expandable, editable inline */}
-            {(followUpText || followUpOpen) && (
-              <div className="overflow-hidden rounded-2xl border border-amber-200 bg-amber-50/60">
-                <button
-                  onClick={() => setFollowUpOpen((v) => !v)}
-                  className="flex w-full items-center gap-3 p-4 text-left transition-colors hover:bg-amber-100/50"
-                >
-                  <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-amber-400 text-white shadow-sm">
-                    <StickyNote className="h-4 w-4" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-amber-700">Follow-up Notes</p>
-                    <p className="truncate text-xs font-medium text-slate-600">
-                      {followUpText ? String(followUpText).split('\n')[0] : 'No note yet'}
-                    </p>
-                  </div>
-                  <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-bold text-amber-800 ring-1 ring-inset ring-amber-500/30">
-                    {followUpOpen ? 'Hide' : 'Open'}
-                  </span>
-                  <ChevronDown className={`h-4 w-4 flex-shrink-0 text-amber-600 transition-transform duration-300 ${followUpOpen ? 'rotate-180' : ''}`} />
-                </button>
-                {followUpOpen && (
-                  <div className="mdp-fade-in border-t border-amber-200 bg-white px-4 py-3">
-                    {followUpEditing ? (
-                      <div className="space-y-2">
-                        <textarea
-                          value={followUpDraft}
-                          onChange={(e) => setFollowUpDraft(e.target.value)}
-                          rows={4}
-                          disabled={followUpSaving}
-                          autoFocus
-                          placeholder="Add a follow-up note..."
-                          className="w-full resize-none rounded-xl border border-amber-200 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-amber-400 focus:outline-none focus:ring-4 focus:ring-amber-500/10"
-                        />
-                        <div className="flex items-center justify-end gap-2">
-                          <button
-                            onClick={() => setFollowUpEditing(false)}
-                            disabled={followUpSaving}
-                            className="rounded-full border border-slate-200 px-3.5 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-50"
-                          >
-                            Cancel
-                          </button>
-                          <button
-                            onClick={saveFollowUpEdit}
-                            disabled={followUpSaving}
-                            className="inline-flex items-center gap-1.5 rounded-full bg-amber-500 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-amber-600 disabled:opacity-60"
-                          >
-                            {followUpSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
-                            {followUpSaving ? 'Saving...' : 'Save'}
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="space-y-2">
-                        <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-700">
-                          {followUpText || 'No follow-up note yet.'}
-                        </p>
-                        <button
-                          onClick={() => startFollowUpEdit(String(followUpText || ''))}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-white px-3 py-1.5 text-xs font-semibold text-amber-700 transition-colors hover:bg-amber-50"
-                        >
-                          <Edit2 className="h-3 w-3" /> {followUpText ? 'Edit note' : 'Add note'}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-
-            <div className="grid grid-cols-2 gap-3">
-              <InfoTile icon={CalendarDays} tint="bg-violet-50 text-violet-600" label="Date">
-                {di ? di.full : '—'}
-                {di && <span className="mt-0.5 block text-[11px] font-medium text-slate-400">{di.weekday}</span>}
-              </InfoTile>
-              <InfoTile icon={Clock} tint="bg-violet-50 text-violet-600" label="Time">
-                {formatTimeDisplay(d.meeting_time || '')}
-                {d.duration ? <span className="ml-1 text-xs font-medium text-slate-400">({d.duration} min)</span> : null}
-              </InfoTile>
-              <InfoTile icon={MapPin} tint="bg-sky-50 text-sky-600" label="Location">
-                <span className="break-words">{d.location || '—'}</span>
-                {d.city && <span className="mt-0.5 block text-[11px] font-medium text-slate-400">{d.city}</span>}
-              </InfoTile>
-              {/* everyone in the meeting — names open their history; people joining late are added here */}
+            {/* who — everyone in the meeting (names open their history), then same-batch officers */}
+            <div className="grid grid-cols-2 gap-3 [&>*]:col-span-2">
               <ParticipantsCard meeting={d} onPatched={patch} onViewHistory={onViewHistory} />
-              {/* other officers of the same batch — schedule one, or plan a batch meet */}
               <BatchmatesCard
                 officer={{ id: d.officer_id, name: d.officer_name, type: d.officer_type, batch_year: d.batch_year }}
                 place={{ city: d.city, location: d.location, address: d.address }}
                 exclude={meetingParticipants(d)}
               />
-              <InfoTile icon={Tag} tint="bg-amber-50 text-amber-600" label="Priority">
-                {d.priority ? (
-                  <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${pr?.badge || ''}`}>
-                    <span className={`h-1.5 w-1.5 rounded-full ${pr?.dot || 'bg-gray-300'}`} />
-                    {d.priority}
+            </div>
+
+            {/* follow-up — the note lives here; add one in a tap */}
+            <div className="overflow-hidden rounded-2xl border border-amber-200 bg-amber-50/60">
+              <button
+                onClick={() => (followUpText ? setFollowUpOpen((v) => !v) : startFollowUpEdit(''))}
+                className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-amber-100/50"
+              >
+                <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl bg-amber-400 text-white">
+                  <StickyNote className="h-4 w-4" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[13px] font-bold text-amber-900">Follow-up</span>
+                  <span className="block truncate text-xs text-amber-800/80">
+                    {followUpText ? String(followUpText).split('\n')[0] : 'No follow-up note yet — tap to add one'}
                   </span>
-                ) : '—'}
-              </InfoTile>
-              <InfoTile icon={Briefcase} tint="bg-fuchsia-50 text-fuchsia-600" label="Type">
-                <span className="capitalize">{d.meeting_type || '—'}</span>
-              </InfoTile>
+                </span>
+                {followUpText
+                  ? <ChevronDown className={`h-4 w-4 flex-shrink-0 text-amber-600 transition-transform duration-300 ${followUpOpen ? 'rotate-180' : ''}`} />
+                  : <Edit2 className="h-4 w-4 flex-shrink-0 text-amber-600" />}
+              </button>
+              {followUpOpen && (
+                <div className="mdp-fade-in border-t border-amber-200 bg-white px-4 py-3">
+                  {followUpEditing ? (
+                    <div className="space-y-2">
+                      <textarea
+                        value={followUpDraft}
+                        onChange={(e) => setFollowUpDraft(e.target.value)}
+                        rows={4}
+                        disabled={followUpSaving}
+                        autoFocus
+                        placeholder="Add a follow-up note..."
+                        className="w-full resize-none rounded-xl border border-amber-200 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-amber-400 focus:outline-none focus:ring-4 focus:ring-amber-500/10"
+                      />
+                      <div className="flex items-center justify-end gap-2">
+                        <button
+                          onClick={() => setFollowUpEditing(false)}
+                          disabled={followUpSaving}
+                          className="rounded-full border border-slate-200 px-3.5 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-50"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          onClick={saveFollowUpEdit}
+                          disabled={followUpSaving}
+                          className="inline-flex items-center gap-1.5 rounded-full bg-amber-500 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-amber-600 disabled:opacity-60"
+                        >
+                          {followUpSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
+                          {followUpSaving ? 'Saving...' : 'Save'}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-700">
+                        {followUpText || 'No follow-up note yet.'}
+                      </p>
+                      <button
+                        onClick={() => startFollowUpEdit(String(followUpText || ''))}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-white px-3 py-1.5 text-xs font-semibold text-amber-700 transition-colors hover:bg-amber-50"
+                      >
+                        <Edit2 className="h-3 w-3" /> {followUpText ? 'Edit note' : 'Add note'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* minutes of meeting — written and saved right here */}
             <MinutesOfMeetingCard meeting={d} onPatched={patch} />
 
-            {notesText && (
-              <InfoTile icon={AlignLeft} tint="bg-indigo-50 text-indigo-600" label="Agenda / Notes">
-                <p className="whitespace-pre-wrap break-words font-normal leading-relaxed text-slate-700">
-                  {notesText}
-                </p>
-              </InfoTile>
-            )}
-
-            {phoneVal && (
-              <InfoTile icon={Phone} tint="bg-rose-50 text-rose-600" label="Phone">
-                <span className="flex flex-wrap items-center gap-2">
-                  {phoneVal}
-                  {whatsappLink(phoneVal, d) && (
-                    <a
-                      href={whatsappLink(phoneVal, d)!}
-                      target="_blank"
-                      rel="noreferrer"
-                      title="Opens WhatsApp with a reminder message ready to send"
-                      className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-500/20 hover:bg-emerald-100"
-                    >
-                      <MessageCircle className="h-3.5 w-3.5" /> WhatsApp reminder
-                    </a>
+            {/* the remaining details, as one short list */}
+            {(notesText || phoneVal || emailVal) && (
+              <section className="rounded-2xl border border-stone-line bg-white">
+                <h3 className="px-4 pt-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">Contact &amp; notes</h3>
+                <dl className="divide-y divide-slate-100 px-4 pb-1">
+                  {phoneVal && (
+                    <DetailRow icon={Phone} label="Phone">
+                      <span className="flex flex-wrap items-center gap-2">
+                        {phoneVal}
+                        {whatsappLink(phoneVal, d) && (
+                          <a
+                            href={whatsappLink(phoneVal, d)!}
+                            target="_blank"
+                            rel="noreferrer"
+                            title="Opens WhatsApp with a reminder message ready to send"
+                            className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-500/20 hover:bg-emerald-100"
+                          >
+                            <MessageCircle className="h-3.5 w-3.5" /> WhatsApp reminder
+                          </a>
+                        )}
+                      </span>
+                    </DetailRow>
                   )}
-                </span>
-              </InfoTile>
-            )}
-            {emailVal && (
-              <InfoTile icon={Mail} tint="bg-teal-50 text-teal-600" label="Email">
-                <span className="break-all">{emailVal}</span>
-              </InfoTile>
+                  {emailVal && (
+                    <DetailRow icon={Mail} label="Email">
+                      <a href={`mailto:${emailVal}`} className="break-all text-royal-700 hover:underline">{emailVal}</a>
+                    </DetailRow>
+                  )}
+                  {notesText && (
+                    <DetailRow icon={AlignLeft} label="Notes">
+                      <span className="whitespace-pre-wrap break-words font-normal leading-relaxed text-slate-700">{notesText}</span>
+                    </DetailRow>
+                  )}
+                </dl>
+              </section>
             )}
 
             {history.length > 0 && (
-              <div className="rounded-2xl border border-slate-200/80 bg-white p-4">
+              <div className="rounded-2xl border border-stone-line bg-white p-4">
                 <div className="mb-2.5 flex items-center gap-2">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
-                    <History className="h-3.5 w-3.5" />
-                  </span>
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Activity trail</p>
+                  <History className="h-4 w-4 text-slate-400" />
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Activity</p>
                 </div>
                 <ul className="space-y-2">
                   {history.slice().reverse().map((h, idx) => {
@@ -672,14 +616,11 @@ export default function MeetingDetailsPanel({
               </div>
             )}
 
-            <InfoTile icon={Calendar} tint="bg-slate-100 text-slate-600" label="Created">
-              {formatDateTime(d.created_date)}
-            </InfoTile>
-            {d.updated_date && (
-              <InfoTile icon={RefreshCw} tint="bg-slate-100 text-slate-600" label="Last Updated">
-                {formatDateTime(d.updated_date)}
-              </InfoTile>
-            )}
+            {/* small print */}
+            <p className="px-1 pb-2 text-center text-[11px] text-slate-400">
+              Created {formatDateTime(d.created_date)}
+              {d.updated_date && <> · Last updated {formatDateTime(d.updated_date)}</>}
+            </p>
           </div>
         </aside>
       </div>
@@ -699,7 +640,7 @@ export default function MeetingDetailsPanel({
               <div className="min-w-0">
                 <h3 className="text-base font-bold text-slate-900">Delete meeting?</h3>
                 <p className="mt-1 text-sm text-slate-500">
-                  <span className="font-semibold text-slate-700">&ldquo;{getMeetingTitle(d)}&rdquo;</span> will be removed from the list and archived, so it can be recovered later if needed.
+                  <span className="font-semibold text-slate-700">&ldquo;{getMeetingTitle(d)}&rdquo;</span> will be removed from the list and its details archived (Reports → Deleted records). Its calendar event and Zoom meeting are removed too; attached photos and documents are deleted permanently.
                 </p>
               </div>
             </div>

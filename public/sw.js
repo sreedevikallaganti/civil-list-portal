@@ -5,9 +5,9 @@
    • Meeting data, logins and API calls are never cached — they are always live.
    Bump VERSION when offline.html or the icons change. */
 
-const VERSION = 'civillist-v1';
+const VERSION = 'civillist-v8';
 const OFFLINE_URL = '/offline.html';
-const PRECACHE = [OFFLINE_URL, '/icons/icon-192.png'];
+const PRECACHE = [OFFLINE_URL, '/icons/icon-192.png', '/brand/brihaspathi-mark.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(PRECACHE)).then(() => self.skipWaiting()));
@@ -23,6 +23,11 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
+  // the offline page's own pictures (logo) — from the network, or the saved copy when there is none
+  if (req.method === 'GET' && PRECACHE.includes(new URL(req.url).pathname) && new URL(req.url).origin === self.location.origin && req.mode !== 'navigate') {
+    event.respondWith(fetch(req).catch(() => caches.match(req, { ignoreSearch: true })));
+    return;
+  }
   // only full page loads; everything else (data, API, scripts) goes straight to the network
   if (req.mode !== 'navigate') return;
   event.respondWith(

@@ -21,7 +21,7 @@ export type ReconnectPerson = {
   key: string;
   name: string;
   designation: string;
-  service: "IAS" | "IPS" | "";
+  service: "IAS" | "IPS" | "IFS" | "IRS" | "";
   officerType: string;
   count: number;
   lastDay: Date;

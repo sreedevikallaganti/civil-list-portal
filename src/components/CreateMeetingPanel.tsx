@@ -59,7 +59,7 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import {
   X, Calendar, CalendarDays, Clock, Timer, MapPin, Check, Search,
   ChevronLeft, ChevronRight, ChevronDown, Loader2, Users, Mail, Phone, User,
-  Sparkles, ArrowLeft, ArrowRight, AlertCircle, Building2, Flag,
+  Sparkles, AlertCircle, Building2, Flag,
   Video, Globe, Plus, Zap, Activity, Feather, Edit2, Upload, Trash2,
   FileText,
 } from 'lucide-react';
@@ -76,7 +76,8 @@ import { useGoogleEnabled } from '@/contexts/OrgContext';
 import { useSenders } from '@/lib/useSenders';
 import SendAsPicker, { useSendAs } from '@/components/SendAsPicker';
 import { useZoomEnabled } from '@/lib/useZoom';
-import { removeZoomMeeting } from '@/lib/apiClient';
+import { removeGoogleEvent, removeZoomMeeting } from '@/lib/apiClient';
+import { syncStatusChange } from '@/lib/meetingStatusSync';
 import { loadDirectoryEmployees } from '@/components/employees/employee-api';
 import { associateSummary } from '@/lib/associates';
 import { listAssociates, listFields } from '@/lib/associatesApi';
@@ -84,6 +85,9 @@ import AssociateDetails from '@/components/associates/AssociateDetails';
 import { showShareMeeting } from '@/components/meetings/ShareMeetingHost';
 import type { ManualShare } from '@/lib/meetingShare';
 import { videoLabel, videoPlatform, type VideoPlatform } from '@/lib/videoCall';
+/* the video call on the form: Google Meet (made for you), a link of your own, or none.
+   Zoom stays only for meetings that already have a Zoom link. */
+type VideoChoice = VideoPlatform | 'link';
 import { CITIES, cityKey, cityLabel, findCity } from '@/lib/cities';
 import { findPeopleToRevisit, personHistory, personKey, type RevisitPerson } from '@/lib/revisit';
 import { CityPeopleCard, PersonHistoryCard } from '@/components/meetings/MeetingContextCards';
@@ -96,6 +100,8 @@ import BatchmatesCard from '@/components/meetings/BatchmatesCard';
 import CreateOfficerPanel from '@/components/CreateOfficerPanel';
 import type { BatchOfficer } from '@/lib/batchmates';
 import { OFFICER_COLLECTION, OFFICER_SERVICES, officerSearchFilter, serviceOf, toDirectoryOfficer, type OfficerService } from '@/lib/officerDirectory';
+import { matchPerson, mentionedNames, nameQuery, parseQuickAdd, stripMentions, suggestPeople } from '@/lib/quickAdd';
+import { rememberMeetingType, endTimeLabel, meetingSummary, suggestFrom } from '@/lib/meetingDefaults';
 
 /* ------------------------------- CSS ------------------------------- */
 
@@ -111,7 +117,7 @@ const CUSTOM_CSS = `
 .c-panel   { animation:cPanel  .32s cubic-bezier(.22,1,.36,1) both }
 .c-overlay { animation:cFadeIn .2s ease both }
 .c-sk { background:linear-gradient(90deg,#f1effc 25%,#e5e1f5 40%,#f1effc 55%); background-size:200% 100%; animation:cShimmer 1.5s linear infinite }
-.c-progress { background:linear-gradient(90deg,var(--color-violet-400) 25%,var(--color-violet-600) 40%,var(--color-violet-400) 55%); background-size:200% 100%; animation:cShimmer 1.2s linear infinite }
+.c-progress { background:linear-gradient(90deg,var(--color-royal-400) 25%,var(--color-royal-600) 40%,var(--color-royal-400) 55%); background-size:200% 100%; animation:cShimmer 1.2s linear infinite }
 .nice-scroll::-webkit-scrollbar{width:8px}
 .nice-scroll::-webkit-scrollbar-thumb{background:#e5e1f5;border-radius:999px}
 `;
@@ -160,9 +166,9 @@ const OFFICER_BADGE: Record<string, { chip: string; avatar: string }> = {
 };
 
 const PRIORITIES = [
-  { value: 'Low',    icon: Feather,  bg: 'bg-emerald-50 border-emerald-300', text: 'text-emerald-700', dot: 'bg-emerald-500' },
-  { value: 'Medium', icon: Activity, bg: 'bg-amber-50 border-amber-300',     text: 'text-amber-700',   dot: 'bg-amber-500' },
-  { value: 'High',   icon: Zap,      bg: 'bg-rose-50 border-rose-300',       text: 'text-rose-700',    dot: 'bg-rose-500' },
+  { value: 'Low',    icon: Feather,  bg: 'bg-emerald-50 border-emerald-300', text: 'text-emerald-700', dot: 'bg-emerald-500', solid: 'bg-emerald-600' },
+  { value: 'Medium', icon: Activity, bg: 'bg-amber-50 border-amber-300',     text: 'text-amber-700',   dot: 'bg-amber-500', solid: 'bg-amber-500' },
+  { value: 'High',   icon: Zap,      bg: 'bg-rose-50 border-rose-300',       text: 'text-rose-700',    dot: 'bg-rose-500', solid: 'bg-rose-600' },
 ];
 
 /* filter chips of the "Add more participants" list (external meetings) */
@@ -190,19 +196,21 @@ const PLACE_OPTIONS = [
 
 const MEETING_TYPES = [
   { value: 'Internal', icon: Users, hint: 'Within your team — pick employees',
-    sel: 'bg-violet-50 border-violet-300', txt: 'text-violet-700' },
+    sel: 'bg-royal-50 border-royal-300', txt: 'text-royal-700' },
   { value: 'External', icon: Globe, hint: 'Outside participants — pick officers',
     sel: 'bg-sky-50 border-sky-300', txt: 'text-sky-700' },
 ];
 
 const STATUS_FLAGS = [
-  { value: 'Scheduled',   dot: 'bg-violet-500' },
+  { value: 'Scheduled',   dot: 'bg-royal-500' },
   { value: 'Completed',   dot: 'bg-emerald-500' },
   { value: 'Cancelled',   dot: 'bg-rose-500' },
   { value: 'Rescheduled', dot: 'bg-amber-500' },
 ];
 
 export const PRESET_DURATIONS = [15, 30, 45, 60, 90, 120, 180];
+/* the scrollable duration row in the form — 15 min up to a full day */
+const DURATION_CHOICES = [15, 30, 45, 60, 90, 120, 180]; // + Custom = 8 buttons, two full rows of 4
 
 const QUICK_TIME_SLOTS = ['09:30','10:00','11:00','12:00','14:00','15:00','16:30','18:00'];
 /* 24-hour clock — 00 … 23 */
@@ -230,9 +238,12 @@ const EMPTY_FORM = {
   meeting_place: '', status_flag: 'Scheduled', follow_up_date: '', follow_up_notes: '', attendees: '',
   /* Google integrations + send invite auto-selected for every new meeting */
   send_invite: true, sync_gcal: true,
-  /* video call: Google Meet (needs Google) or Zoom (needs ZOOM_* keys) — the link is kept in meet_link */
-  video_call: 'meet' as VideoPlatform,
+  /* video call: Google Meet (needs Google) or a link of your own — the link is kept in meet_link */
+  video_call: 'meet' as VideoChoice, // Google Meet by default (when Google is connected) — can be changed under More options
+  video_link: '', // "Other link": Teams, Webex, a Zoom of their own…
   created_by: '', meet_link: '', gcal_event_id: '', gcal_link: '',
+  /* the Google account whose calendar holds the event (lib/senders id) — saved from /api/google */
+  sender: '',
   city: '',
 };
 
@@ -341,7 +352,7 @@ const extractTime = (m: any): string => {
 const ERROR_SECTION_IDS: Record<string, string> = {
   officer: 'cmp-sec-officer', meeting_type: 'cmp-sec-type', agenda: 'cmp-sec-agenda',
   date: 'cmp-sec-date', time: 'cmp-sec-time', duration: 'cmp-sec-time',
-  place: 'cmp-sec-place', priority: 'cmp-sec-priority', follow_up: 'cmp-sec-followup',
+  place: 'cmp-sec-place', priority: 'cmp-sec-priority', follow_up: 'cmp-sec-followup', video: 'cmp-sec-video',
 };
 
 const initialsOf = (name: string) =>
@@ -418,13 +429,14 @@ function FieldError({ message }: { message?: string }) {
 function SectionHead({ icon: Icon, title, sub, required, optional, size = 'md' }: {
   icon: any; title: string; sub?: string; required?: boolean; optional?: boolean; size?: 'md' | 'lg';
 }) {
-  const iconBoxCls = size === 'lg' ? 'h-8 w-8' : 'h-7 w-7';
-  const iconCls = size === 'lg' ? 'h-4 w-4' : 'h-3.5 w-3.5';
-  const titleCls = size === 'lg' ? 'text-[15px]' : 'text-[13px]';
-  const subCls = size === 'lg' ? 'text-xs' : 'text-[11px]';
+  void size; // every section heading is the same size
+  const iconBoxCls = 'h-7 w-7';
+  const iconCls = 'h-3.5 w-3.5';
+  const titleCls = 'text-[13px]';
+  const subCls = 'text-[11px]';
   return (
     <div className="mb-2.5 flex items-center gap-2.5">
-      <span className={`flex ${iconBoxCls} shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-600`}>
+      <span className={`flex ${iconBoxCls} shrink-0 items-center justify-center rounded-lg bg-royal-50 text-royal-600`}>
         <Icon className={iconCls} />
       </span>
       <div>
@@ -440,19 +452,22 @@ function SectionHead({ icon: Icon, title, sub, required, optional, size = 'md' }
 }
 
 /* Video call: none / Google Meet / Zoom — only the services that are set up are offered */
-function VideoCallChoice({ value, meet, zoom, onChange }: {
-  value: VideoPlatform; meet: boolean; zoom: boolean; onChange: (v: VideoPlatform) => void;
+function VideoCallChoice({ value, meet, zoom, link, onChange, onLink, error }: {
+  value: VideoChoice; meet: boolean; zoom: boolean; link: string;
+  onChange: (v: VideoChoice) => void; onLink: (v: string) => void; error?: string;
 }) {
-  const options: { v: VideoPlatform; label: string; hint: string }[] = [
+  const options: { v: VideoChoice; label: string; hint: string }[] = [
     { v: 'none', label: 'None', hint: 'In person or phone' },
-    ...(meet ? [{ v: 'meet' as const, label: 'Google Meet', hint: 'Link shown right after saving — copy or WhatsApp it' }] : []),
-    ...(zoom ? [{ v: 'zoom' as const, label: 'Zoom', hint: 'Link shown right after saving — copy or WhatsApp it' }] : []),
+    ...(meet ? [{ v: 'meet' as const, label: 'Google Meet', hint: 'A Meet link is made and sent with the invite' }] : []),
+    /* Zoom only for a meeting that already has one, so its link isn't lost */
+    ...(zoom && value === 'zoom' ? [{ v: 'zoom' as const, label: 'Zoom', hint: 'Keeps the existing Zoom meeting' }] : []),
+    { v: 'link', label: 'Other link', hint: 'Paste a Teams, Webex or any other meeting link' },
   ];
   const current = options.find((o) => o.v === value) ?? options[0];
   return (
-    <div className={`rounded-2xl border p-3 transition-all duration-150 ${current.v !== 'none' ? 'border-violet-200 bg-violet-50/50' : 'border-slate-200 bg-white'}`}>
+    <div id="cmp-sec-video" className={`scroll-mt-4 rounded-2xl border p-3.5 transition-all duration-150 ${current.v !== 'none' ? 'border-royal-200 bg-royal-50/50' : 'border-slate-200 bg-white'}`}>
       <div className="flex items-center gap-3">
-        <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${current.v !== 'none' ? 'bg-violet-100 text-violet-600' : 'bg-slate-100 text-slate-400'}`}>
+        <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${current.v !== 'none' ? 'bg-royal-100 text-royal-600' : 'bg-slate-100 text-slate-400'}`}>
           <Video className="h-4 w-4" />
         </span>
         <div className="min-w-0">
@@ -460,16 +475,30 @@ function VideoCallChoice({ value, meet, zoom, onChange }: {
           <p className="truncate text-[11px] text-slate-400">{current.hint}</p>
         </div>
       </div>
-      <div role="radiogroup" aria-label="Video call" className="mt-2.5 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+      <div role="radiogroup" aria-label="Video call" className="mt-2.5 grid gap-1 rounded-2xl bg-slate-100 p-1" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
         {options.map((o) => (
           <button key={o.v} type="button" role="radio" aria-checked={current.v === o.v} onClick={() => onChange(o.v)}
-            className={`rounded-xl px-2 py-1.5 text-xs font-semibold transition-colors ${
-              current.v === o.v ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 ring-1 ring-inset ring-slate-200 hover:text-violet-700'
+            className={`rounded-xl px-2 py-2 text-xs font-semibold transition-all ${
+              current.v === o.v ? 'bg-white text-royal-700 shadow-sm ring-1 ring-slate-200' : 'text-slate-500 hover:text-slate-700'
             }`}>
             {o.label}
           </button>
         ))}
       </div>
+      {current.v === 'link' && (
+        <input
+          type="url"
+          value={link}
+          onChange={(e) => onLink(e.target.value)}
+          placeholder="https://teams.microsoft.com/… or any meeting link"
+          aria-label="Meeting link"
+          aria-invalid={!!error}
+          autoFocus={!link}
+          className={`c-fade-in mt-2 w-full rounded-xl border bg-white px-3 py-2 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:ring-4 ${
+            error ? 'border-rose-300 focus:border-rose-400 focus:ring-rose-500/10' : 'border-slate-200 focus:border-royal-400 focus:ring-royal-500/10'}`}
+        />
+      )}
+      {error && <p className="mt-1 text-[11px] font-medium text-rose-600">{error}</p>}
     </div>
   );
 }
@@ -484,12 +513,12 @@ function ToggleRow({ icon: Icon, title, description, checked, onChange }: {
       role="switch"
       aria-checked={checked}
       className={`flex w-full items-center justify-between gap-3 rounded-2xl border p-3 text-left transition-all duration-150 ${
-        checked ? 'border-violet-200 bg-violet-50/50' : 'border-slate-200 bg-white hover:border-slate-300'
+        checked ? 'border-royal-200 bg-royal-50/50' : 'border-slate-200 bg-white hover:border-slate-300'
       }`}
     >
       <div className="flex min-w-0 items-center gap-3">
         <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-colors ${
-          checked ? 'bg-violet-100 text-violet-600' : 'bg-slate-100 text-slate-400'
+          checked ? 'bg-royal-100 text-royal-600' : 'bg-slate-100 text-slate-400'
         }`}>
           <Icon className="h-4 w-4" />
         </span>
@@ -506,14 +535,6 @@ function ToggleRow({ icon: Icon, title, description, checked, onChange }: {
         }`} />
       </span>
     </button>
-  );
-}
-
-function Pill({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold tabular-nums text-slate-600">
-      {children}
-    </span>
   );
 }
 
@@ -575,8 +596,8 @@ function DocumentDropzone({
         onDrop={handleDrop}
         className={`flex w-full flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed px-3 py-5 text-[13px] font-semibold transition-all duration-150 ${
           dragOver
-            ? 'scale-[1.01] border-violet-400 bg-violet-50/80 text-violet-700'
-            : 'border-slate-200 bg-slate-50/50 text-slate-600 hover:border-violet-300 hover:bg-violet-50/50 hover:text-violet-700'
+            ? 'scale-[1.01] border-royal-400 bg-royal-50/80 text-royal-700'
+            : 'border-slate-200 bg-slate-50/50 text-slate-600 hover:border-royal-300 hover:bg-royal-50/50 hover:text-royal-700'
         }`}
       >
         <Upload className={`h-4 w-4 ${dragOver ? 'animate-bounce' : ''}`} />
@@ -598,9 +619,9 @@ function DocumentDropzone({
             const url = fileUrl(name);
             return (
               <span key={name} className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-slate-200 bg-white py-1 pl-2.5 pr-1 text-[11px] font-medium text-slate-600">
-                <FileText className="h-3 w-3 shrink-0 text-violet-500" />
+                <FileText className="h-3 w-3 shrink-0 text-royal-500" />
                 {url ? (
-                  <a href={url} target="_blank" rel="noreferrer" className="max-w-[140px] truncate hover:text-violet-600 hover:underline">{name}</a>
+                  <a href={url} target="_blank" rel="noreferrer" className="max-w-[140px] truncate hover:text-royal-600 hover:underline">{name}</a>
                 ) : (
                   <span className="max-w-[140px] truncate">{name}</span>
                 )}
@@ -616,10 +637,10 @@ function DocumentDropzone({
       {pendingDocs.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1.5">
           {pendingDocs.map((f, i) => (
-            <span key={`${f.name}-${i}`} className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-violet-200 bg-violet-50 py-1 pl-2.5 pr-1 text-[11px] font-medium text-violet-700">
+            <span key={`${f.name}-${i}`} className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-royal-200 bg-royal-50 py-1 pl-2.5 pr-1 text-[11px] font-medium text-royal-700">
               <FileText className="h-3 w-3 shrink-0" />
               <span className="max-w-[140px] truncate">{f.name}</span>
-              <button type="button" onClick={() => onRemovePending(i)} className="rounded-full p-0.5 text-violet-400 transition-colors hover:bg-violet-100 hover:text-rose-500">
+              <button type="button" onClick={() => onRemovePending(i)} className="rounded-full p-0.5 text-royal-400 transition-colors hover:bg-royal-100 hover:text-rose-500">
                 <Trash2 className="h-3 w-3" />
               </button>
             </span>
@@ -653,10 +674,11 @@ export function WeekStrip({ value, onChange, markedDates = [] }: {
     if (delta < 0 && !canGoPrevWeek) return;
     setViewDate((prev) => addDays(prev, delta * 7));
   };
+  /* "December 2026", or "Dec 2026 – Jan 2027" for a week across two months */
   const monthBadge = (() => {
-    const m1 = days[0].toLocaleDateString('en', { month: 'short' }).toUpperCase();
-    const m2 = days[6].toLocaleDateString('en', { month: 'short' }).toUpperCase();
-    return m1 === m2 ? m1 : `${m1}–${m2}`;
+    const long = (d: Date) => d.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+    const short = (d: Date) => d.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
+    return long(days[0]) === long(days[6]) ? long(days[0]) : `${short(days[0])} – ${short(days[6])}`;
   })();
 
   const y = viewDate.getFullYear();
@@ -687,7 +709,7 @@ export function WeekStrip({ value, onChange, markedDates = [] }: {
   }
   const monthLabel = new Date(y, mo, 1).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
 
-  const navBtn = 'flex h-7 w-7 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-violet-50 hover:text-violet-600 active:scale-90 disabled:cursor-not-allowed disabled:text-slate-300 disabled:hover:bg-transparent';
+  const navBtn = 'flex h-7 w-7 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-royal-50 hover:text-royal-600 active:scale-90 disabled:cursor-not-allowed disabled:text-slate-300 disabled:hover:bg-transparent';
 
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-3">
@@ -696,15 +718,12 @@ export function WeekStrip({ value, onChange, markedDates = [] }: {
           <button
             type="button" onClick={() => { setViewDate(new Date()); onChange(todayISO); }}
             title="Jump to today"
-            className="flex shrink-0 flex-col items-center gap-0.5 rounded-xl px-2 py-1 text-slate-600 transition-colors hover:bg-violet-50 hover:text-violet-600"
+            className="shrink-0 rounded-full border border-slate-200 px-3 py-1 text-slate-600 transition-colors hover:border-royal-300 hover:bg-royal-50 hover:text-royal-700"
           >
-            <CalendarDays className="h-4 w-4" />
-            <span className="text-[8px] font-bold leading-none tracking-widest">NOW</span>
+            <span className="text-[12px] font-semibold">Today</span>
           </button>
           {mode === 'week' && (
-            <span className="shrink-0 rounded-full bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-amber-700">
-              {monthBadge}
-            </span>
+            <span className="truncate text-[13px] font-semibold text-slate-800">{monthBadge}</span>
           )}
         </div>
         <div className="flex shrink-0 rounded-full bg-slate-100 p-0.5">
@@ -712,7 +731,7 @@ export function WeekStrip({ value, onChange, markedDates = [] }: {
             <button
               key={id} type="button" onClick={() => setMode(id as 'week' | 'month')}
               className={`rounded-full px-3 py-1 text-[11px] font-semibold transition-all ${
-                mode === id ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:text-slate-700'
+                mode === id ? 'bg-white text-slate-800 shadow-sm ring-1 ring-slate-200' : 'text-slate-500 hover:text-slate-700'
               }`}
             >{label}</button>
           ))}
@@ -735,18 +754,18 @@ export function WeekStrip({ value, onChange, markedDates = [] }: {
                 <button
                   key={iso} type="button" disabled={isPast} onClick={() => onChange(iso)}
                   className={`flex flex-col items-center gap-0.5 rounded-2xl py-1.5 transition-all duration-150 ${
-                    selected ? 'bg-violet-600 shadow-md shadow-slate-900/5'
+                    selected ? 'bg-royal-600 shadow-md shadow-slate-900/5'
                     : isPast ? 'cursor-not-allowed'
-                    : 'hover:bg-violet-50 active:scale-95'
+                    : 'hover:bg-royal-50 active:scale-95'
                   }`}
                 >
-                  <span className={`text-[10px] font-medium ${selected ? 'text-violet-200' : isPast ? 'text-slate-300' : 'text-slate-400'}`}>
+                  <span className={`text-[10px] font-medium ${selected ? 'text-royal-200' : isPast ? 'text-slate-300' : 'text-slate-400'}`}>
                     {d.toLocaleDateString('en', { weekday: 'short' })}
                   </span>
                   <span className={`flex h-8 w-8 items-center justify-center rounded-xl text-[13px] font-semibold ${
                     selected ? 'text-white'
                     : isPast ? 'text-slate-300'
-                    : isToday ? 'font-bold text-violet-600'
+                    : isToday ? 'font-bold text-royal-700 ring-1 ring-royal-300'
                     : 'text-slate-700'
                   }`}>{d.getDate()}</span>
                   <span className="flex h-1 items-center">
@@ -787,10 +806,10 @@ export function WeekStrip({ value, onChange, markedDates = [] }: {
                   disabled={isPast && !selected}
                   onClick={() => { if (isPast) return; onChange(c.iso); }}
                   className={`relative flex h-8 w-full items-center justify-center rounded-xl text-xs font-semibold transition-all active:scale-90 ${
-                    selected ? 'bg-violet-600 text-white shadow-md shadow-slate-900/5'
+                    selected ? 'bg-royal-600 text-white shadow-md shadow-slate-900/5'
                     : isPast ? 'cursor-not-allowed text-slate-300'
-                    : isToday ? 'font-bold text-violet-600 ring-1 ring-violet-200 hover:bg-violet-50'
-                    : c.inMonth ? 'text-slate-700 hover:bg-violet-50'
+                    : isToday ? 'font-bold text-royal-600 ring-1 ring-royal-200 hover:bg-royal-50'
+                    : c.inMonth ? 'text-slate-700 hover:bg-royal-50'
                     : 'text-slate-300'
                   }`}
                 >
@@ -853,10 +872,10 @@ export function TimeSlotPicker({ value, onChange, meetingDate, busyAt, accent = 
   const selectCls = 'cursor-pointer bg-transparent px-1 py-1 text-xs font-semibold tabular-nums text-slate-700 outline-none';
   const sel = accent === 'amber'
     ? 'border-amber-500 bg-amber-500 text-white shadow-md shadow-amber-500/25'
-    : 'border-violet-600 bg-violet-600 text-white shadow-md shadow-slate-900/5';
+    : 'border-royal-600 bg-royal-600 text-white shadow-md shadow-slate-900/5';
   const idle = accent === 'amber'
     ? 'border-slate-200 bg-white text-slate-600 hover:border-amber-300 hover:text-amber-700'
-    : 'border-slate-200 bg-white text-slate-600 hover:border-violet-300 hover:text-violet-700';
+    : 'border-slate-200 bg-white text-slate-600 hover:border-royal-300 hover:text-royal-700';
 
   return (
     <div className="min-w-0 flex-1 space-y-2.5">
@@ -892,7 +911,7 @@ export function TimeSlotPicker({ value, onChange, meetingDate, busyAt, accent = 
       <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
         <span className="shrink-0 text-[11px] text-slate-400">Other <span className="text-slate-300">(24h)</span></span>
         <div className={`flex items-center rounded-full border border-slate-200 bg-white p-1 transition focus-within:ring-4 ${
-          accent === 'amber' ? 'focus-within:border-amber-400 focus-within:ring-amber-500/10' : 'focus-within:border-violet-400 focus-within:ring-violet-500/10'
+          accent === 'amber' ? 'focus-within:border-amber-400 focus-within:ring-amber-500/10' : 'focus-within:border-royal-400 focus-within:ring-royal-500/10'
         }`}>
           <select value={hour} onChange={(e) => pickHour(e.target.value)} aria-label="Hour" className={selectCls}>
             <option value="">HH</option>
@@ -917,6 +936,138 @@ export function TimeSlotPicker({ value, onChange, meetingDate, busyAt, accent = 
   );
 }
 
+/* ============================= Quick add ============================= */
+
+type QuickAddSummary = { filled: string[]; missing: string[]; note: string };
+
+/* "Short on time? Type it in one line" — sits on top of the New meeting form (lib/quickAdd) */
+type QuickSuggestion = Officer & { met?: boolean; employee?: boolean };
+
+function QuickAddBar({ text, onText, onCaret, onApply, busy, result, suggestions, onPick, mention }: {
+  text: string; onText: (v: string) => void; onCaret: (pos: number) => void; onApply: () => void; busy: boolean;
+  result: QuickAddSummary | null;
+  /** people matching the name being typed — shown as a dropdown under the line */
+  suggestions: QuickSuggestion[]; onPick: (o: Officer) => number; mention: boolean;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [showHelp, setShowHelp] = useState(false);
+  const [hidden, setHidden] = useState(false); // Esc closes the list until the next key
+  const open = suggestions.length > 0 && !hidden;
+  /* the highlighted row — back to the first one whenever the list changes */
+  const key = suggestions.map((s) => s.id).join(',');
+  const [sel, setSel] = useState({ key: '', i: 0 });
+  const active = sel.key === key ? sel.i : 0;
+  const setActive = (f: (i: number) => number) => setSel({ key, i: f(active) });
+  const caretOf = (el: HTMLInputElement) => el.selectionStart ?? el.value.length;
+  const pick = (o: Officer) => {
+    const pos = onPick(o);
+    requestAnimationFrame(() => { const el = inputRef.current; if (el) { el.focus(); el.setSelectionRange(pos, pos); } });
+  };
+  return (
+    /* relative + z-40: the sections below also animate in (each its own layer), so without this
+       they paint over the "Did you mean" list */
+    <div className="c-fade-up relative z-40 mb-5 border-b border-slate-200 pb-4">
+      <label htmlFor="cmp-quick" className="mb-1.5 flex items-center gap-1.5 text-[12px] font-semibold text-slate-600">
+        <Sparkles className="h-3.5 w-3.5 text-royal-600" /> Short on time? Type it in one line
+      </label>
+      <div className="flex gap-2">
+        <div className="relative min-w-0 flex-1">
+        <input
+          ref={inputRef}
+          id="cmp-quick"
+          role="combobox"
+          aria-expanded={open}
+          aria-controls="cmp-quick-list"
+          aria-autocomplete="list"
+          aria-activedescendant={open ? `cmp-quick-opt-${active}` : undefined}
+          value={text}
+          onChange={(e) => { setHidden(false); onText(e.target.value); onCaret(caretOf(e.target)); }}
+          onSelect={(e) => onCaret(caretOf(e.currentTarget))}
+          onBlur={() => setTimeout(() => setHidden(true), 150)}
+          onFocus={() => setHidden(false)}
+          onKeyDown={(e) => {
+            if (open) {
+              if (e.key === 'ArrowDown') { e.preventDefault(); setActive((i) => (i + 1) % suggestions.length); return; }
+              if (e.key === 'ArrowUp') { e.preventDefault(); setActive((i) => (i - 1 + suggestions.length) % suggestions.length); return; }
+              if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); pick(suggestions[active] ?? suggestions[0]); return; }
+              if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setHidden(true); return; }
+            }
+            if (e.key === 'Enter') { e.preventDefault(); onApply(); }
+          }}
+          placeholder="e.g. @Arjun Sharma tomorrow 11:30 at Delhi office about smart city review"
+          autoComplete="off"
+          className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-royal-500 focus:bg-white focus:ring-4 focus:ring-royal-500/10"
+        />
+        {open && (
+          <ul id="cmp-quick-list" role="listbox" aria-label="Matching people"
+            className="c-fade-in nice-scroll absolute left-0 right-0 top-full z-30 mt-1.5 max-h-72 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl">
+            <li className="px-2.5 pb-1 pt-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-400" role="presentation">
+              {mention ? 'Mention a person' : 'Did you mean'} · ↑↓ to move, Enter to pick
+            </li>
+            {suggestions.map((o, i) => (
+              <li key={o.id} id={`cmp-quick-opt-${i}`} role="option" aria-selected={i === active}
+                onMouseDown={(e) => { e.preventDefault(); pick(o); }}
+                onMouseEnter={() => setActive(() => i)}
+                className={`flex cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 ${i === active ? 'bg-royal-50' : ''}`}>
+                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[11px] font-bold ${o.employee ? 'bg-royal-100 text-royal-700' : badgeOf(o).avatar}`}>
+                  {initialsOf(o.name || '?')}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-1.5">
+                    <span className="truncate text-[13px] font-semibold text-slate-800">{o.name}</span>
+                    <span className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[9px] font-bold ${o.employee ? 'border-royal-200 bg-royal-50 text-royal-700' : badgeOf(o).chip}`}>
+                      {o.employee ? 'Employee' : labelOf(o)}
+                    </span>
+                    {o.met && <span className="shrink-0 text-[10px] font-semibold text-emerald-700">met before</span>}
+                  </span>
+                  <span className="block truncate text-[11px] text-slate-500">
+                    {[o.designation, o.department, o.cadre || o.state, o.batch_year && `Batch ${o.batch_year}`].filter(Boolean).join(' · ') || '—'}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        </div>
+        <button type="button" onClick={onApply} disabled={!text.trim() || busy}
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-royal-200 bg-white px-3 text-[13px] font-semibold text-royal-700 transition hover:bg-royal-50 disabled:opacity-50">
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Fill in
+        </button>
+      </div>
+      {result ? (
+        <div className="c-fade-in mt-2.5 space-y-1.5">
+          {result.filled.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-semibold text-emerald-700">Filled in:</span>
+              {result.filled.map((f) => (
+                <span key={f} className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 ring-1 ring-inset ring-emerald-200">
+                  <Check className="h-3 w-3" />{f}
+                </span>
+              ))}
+            </div>
+          )}
+          {result.missing.length > 0 && (
+            <p className="text-[11px] font-medium text-amber-700">Still to pick: {result.missing.join(' · ')}</p>
+          )}
+          {result.note && <p className="text-[11px] text-slate-500">{result.note}</p>}
+        </div>
+      ) : (
+        <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
+          Type <b className="font-semibold text-slate-500">@</b> to pick a person, or fill the form below.{' '}
+          <button type="button" onClick={() => setShowHelp((v) => !v)} aria-expanded={showHelp}
+            className="font-semibold text-royal-700 hover:underline">{showHelp ? 'Hide examples' : 'What can I type?'}</button>
+          {showHelp && (
+            <span className="c-fade-in mt-1 block">
+              A name or post, today / tomorrow / Friday / 2 Jan, 11:30 or 4pm, “for 45 min”, office / outside,
+              a city, “high priority”, “online” and “about …”.
+            </span>
+          )}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /* ============================= Main ============================= */
 
 export default function CreateMeetingPanel({
@@ -933,7 +1084,20 @@ export default function CreateMeetingPanel({
   const editSource = meetingToEdit ?? editingMeeting ?? null;
   const resolvedDefaultDate = defaultDate ?? initialDate ?? '';
 
-  const [step, setStep] = useState<1 | 2>(1);
+  const [, setStep] = useState<1 | 2>(1); // one page now; kept for goStep()
+  /* the first free slot of the day is suggested once per new meeting: 'pending' → filled in → 'done' */
+  const autoTimeRef = useRef<'pending' | 'auto' | 'done'>('done');
+  const [autoTime, setAutoTime] = useState(false); // the time shown is the suggestion (not picked)
+  /* closing with unsaved changes asks first: the form as it was before the first interaction */
+  const baselineRef = useRef<string | null>(null);
+  const [confirmClose, setConfirmClose] = useState(false);
+  const [quickText, setQuickText] = useState('');
+  const [quickBusy, setQuickBusy] = useState(false);
+  const [quickResult, setQuickResult] = useState<QuickAddSummary | null>(null);
+  /* the name dropdown of the quick add line: cursor position, people picked with "@", server search hits */
+  const [quickCaret, setQuickCaret] = useState(0);
+  const [quickPicked, setQuickPicked] = useState<{ o: Officer; emp: boolean }[]>([]);
+  const [quickRemote, setQuickRemote] = useState<Officer[]>([]);
   const [loading, setLoading] = useState(false);
   const [officerLoading, setOfficerLoading] = useState(false);
 
@@ -969,6 +1133,10 @@ export default function CreateMeetingPanel({
   const [extraSearch, setExtraSearch] = useState('');
 
   const [showMoreDetails, setShowMoreDetails] = useState(false);
+  const [showPlace, setShowPlace] = useState(false); // Place is optional — folded until asked for
+  const [showAllPicked, setShowAllPicked] = useState(false);
+  /* External: the officer directory folds away once someone is picked, so the rest of the form is in reach */
+  const [directoryOpen, setDirectoryOpen] = useState(true);
 
   /* documents — attach BEFORE saving:
      pendingDocs  → files picked/dropped/pasted before save (create + edit)
@@ -990,15 +1158,16 @@ export default function CreateMeetingPanel({
   const [formData, setFormData] = useState(EMPTY_FORM);
 
   const searchRef = useRef<HTMLInputElement>(null);
+  const agendaRef = useRef<HTMLTextAreaElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const isEditMode = !!editSource;
   const editingId: string | null = editSource?.id ?? null;
 
-  const inputCls = 'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-violet-400 focus:ring-4 focus:ring-violet-500/10';
+  const inputCls = 'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-royal-400 focus:ring-4 focus:ring-royal-500/10';
   const inputErr = 'border-rose-300 focus:border-rose-400 focus:ring-rose-500/10';
 
-  const miniNumCls = 'w-14 rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-center text-sm font-semibold tabular-nums text-slate-800 outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-500/10';
+  const miniNumCls = 'w-14 rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-center text-sm font-semibold tabular-nums text-slate-800 outline-none transition focus:border-royal-400 focus:ring-2 focus:ring-royal-500/10';
 
   const dateMarks = useMemo(() => {
     const s = new Set<string>(markedDates ?? []);
@@ -1115,7 +1284,7 @@ export default function CreateMeetingPanel({
         meeting_date: '',
         status: 'Scheduled', status_flag: 'Scheduled',
         follow_up_date: '', follow_up_notes: '',
-        gcal_event_id: '', gcal_link: '', meet_link: '',
+        gcal_event_id: '', gcal_link: '', meet_link: '', sender: '',
         /* caller-supplied fields, e.g. date + city from the "met before" popup */
         ...(duplicateFrom.__prefill || {}),
       }));
@@ -1125,10 +1294,14 @@ export default function CreateMeetingPanel({
       setExistingDocs([]); initialDocsRef.current = [];
     } else {
       resetForm();
-      if (resolvedDefaultDate && !isPastISODate(resolvedDefaultDate)) {
-        setFormData((prev) => ({ ...prev, meeting_date: resolvedDefaultDate }));
-      }
+      /* nothing is chosen for the person: type, date, time, duration and priority stay empty until
+         they pick them — only a day they clicked (calendar / "new meeting on this day") is kept */
+      const askedDate = resolvedDefaultDate && !isPastISODate(resolvedDefaultDate) ? resolvedDefaultDate : '';
+      if (askedDate) setFormData((prev) => ({ ...prev, meeting_date: askedDate }));
+      autoTimeRef.current = 'done'; // no first-free-slot suggestion
     }
+    baselineRef.current = null;
+    setConfirmClose(false);
     lastLoadedKeyRef.current = key;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, editingId, editSource, resolvedDefaultDate, duplicateFrom]);
@@ -1159,7 +1332,7 @@ export default function CreateMeetingPanel({
     if (focusSection !== 'followup' || focusDoneRef.current) return;
     if (editSource && !(formData.officer_name || formData.agenda || formData.meeting_date)) return; // still loading
     focusDoneRef.current = true;
-    goStep(2);
+    setShowMoreDetails(true);
     setFlashFollowUp(true);
     const scroll = setTimeout(() => document.getElementById('cmp-sec-followup')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
     const unflash = setTimeout(() => setFlashFollowUp(false), 2600);
@@ -1249,17 +1422,24 @@ export default function CreateMeetingPanel({
 
   useEffect(() => {
     if (!isOpen) return;
-    const t = setTimeout(() => searchRef.current?.focus(), 250);
+    // new meeting → straight into the agenda (the first field); editing → the participant search
+    const t = setTimeout(() => (editSource ? searchRef.current : agendaRef.current)?.focus(), 250);
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
     // while the "create officer / contact" panel is on top, Escape belongs to it
-    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape' && !newPersonType) onClose(); };
+    const handler = (e: KeyboardEvent) => {
+      if (newPersonType) return;
+      if (e.key === 'Escape') { e.preventDefault(); requestCloseRef.current(); }
+      // Ctrl / ⌘ + Enter saves from anywhere in the form
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submitRef.current(); }
+    };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [isOpen, onClose, newPersonType]);
+  }, [isOpen, newPersonType]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -1272,7 +1452,7 @@ export default function CreateMeetingPanel({
 
   const syncDurationUI = (durationValue: string) => {
     const n = Number(durationValue);
-    if (durationValue && n > 0 && !PRESET_DURATIONS.includes(n)) {
+    if (durationValue && n > 0 && !DURATION_CHOICES.includes(n)) {
       setIsCustomMode(true);
       setCustomHours(String(Math.floor(n / 60)));
       setCustomMinutes(String(n % 60));
@@ -1337,11 +1517,15 @@ export default function CreateMeetingPanel({
       follow_up_notes: m.follow_up_notes || '',
       send_invite: m.send_invite ?? EMPTY_FORM.send_invite,
       sync_gcal: m.sync_gcal ?? EMPTY_FORM.sync_gcal,
-      video_call: videoPlatform(m.meet_link) === 'zoom' ? 'zoom' : (m.add_meet ?? true) ? 'meet' : 'none',
+      video_call: videoPlatform(m.meet_link) === 'zoom' ? 'zoom'
+        : m.meet_link && videoPlatform(m.meet_link) === 'none' ? 'link'
+        : (m.add_meet ?? true) ? 'meet' : 'none',
+      video_link: m.meet_link && videoPlatform(m.meet_link) === 'none' ? String(m.meet_link) : '',
       created_by: m.created_by || '',
       meet_link: m.meet_link || '',
       gcal_event_id: m.gcal_event_id || '',
       gcal_link: m.gcal_link || '',
+      sender: m.sender || '',
       city: m.city || '',
     });
 
@@ -1377,6 +1561,7 @@ export default function CreateMeetingPanel({
     setExtraOfficers(savedExtras);
     setExtraSearch('');
     setShowOfficerEdit(false);
+    setShowPlace(Boolean(m.meeting_place || m.location || m.city));
     setShowMoreDetails(Boolean(
       savedExtras.length || m.attendees || m.follow_up_date || m.followup_date || m.follow_up_notes ||
       m.meet_link || m.gcal_link || m.send_invite || m.sync_gcal || m.add_meet,
@@ -1395,6 +1580,7 @@ export default function CreateMeetingPanel({
   }
 
   function resetForm() {
+    setQuickText(''); setQuickResult(null); setQuickPicked([]); setQuickRemote([]); setQuickCaret(0);
     setFormData(EMPTY_FORM);
     setExtrasOpen(false);
     loadedFollowUpRef.current = '';
@@ -1408,6 +1594,7 @@ export default function CreateMeetingPanel({
     setAttendeeList([]);
     setAttendeeInput('');
     setShowMoreDetails(false);
+    setShowPlace(false);
     setShowOfficerEdit(false);
     syncDurationUI('');
     setErrors({});
@@ -1506,6 +1693,54 @@ export default function CreateMeetingPanel({
     return () => { cancelled = true; };
   }, [isOpen, pastMeetings]);
   const allMeetings = pastMeetings ?? loadedMeetings;
+
+  /* ---- quick add: the name dropdown ("@" + name, or just a name) ---- */
+  const metIds = useMemo(
+    () => new Set((allMeetings ?? []).map((m: { officer_id?: string }) => String(m.officer_id || '')).filter(Boolean)),
+    [allMeetings],
+  );
+  const employeeIds = useMemo(() => new Set(employees.map((e) => e.id)), [employees]);
+  const quickQuery = useMemo(
+    () => nameQuery(quickText, quickCaret, quickPicked.map((p) => p.o.name)),
+    [quickText, quickCaret, quickPicked],
+  );
+  const quickSuggestions = useMemo(() => {
+    if (!quickQuery) return [] as Officer[];
+    const pool = mergeOfficers(mergeOfficers(mergeOfficers(officers, quickRemote), associates), employees);
+    // just "@": the people met before, so the usual ones are one tap away
+    if (!quickQuery.query) return pool.filter((o) => metIds.has(o.id)).slice(0, 8);
+    return suggestPeople(quickQuery.query, pool, metIds, 8);
+  }, [quickQuery, officers, quickRemote, associates, employees, metIds]);
+  /* only a first page of each service is loaded — search the full directory for what is typed */
+  const quickSearch = quickQuery?.query
+    ? quickQuery.query.split(' ').sort((a, b) => b.length - a.length)[0]
+    : '';
+  useEffect(() => {
+    if (quickSearch.length < 2) return;
+    let cancelled = false;
+    const t = setTimeout(async () => {
+      const found = (await Promise.all(OFFICER_SERVICES.map((sv) =>
+        pb.collection(OFFICER_COLLECTION[sv]).getList(1, 8, { filter: officerSearchFilter(quickSearch), requestKey: null })
+          .then((res) => res.items.map((o) => mapOfficer(o, sv)))
+          .catch(() => [] as Officer[])))).flat();
+      if (!cancelled && found.length) setQuickRemote((prev) => mergeOfficers(found, prev).slice(0, 200));
+    }, 250);
+    return () => { cancelled = true; clearTimeout(t); };
+  }, [quickSearch]);
+
+  /* a name picked from the dropdown goes into the line as "@Full Name"; Fill in adds them to the meeting */
+  const pickQuickPerson = (o: Officer): number => {
+    const q = quickQuery;
+    if (!q) return quickCaret;
+    const insert = `@${o.name} `;
+    const next = quickText.slice(0, q.start) + insert + quickText.slice(q.end).replace(/^\s+/, '');
+    setQuickText(next);
+    setQuickPicked((p) => (p.some((x) => x.o.id === o.id) ? p : [...p, { o, emp: employeeIds.has(o.id) }]));
+    const caret = q.start + insert.length;
+    setQuickCaret(caret);
+    setQuickResult(null);
+    return caret;
+  };
 
   /* dots on the follow-up calendar: days that already have meetings or follow-ups */
   const followUpMarks = useMemo(() => {
@@ -1612,15 +1847,31 @@ export default function CreateMeetingPanel({
     : [];
 
   const applySuggestion = (s: SlotSuggestion) => {
+    autoTimeRef.current = 'done'; setAutoTime(false);
     setFormData((prev) => ({ ...prev, meeting_date: s.date, meeting_time: s.time }));
     setErrors((p) => ({ ...p, date: '', time: '' }));
     setSubmitError(null);
   };
 
+  /* new meeting: fill in the first free slot of the day once its meetings are loaded — the time
+     stays a suggestion (it follows the date) until a time is picked */
+  useEffect(() => {
+    if (!isOpen || autoTimeRef.current !== 'pending' || !formData.meeting_date) return;
+    if (busy.loadedFor !== formData.meeting_date || busy.loading) return;
+    const dur = Number(formData.duration) || 30;
+    const pick = busy.suggest(suggestFrom(formData.meeting_date), dur, 1)[0];
+    autoTimeRef.current = 'auto';
+    if (!pick) return; // nothing free today or tomorrow — leave it to the person
+    setAutoTime(true);
+    setFormData((prev) => ({ ...prev, meeting_date: pick.date, meeting_time: pick.time }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, formData.meeting_date, busy.loadedFor, busy.loading]);
+
   /* ---------------- handlers ---------------- */
 
   const handleMeetingTypeChange = (v: string) => {
     if (formData.meeting_type === v) return;
+    rememberMeetingType(v);
     setSelectedOfficer(null);
     setShowOfficerEdit(false);
     setExtraOfficers([]);
@@ -1683,13 +1934,158 @@ export default function CreateMeetingPanel({
     setTimeout(() => searchRef.current?.focus(), 50);
   };
 
+  /* several people per meeting: the first one picked is the main participant, the rest go with them */
+  const pickedPeople = useMemo(
+    () => [...(selectedOfficer ? [selectedOfficer] : []), ...extraOfficers.filter((o) => o.id !== selectedOfficer?.id)],
+    [selectedOfficer, extraOfficers],
+  );
+  const pickedIds = useMemo(() => new Set(pickedPeople.map((o) => o.id).filter(Boolean)), [pickedPeople]);
+  const togglePerson = (o: Officer) => {
+    const keepSearch = officerSearch; // stay on the same search so more people can be picked from it
+    if (!pickedIds.has(o.id)) {
+      if (!selectedOfficer) { handleSelectOfficer(o); setOfficerSearch(keepSearch); }
+      else setExtraOfficers((p) => (p.some((x) => x.id === o.id) ? p : [...p, o]));
+      setDirectoryOpen(false); setOfficerSearch(''); // picked → the list folds away; typing in the search opens it again
+      return;
+    }
+    if (selectedOfficer?.id === o.id) {
+      const [next, ...rest] = extraOfficers.filter((x) => x.id !== o.id);
+      if (next) { handleSelectOfficer(next); setExtraOfficers(rest); setOfficerSearch(keepSearch); }
+      else { handleClearOfficer(); setOfficerSearch(keepSearch); }
+    } else {
+      setExtraOfficers((p) => p.filter((x) => x.id !== o.id));
+    }
+  };
+  useEffect(() => { if (pickedPeople.length === 0) setDirectoryOpen(true); }, [pickedPeople.length]);
+  const directoryShown = pickedPeople.length === 0 || directoryOpen;
+  /* Internal meetings — everyone in the office (or everyone the search found) in one tap */
+  const allPicked = filteredOfficersAll.length > 0 && filteredOfficersAll.every((o) => pickedIds.has(o.id));
+  const selectAllPeople = () => {
+    const keepSearch = officerSearch;
+    const add = filteredOfficersAll.filter((o) => !pickedIds.has(o.id));
+    if (!selectedOfficer) {
+      const [first, ...rest] = add;
+      if (!first) return;
+      handleSelectOfficer(first);
+      setOfficerSearch(keepSearch);
+      setExtraOfficers((p) => [...p, ...rest]);
+    } else {
+      setExtraOfficers((p) => [...p, ...add]);
+    }
+  };
+  const clearPeople = () => {
+    setExtraOfficers([]);
+    setShowAllPicked(false);
+    handleClearOfficer();
+  };
+  const unselectShown = () => {
+    if (filteredOfficersAll.length === pickedPeople.length) { clearPeople(); return; }
+    const shown = new Set(filteredOfficersAll.map((o) => o.id));
+    const keep = pickedPeople.filter((o) => !shown.has(o.id));
+    const keepSearch = officerSearch;
+    if (!keep.length) { clearPeople(); return; }
+    if (selectedOfficer && shown.has(selectedOfficer.id)) { handleSelectOfficer(keep[0]); setOfficerSearch(keepSearch); setExtraOfficers(keep.slice(1)); }
+    else setExtraOfficers((p) => p.filter((o) => !shown.has(o.id)));
+  };
+
+
+  const applyQuickAdd = async () => {
+    const text = quickText.trim();
+    if (!text || quickBusy) return;
+    /* people picked from the dropdown ("@Name") — the rest of the line is read for date, time, … */
+    const names = mentionedNames(text, quickPicked.map((p) => p.o.name));
+    const picks = names.map((n) => quickPicked.find((p) => p.o.name === n)!).filter(Boolean);
+    const r = parseQuickAdd(picks.length ? stripMentions(text, names) : text.replace(/@/g, ' '));
+    const filled: string[] = [];
+    const missing: string[] = [];
+    let note = '';
+    setQuickBusy(true);
+    try {
+      if (picks.length) {
+        // External as soon as one officer / contact / associate is in it; employees then go along with them
+        const external = picks.some((p) => !p.emp);
+        const ordered = external ? [...picks.filter((p) => !p.emp), ...picks.filter((p) => p.emp)] : picks;
+        const type = external ? 'External' : 'Internal';
+        if (formData.meeting_type !== type) handleMeetingTypeChange(type);
+        const [main, ...rest] = ordered.map((p) => p.o);
+        setOfficers((prev) => mergeOfficers(prev, ordered.filter((p) => !p.emp && !p.o.kind).map((p) => p.o)));
+        handleSelectOfficer(main);
+        setExtraOfficers(rest);
+        setDirectoryOpen(false); setOfficerSearch(''); // picked → the list below folds away; type in its search to add more
+        filled.push(...ordered.map((p) => p.o.name));
+      } else if (r.person) {
+        const met = new Set((allMeetings ?? []).map((m: { officer_id?: string }) => String(m.officer_id || '')).filter(Boolean));
+        const emp = matchPerson(r.person, employees, met);
+        let ext = matchPerson(r.person, [...officers, ...associates], met);
+        if (!ext.length && !(r.internal && emp.length)) {
+          const found = (await Promise.all(OFFICER_SERVICES.map((sv) =>
+            pb.collection(OFFICER_COLLECTION[sv]).getList(1, 10, { filter: officerSearchFilter(r.person), requestKey: null })
+              .then((res) => res.items.map((o) => mapOfficer(o, sv)))
+              .catch(() => [] as Officer[])))).flat();
+          if (found.length) {
+            setOfficers((prev) => mergeOfficers(prev, found));
+            ext = matchPerson(r.person, found, met);
+          }
+        }
+        const internal = !!r.internal || (!ext.length && emp.length > 0);
+        const list = internal ? emp : ext;
+        const person = list[0];
+        if (person) {
+          const type = internal ? 'Internal' : 'External';
+          if (formData.meeting_type !== type) handleMeetingTypeChange(type);
+          handleSelectOfficer(person);
+          setDirectoryOpen(false); setOfficerSearch(''); // picked → the list below folds away
+          filled.push(person.name);
+          if (list.length > 1) {
+            note = `${list.length} people match “${r.person}” — picked ${person.name}${met.has(person.id || '') ? ' (met before)' : ''}. Not right? Change it below.`;
+          }
+        } else {
+          missing.push(`no one called “${r.person}” — pick below`);
+          if (!selectedOfficer) setOfficerSearch(r.person); // the list below is already searched for it
+        }
+      } else if (r.internal && formData.meeting_type !== 'Internal') {
+        handleMeetingTypeChange('Internal');
+      }
+
+      const date = r.date && !isPastISODate(r.date) ? r.date : undefined;
+      setFormData((prev) => ({
+        ...prev,
+        ...(date ? { meeting_date: date } : {}),
+        ...(r.time ? { meeting_time: r.time } : {}),
+        ...(r.duration ? { duration: String(r.duration) } : {}),
+        ...(r.place ? { meeting_place: r.place } : {}),
+        ...(r.city ? { city: r.city } : {}),
+        ...(r.priority ? { priority: r.priority } : {}),
+        ...(r.agenda ? { agenda: r.agenda.slice(0, AGENDA_MAX) } : {}),
+        ...(r.online ? { video_call: 'meet' as VideoPlatform } : {}),
+      }));
+      if (r.duration) syncDurationUI(String(r.duration));
+      if (r.place || r.city) setShowPlace(true); // show what the sentence filled in
+      if (r.time) { autoTimeRef.current = 'done'; setAutoTime(false); } // the sentence named a time
+      else if (date && autoTimeRef.current === 'auto') autoTimeRef.current = 'pending'; // a new day → its first free slot
+      if (date) filled.push(prettyDate(date));
+      if (r.time) filled.push(r.time);
+      if (r.duration) filled.push(formatDuration(r.duration));
+      if (r.place) filled.push(r.place);
+      if (r.city) filled.push(r.city);
+      if (r.priority) filled.push(`${r.priority} priority`);
+      if (r.online) filled.push('Google Meet');
+      if (r.agenda) filled.push(`“${r.agenda}”`);
+      if (r.date && !date) missing.push('that date has passed');
+      if (!date && !formData.meeting_date) missing.push('date');
+      if (!r.time && !formData.meeting_time) missing.push('time');
+      setErrors({});
+      setSubmitError(null);
+      setQuickResult({ filled, missing, note });
+    } finally {
+      setQuickBusy(false);
+    }
+  };
+
   const handleAddExtraOfficer = (officer: Officer) => {
     setExtraOfficers((p) => (p.some((x) => x.id === officer.id) ? p : [...p, officer]));
     setExtraSearch('');
   };
-
-  const handleRemoveExtraOfficer = (officer: Officer) =>
-    setExtraOfficers((p) => p.filter((x) => x.id !== officer.id));
 
   /* a batchmate picked from the Batchmates card — load the full record so the invite has their e-mail */
   const handleAddBatchmate = async (b: BatchOfficer) => {
@@ -1720,6 +2116,7 @@ export default function CreateMeetingPanel({
       return;
     }
     setFormData((prev) => ({ ...prev, meeting_date: value }));
+    if (autoTimeRef.current === 'auto') autoTimeRef.current = 'pending'; // the suggested time follows the day
     setErrors((p) => ({
       ...p, date: '',
       time: isPastTimeToday(value, formData.meeting_time) ? PAST_TIME_MSG : '',
@@ -1727,6 +2124,7 @@ export default function CreateMeetingPanel({
   };
 
   const handleTimeChange = (value: string) => {
+    autoTimeRef.current = 'done'; setAutoTime(false);
     setFormData((prev) => ({ ...prev, meeting_time: value }));
     setErrors((p) => ({
       ...p,
@@ -1743,7 +2141,7 @@ export default function CreateMeetingPanel({
 
   const handleOpenCustom = () => {
     const n = Number(formData.duration);
-    if (n > 0 && !PRESET_DURATIONS.includes(n)) {
+    if (n > 0 && !DURATION_CHOICES.includes(n)) {
       setCustomHours(String(Math.floor(n / 60)));
       setCustomMinutes(String(n % 60));
     } else { setCustomHours(''); setCustomMinutes(''); }
@@ -1775,7 +2173,7 @@ export default function CreateMeetingPanel({
   };
 
   const handlePlace = (v: string) => {
-    setFormData((prev) => ({ ...prev, meeting_place: v }));
+    setFormData((prev) => ({ ...prev, meeting_place: prev.meeting_place === v ? '' : v })); // tap again to clear
     if (errors.place) setErrors((p) => ({ ...p, place: '' }));
   };
 
@@ -1786,16 +2184,6 @@ export default function CreateMeetingPanel({
     setFormData((prev) => ({ ...prev, follow_up_date: v }));
     if (errors.follow_up) setErrors((p) => ({ ...p, follow_up: '' }));
   };
-
-  const addAttendee = () => {
-    const v = attendeeInput.trim();
-    if (!v) return;
-    if (!attendeeList.includes(v)) setAttendeeList((p) => [...p, v]);
-    setAttendeeInput('');
-  };
-
-  const removeAttendee = (a: string) =>
-    setAttendeeList((p) => p.filter((x) => x !== a));
 
   const meetingFileUrl = (filename: string) => {
     if (!filename || !editingId) return '';
@@ -1859,17 +2247,29 @@ export default function CreateMeetingPanel({
   async function runAutomations(recId: string, payload: Record<string, any>, before: { slot: string; status: string } | null = null) {
     const failures: string[] = [];
     /* Which email the participants get (lib/emailTemplates):
-         status changed to Cancelled → cancellation · to Completed → thank-you
+         status changed to Cancelled → cancellation · to Completed → thank-you (below, via syncStatusChange)
          date / time changed         → "meeting rescheduled" (with the old slot)
          otherwise                   → the invitation */
     const statusChanged = !!before && before.status !== payload.status;
-    const statusMail = !formData.send_invite || !statusChanged ? null
-      : /^cancel/i.test(payload.status) ? 'cancelled' as const
-      : /^complet/i.test(payload.status) ? 'thanks' as const : null;
     const [prevDate = '', prevTime = ''] = (before?.slot || '').split('|');
     const rescheduled = !!before?.slot && (prevDate !== payload.meeting_date || prevTime !== payload.meeting_time);
     const mailTemplate = rescheduled ? { template: 'rescheduled', previous: { date: prevDate, time: prevTime } } : {};
-    const wantInvite = formData.send_invite && !statusMail && !/^(cancel|complet)/i.test(payload.status);
+    const wantInvite = formData.send_invite && !/^(cancel|complet)/i.test(payload.status);
+
+    /* Status changed to Cancelled / Completed → exactly what the quick status change does
+       (lib/meetingStatusSync): cancelled removes the Google event + Zoom meeting and emails the
+       cancellation; completed emails the thank-you. Nothing is re-synced to the calendar. */
+    if (statusChanged && /^(cancel|complet)/i.test(payload.status)) {
+      const problems: string[] = [];
+      const was = {
+        ...payload, id: recId,
+        status: before!.status, status_flag: before!.status, // the status it had — syncStatusChange checks it
+        gcal_event_id: formData.gcal_event_id || '', meet_link: formData.meet_link || '', sender: formData.sender || '',
+      };
+      await syncStatusChange(was, { status: /^cancel/i.test(payload.status) ? 'cancelled' : 'completed' },
+        (msg, type) => { if (type === 'error') problems.push(msg); else showToast(msg, 'success'); });
+      return problems;
+    }
 
     const isEmail = (e: string) => /^\S+@\S+\.\S+$/.test(e);
     const primaryEmail = (formData.email || '').trim().toLowerCase();
@@ -1896,6 +2296,7 @@ export default function CreateMeetingPanel({
     const prevZoom = videoPlatform(prevLink) === 'zoom';
     const wantMeet = googleOn && formData.video_call === 'meet';
     let meetLink = formData.video_call !== 'none' && videoPlatform(prevLink) === formData.video_call ? prevLink : '';
+    if (formData.video_call === 'link') meetLink = formData.video_link.trim(); // their own link — goes in the event and the emails
     let primaryInvited = false;
     let gcalEvent: { uid?: string; organizer?: string; sequence?: number } | undefined; // the Google event the invites answer into
     const notDelivered: string[] = []; // invite emails that couldn't be sent
@@ -1904,6 +2305,7 @@ export default function CreateMeetingPanel({
     if (formData.video_call === 'zoom' && zoomOn) {
       try {
         const r = await postJSON('/api/zoom', {
+          meetingId: recId, // the server only moves the Zoom meeting saved on this record
           agenda: payload.agenda,
           date: payload.meeting_date,
           time: payload.meeting_time,
@@ -1931,6 +2333,12 @@ export default function CreateMeetingPanel({
     }
     const zoomLink = videoPlatform(meetLink) === 'zoom' ? meetLink : '';
 
+    /* 1a) calendar sync switched off for a meeting that has an event → take the event out of
+           Google, so it can't stay at an old date / time */
+    if (googleOn && formData.gcal_event_id && !formData.sync_gcal && !wantMeet) {
+      await removeGoogleEvent({ id: recId, gcal_event_id: formData.gcal_event_id, sender: formData.sender }, { notify: false });
+    }
+
     /* 1) Google Calendar / Meet (+ email to the primary officer) */
     if (googleOn && (formData.sync_gcal || wantMeet)) {
       try {
@@ -1949,7 +2357,7 @@ export default function CreateMeetingPanel({
           syncCalendar: formData.sync_gcal,
           gcalEventId: formData.gcal_event_id || '',
           existingMeetLink: wantMeet ? meetLink : '',
-          videoLink: zoomLink, // a Zoom link goes into the event and the email instead of Meet
+          videoLink: zoomLink || (formData.video_call === 'link' ? meetLink : ''), // a Zoom / own link goes into the event and the email instead of Meet
           guests: otherParticipants, // the added participants are on the event too
           ...sendAs.payload, // sender account, "on behalf of", the From name
           ...mailTemplate, // after a date / time change → the "rescheduled" email
@@ -1963,6 +2371,7 @@ export default function CreateMeetingPanel({
 
         const update: Record<string, string> = {};
         if (r.eventId) update.gcal_event_id = r.eventId;
+        if (r.eventId && r.sender && r.sender !== formData.sender) update.sender = r.sender; // the account holding the event
         if (r.htmlLink) update.gcal_link = r.htmlLink;
         if (wantMeet && r.meetLink) update.meet_link = r.meetLink;
         if (Object.keys(update).length) {
@@ -2021,21 +2430,6 @@ export default function CreateMeetingPanel({
       }
     }
 
-    /* 2b) Cancelled / Completed → the cancellation or thank-you email to everyone with an email address */
-    if (statusMail && allEmails.length) {
-      try {
-        const r = await postJSON('/api/meeting-email', {
-          kind: statusMail,
-          meeting: { ...payload, id: recId, meet_link: meetLink || formData.meet_link || '' },
-          ...sendAs.payload,
-        }, 120_000);
-        if (r?.failed?.length) failures.push(`Not delivered to ${r.failed.join(', ')}`);
-      } catch (err: any) {
-        console.warn('[meeting-email]', err);
-        failures.push(err?.message || (statusMail === 'cancelled' ? 'The cancellation email couldn’t be sent' : 'The thank-you email couldn’t be sent'));
-      }
-    }
-
     /* 3) "Meeting ready — share it": the Meet / Zoom link to copy, and everyone who did NOT get
           the email (no email, a malformed one, or not delivered) — each with a WhatsApp button */
     const manual: ManualShare[] = [];
@@ -2067,24 +2461,6 @@ export default function CreateMeetingPanel({
     }, 60);
   }
 
-  function handleNext() {
-    const e: Record<string, string> = {};
-    if (!formData.meeting_type) e.meeting_type = 'Please choose Internal or External.';
-    if (!selectedOfficer?.name && !formData.officer_name) e.officer = 'Please choose a participant or add one manually.';
-    if (!e.officer && participantProblem()) e.officer = participantProblem();
-    const agendaProblem = textError(formData.agenda, { label: 'Agenda' });
-    if (agendaProblem) e.agenda = agendaProblem === 'Agenda is required.' ? 'Please enter the agenda.' : agendaProblem;
-    if (Object.keys(e).length) {
-      setErrors((p) => ({ ...p, ...e }));
-      setSubmitError(null);
-      scrollToSection(Object.keys(e)[0]);
-      return;
-    }
-    setErrors({});
-    setSubmitError(null);
-    goStep(2);
-  }
-
   async function handleSubmit() {
     if (savingRef.current) return;
     const e: Record<string, string> = {};
@@ -2096,8 +2472,10 @@ export default function CreateMeetingPanel({
     if (!formData.meeting_date) e.date = 'Please pick a date.';
     if (!formData.meeting_time) e.time = 'Please pick a time.';
     if (!formData.duration) e.duration = 'Please set a duration.';
-    if (!formData.meeting_place) e.place = 'Please choose where this meeting happens.';
     if (!formData.priority) e.priority = 'Please set a priority.';
+    if (formData.video_call === 'link' && !/^https?:\/\/\S+\.\S+/i.test(formData.video_link.trim())) {
+      e.video = 'Paste the full meeting link, starting with https://';
+    }
     if (
       formData.follow_up_date &&
       formData.follow_up_date !== loadedFollowUpRef.current &&
@@ -2117,7 +2495,8 @@ export default function CreateMeetingPanel({
         ? 'This time slot is already booked.'
         : 'Please fix the highlighted fields.');
       const firstKey = Object.keys(e)[0];
-      if (firstKey === 'meeting_type' || firstKey === 'officer' || firstKey === 'agenda') goStep(1);
+      if (firstKey === 'follow_up' || firstKey === 'video') setShowMoreDetails(true);
+      if (firstKey === 'place') setShowPlace(true);
       scrollToSection(firstKey);
       return;
     }
@@ -2169,6 +2548,7 @@ export default function CreateMeetingPanel({
         send_invite: formData.send_invite,
         sync_gcal: googleOn && formData.sync_gcal,
         add_meet: googleOn && formData.video_call === 'meet',
+        ...(formData.video_call === 'link' ? { meet_link: formData.video_link.trim() } : {}),
         created_by: formData.created_by,
         city: formData.city.trim(),
       };
@@ -2206,9 +2586,12 @@ export default function CreateMeetingPanel({
       /* The meeting is saved — close right away. Google Calendar / Meet and the
          invite emails can take several seconds, so they finish in the background
          and report back with a second toast (the list picks up the Meet link live). */
+      const statusNow = String(payload.status || '');
       const hasAutomations = (googleOn && (formData.sync_gcal || formData.video_call === 'meet')) || formData.send_invite
         || formData.video_call !== 'meet' && !!formData.meet_link // switched the video call / removed it
-        || (zoomOn && formData.video_call === 'zoom');
+        || (zoomOn && formData.video_call === 'zoom')
+        || (googleOn && !!formData.gcal_event_id) // an existing event: moved, or removed when sync is off
+        || (!!editingId && originalStatusRef.current !== statusNow && /^(cancel|complet)/i.test(statusNow)); // cancelled / held
       showToast(
         `${editingId ? 'Meeting updated' : 'Meeting created'}${hasAutomations ? ' — calendar & invites are being sent in the background' : ''}`,
         'success',
@@ -2244,6 +2627,40 @@ export default function CreateMeetingPanel({
     }
   }
 
+  /* ---------------- leaving without saving ---------------- */
+
+  /* what the person has entered — a suggested time doesn't count until it's picked */
+  const formSnapshot = () => JSON.stringify({
+    f: { ...formData, meeting_time: autoTime ? '' : formData.meeting_time },
+    o: selectedOfficer ? selectedOfficer.id || selectedOfficer.name : '',
+    x: extraOfficers.map((o) => o.id),
+    a: attendeeList, p: pendingDocs.map((d) => d.name), e: existingDocs, q: quickText.trim(),
+  });
+  /* the form as it was right before the first click / key press in it */
+  const noteBaseline = () => { if (baselineRef.current === null) baselineRef.current = formSnapshot(); };
+  const isDirty = () => baselineRef.current !== null && baselineRef.current !== formSnapshot();
+
+  /* Esc, the ✕, Cancel or a click outside: closes straight away — or asks first when something
+     was entered, so a stray click never throws a half-filled meeting away */
+  const requestClose = () => {
+    if (loading) return;
+    if (confirmClose || !isDirty()) { setConfirmClose(false); onClose(); return; }
+    setConfirmClose(true);
+  };
+  const requestCloseRef = useRef(requestClose);
+  requestCloseRef.current = () => {
+    if (confirmClose) { setConfirmClose(false); return; } // Esc on the question = keep editing
+    requestClose();
+  };
+  const submitRef = useRef<() => void>(() => {});
+  submitRef.current = () => { if (!loading) void handleSubmit(); };
+
+  /* every field marked * is filled — the Create button turns full colour */
+  const ready = Boolean(
+    formData.agenda.trim() && formData.meeting_type && (selectedOfficer?.name || formData.officer_name)
+    && formData.meeting_date && formData.meeting_time && Number(formData.duration) > 0 && formData.priority,
+  );
+
   /* ---------------- render ---------------- */
 
   if (!isOpen) return null;
@@ -2252,36 +2669,26 @@ export default function CreateMeetingPanel({
     <div className="cmp-root">
       <Styles />
       {/* overlay */}
-      <div className="c-overlay fixed inset-0 z-[70] bg-slate-900/50 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="c-overlay fixed inset-0 z-[70] bg-slate-900/50 backdrop-blur-[2px]" onClick={requestClose} aria-hidden="true" />
 
       {/* panel */}
-      <div className="c-panel fixed right-0 top-0 z-[80] flex h-full w-full flex-col bg-slate-50 shadow-2xl sm:max-w-xl lg:max-w-2xl">
+      <div role="dialog" aria-modal="true" aria-labelledby="cmp-title"
+        onPointerDownCapture={noteBaseline} onKeyDownCapture={noteBaseline}
+        className="c-panel fixed right-0 top-0 z-[80] flex h-full w-full flex-col bg-slate-50 shadow-2xl sm:max-w-xl lg:max-w-2xl">
         {/* header */}
         <div className="flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-3.5 sm:px-5">
-          {step === 2 ? (
-            <button type="button" onClick={() => goStep(1)}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700">
-              <ArrowLeft className="h-4 w-4" />
-            </button>
-          ) : (
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-violet-600">
-              <Sparkles className="h-4 w-4" />
-            </span>
-          )}
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-royal-100 text-royal-600">
+            <Sparkles className="h-4 w-4" />
+          </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-bold text-slate-900">
+            <h2 id="cmp-title" className="truncate text-sm font-bold text-slate-900">
               {isEditMode ? 'Edit meeting' : duplicateFrom?.id ? 'New meeting (copy)' : 'Create meeting'}
-            </p>
+            </h2>
             <p className="truncate text-[11px] text-slate-400">
-              {step === 1 ? 'Who is it with & what about?' : 'Date, time & details'}
+              {isEditMode ? 'Change anything, then save' : 'Fill in the details below, or type it in one line'}
             </p>
           </div>
-          <div className="flex shrink-0 items-center gap-1">
-            {[1, 2].map((s) => (
-              <span key={s} className={`h-1.5 rounded-full transition-all ${step === s ? 'w-5 bg-violet-600' : 'w-1.5 bg-slate-200'}`} />
-            ))}
-          </div>
-          <button type="button" onClick={onClose} aria-label="Close" data-tooltip="Close  ·  Esc"
+          <button type="button" onClick={requestClose} aria-label="Close" data-tooltip="Close  ·  Esc"
             className="shrink-0 rounded-xl p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600">
             <X className="h-5 w-5" />
           </button>
@@ -2297,31 +2704,51 @@ export default function CreateMeetingPanel({
           )}
 
           {/* ============================ STEP 1 ============================ */}
-          {step === 1 && (
+          {/* quick add — type the meeting as one sentence; it fills the form */}
+          {!isEditMode && (
+            <QuickAddBar text={quickText} onText={setQuickText} onCaret={setQuickCaret} onApply={applyQuickAdd} busy={quickBusy} result={quickResult}
+              suggestions={quickSuggestions.map((o) => ({ ...o, met: metIds.has(o.id), employee: employeeIds.has(o.id) }))}
+              onPick={pickQuickPerson} mention={!!quickQuery?.mention} />
+          )}
+
+          {(
             <div className="space-y-4">
+              {/* agenda comes first */}
+              <div id="cmp-sec-agenda" className="c-fade-up">
+                <SectionHead icon={Edit2} title="Agenda" required />
+                <textarea
+                  ref={agendaRef}
+                  aria-label="Agenda"
+                  aria-invalid={!!errors.agenda}
+                  value={formData.agenda}
+                  onChange={(e) => {
+                    setFormData((prev) => ({ ...prev, agenda: e.target.value }));
+                    if (errors.agenda) setErrors((p) => ({ ...p, agenda: '' }));
+                  }}
+                  rows={2}
+                  maxLength={AGENDA_MAX}
+                  placeholder="What is this meeting about?"
+                  className={`${inputCls} resize-y ${errors.agenda ? inputErr : ''}`}
+                />
+                <FieldError message={errors.agenda} />
+              </div>
               {/* meeting type FIRST — decides the participant list */}
               <div id="cmp-sec-type" className="c-fade-up">
-                <SectionHead icon={Users} title="Who is this meeting with?" required
-                  sub="Internal shows employees · External shows officers" />
-                <div className="grid grid-cols-2 gap-2">
+                <SectionHead icon={Users} title="Who is this meeting with?" required />
+                <div role="radiogroup" aria-label="Meeting type" className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1">
                   {MEETING_TYPES.map((t) => {
                     const active = formData.meeting_type === t.value;
                     return (
-                      <button key={t.value} type="button"
+                      <button key={t.value} type="button" role="radio" aria-checked={active}
                         onClick={() => handleMeetingTypeChange(t.value)}
-                        className={`flex items-center gap-2.5 rounded-2xl border p-3 text-left transition-all duration-150 active:scale-[.98] ${
-                          active ? `${t.sel} ring-2 ring-violet-500/20` : 'border-slate-200 bg-white hover:border-slate-300'
+                        className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-left transition-all duration-150 active:scale-[.98] ${
+                          active ? 'bg-white shadow-sm ring-1 ring-slate-200' : 'text-slate-500 hover:text-slate-700'
                         }`}>
-                        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
-                          active ? `${t.txt} bg-white` : 'bg-slate-100 text-slate-400'
-                        }`}>
-                          <t.icon className="h-4 w-4" />
-                        </span>
+                        <t.icon className={`h-4 w-4 shrink-0 ${active ? t.txt : 'text-slate-400'}`} />
                         <span className="min-w-0">
-                          <span className={`block text-[13px] font-semibold ${active ? t.txt : 'text-slate-700'}`}>{t.value}</span>
-                          <span className="block truncate text-[11px] text-slate-400">{t.hint}</span>
+                          <span className={`block text-[13px] font-semibold ${active ? t.txt : ''}`}>{t.value}</span>
+                          <span className="block truncate text-[10.5px] text-slate-400">{t.value === 'Internal' ? 'Employees' : 'Officers & contacts'}</span>
                         </span>
-                        {active && <Check className={`ml-auto h-4 w-4 shrink-0 ${t.txt}`} />}
                       </button>
                     );
                   })}
@@ -2332,166 +2759,77 @@ export default function CreateMeetingPanel({
               {/* participant picker — pool depends on meeting type */}
               <div id="cmp-sec-officer" className="c-fade-up">
                 <SectionHead icon={User}
-                  title={!formData.meeting_type ? 'Participant' : isInternal ? 'Choose employee' : 'Choose officer'}
+                  title={!formData.meeting_type ? 'Participants' : isInternal ? 'Choose employees' : 'Choose officers'}
                   required
                   sub={!formData.meeting_type
                     ? 'Pick a meeting type above first'
-                    : isInternal ? 'People in your office' : 'IAS, IPS and other contacts'} />
+                    : isInternal ? 'Pick one or more people — or select everyone' : 'Pick one or more officers or contacts'} />
 
-                {!formData.meeting_type ? (
-                  <div className="c-fade-in flex flex-col items-center gap-2 rounded-2xl border border-dashed border-slate-200 py-8 text-center">
-                    <Users className="h-5 w-5 text-slate-300" />
-                    <p className="text-xs text-slate-400">Choose “Internal” or “External” above to see who you can add.</p>
-                  </div>
-                ) : !selectedOfficer ? (
+                {!formData.meeting_type ? null : (
                   <div key={`list-${formData.meeting_type}`} className="c-fade-in">
-                    {isExternal && (
-                      <div className="mb-2 flex flex-wrap gap-1.5">
-                        {(['All', ...OFFICER_SERVICES, 'Other', ...(associates.length ? ['Associates' as const] : [])] as const).map((t) => (
-                          <button key={t} type="button" onClick={() => setTypeFilter(t)}
-                            className={`rounded-full border px-3 py-1 text-[11px] font-semibold transition-all active:scale-95 ${
-                              typeFilter === t ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300'
-                            }`}>{t}</button>
-                        ))}
-                      </div>
-                    )}
-
-                    <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3.5 transition focus-within:border-violet-400 focus-within:ring-4 focus-within:ring-violet-500/10">
-                      <Search className="h-4 w-4 shrink-0 text-slate-400" />
-                      <input
-                        ref={searchRef}
-                        value={officerSearch}
-                        onChange={(e) => setOfficerSearch(e.target.value)}
-                        placeholder={`Search ${isInternal ? 'employees' : 'officers'} by name, designation…`}
-                        className="w-full bg-transparent py-2.5 text-sm outline-none placeholder:text-slate-400"
-                      />
-                    </div>
-
-                    <div className="mt-2">
-                      {participantLoading ? (
-                        <div className="flex items-center justify-center gap-2 py-8 text-sm text-slate-400">
-                          <Loader2 className="h-4 w-4 animate-spin" /> Loading {isInternal ? 'employees' : 'directory'}…
-                        </div>
-                      ) : filteredOfficers.length === 0 ? (
-                        <div className="rounded-2xl border border-dashed border-slate-200 py-8 text-center">
-                          <User className="mx-auto h-5 w-5 text-slate-300" />
-                          <p className="mt-1.5 text-xs text-slate-400">
-                            No {isInternal ? 'employees' : 'officers'} found{officerSearch ? ` for “${officerSearch}”` : ''}
-                          </p>
-                          {isExternal && (
-                            <>
-                              <p className="mt-3 text-[11px] font-semibold text-slate-600">Add them to the directory and continue:</p>
-                              <div className="mt-2 flex flex-wrap justify-center gap-1.5">
-                                {NEW_PERSON_OPTIONS
-                                  .filter((p) => typeFilter === 'All' || p.type === typeFilter)
-                                  .map((p) => (
-                                    <button key={p.type} type="button" onClick={() => createPerson(p.type, 'main')}
-                                      className="inline-flex items-center gap-1 rounded-full bg-royal-700 px-3 py-1.5 text-[11.5px] font-semibold text-white transition hover:bg-royal-800 active:scale-95">
-                                      <Plus className="h-3 w-3" /> {p.label}
-                                    </button>
-                                  ))}
-                              </div>
-                            </>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="nice-scroll max-h-72 space-y-1.5 overflow-y-auto pr-0.5">
-                          {filteredOfficers.map((o) => (
-                            <button key={o.id} type="button" onClick={() => handleSelectOfficer(o)}
-                              className="flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-white p-2.5 text-left transition-all hover:border-violet-300 hover:bg-violet-50/40 active:scale-[.99]">
-                              <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[11px] font-bold ${badgeOf(o).avatar}`}>
-                                {initialsOf(o.name || '?')}
-                              </span>
-                              <span className="min-w-0 flex-1">
-                                <span className="flex items-center gap-1.5">
-                                  <span className="truncate text-[13px] font-semibold text-slate-800">{o.name}</span>
-                                  {isExternal && (
-                                    <span className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[9px] font-bold ${badgeOf(o).chip}`}>
-                                      {labelOf(o)}
-                                    </span>
-                                  )}
-                                </span>
-                                <span className="block truncate text-[11px] text-slate-400">
-                                  {[o.designation, o.department].filter(Boolean).join(' · ') || '—'}
-                                </span>
-                              </span>
-                              <ChevronRight className="h-4 w-4 shrink-0 text-slate-300" />
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                      {officersTruncated && (
-                        <p className="mt-1.5 text-center text-[10px] text-slate-400">
-                          {isInternal
-                            ? `Showing first ${LIST_CAP} — type to search the full employee list`
-                            : `Showing a few of ${iasTotal.toLocaleString('en-IN')} officers — type a name, post, department or cadre to search them all`}
-                        </p>
-                      )}
-                      {iasSearching && !isInternal && (
-                        <p className="mt-1.5 flex items-center justify-center gap-1.5 text-[10px] text-slate-400">
-                          <Loader2 className="h-3 w-3 animate-spin" /> Searching the IAS directory…
-                        </p>
-                      )}
-
-                      {/* not in the list → create the officer / contact in the directory; it is selected on save */}
-                      {isExternal && filteredOfficers.length > 0 && (
-                        <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-dashed border-slate-300 px-3 py-2.5">
-                          <span className="text-[11px] font-semibold text-slate-500">Not in the list?</span>
-                          {NEW_PERSON_OPTIONS.map((p) => (
-                            <button key={p.type} type="button" onClick={() => createPerson(p.type, 'main')}
-                              className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition hover:border-violet-400 hover:text-violet-600 active:scale-95">
-                              <Plus className="h-3 w-3" /> {p.label}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ) : (
-                  /* selected participant card */
-                  <div className="rounded-2xl border border-violet-200 bg-violet-50/60 p-3">
-                    <div className="flex items-start gap-3">
-                      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-bold ${badgeOf(selectedOfficer).avatar}`}>
-                        {initialsOf(selectedOfficer.name || '?')}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5">
-                          <p className="truncate text-sm font-bold text-slate-900">{selectedOfficer.name || 'New contact'}</p>
-                          <span className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[9px] font-bold ${badgeOf(selectedOfficer).chip}`}>
-                            {labelOf(selectedOfficer)}
+                    {pickedPeople.length > 0 && (() => {
+                      const main = pickedPeople[0];
+                      const rest = pickedPeople.slice(1);
+                      return (
+                      <div className="mb-2 rounded-2xl border border-royal-200 bg-royal-50/60 p-2.5">
+                        <div className="flex items-center gap-3">
+                          <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[12px] font-bold ${badgeOf(main).avatar}`}>
+                            {initialsOf(main.name || '?')}
                           </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="flex items-center gap-1.5">
+                              <span className="truncate text-[14px] font-bold text-slate-900">{main.name || 'New contact'}</span>
+                              {isExternal && (
+                                <span className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[9px] font-bold ${badgeOf(main).chip}`}>{labelOf(main)}</span>
+                              )}
+                            </span>
+                            <span className="block truncate text-[11.5px] text-slate-500">
+                              {[main.designation || formData.designation, main.department || formData.department].filter(Boolean).join(' · ') || 'No designation'}
+                            </span>
+                          </span>
+                          <button type="button" onClick={() => setShowOfficerEdit((v) => !v)} aria-expanded={showOfficerEdit}
+                            className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition ${showOfficerEdit ? 'bg-white text-royal-700 ring-1 ring-royal-200' : 'text-slate-500 hover:bg-white hover:text-royal-700'}`}>
+                            <Edit2 className="h-3 w-3" /> Details
+                          </button>
+                          <button type="button" onClick={() => togglePerson(main)} aria-label={`Remove ${main.name}`} title="Remove"
+                            className="shrink-0 rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600">
+                            <X className="h-4 w-4" />
+                          </button>
                         </div>
-                        {formData.designation && <p className="truncate text-[11px] text-slate-500">{formData.designation}</p>}
-                        {selectedOfficer.kind === 'Associate' && !!selectedOfficer.details?.length && (
-                          <AssociateDetails id={selectedOfficer.id} details={selectedOfficer.details} open={openDetails === selectedOfficer.id} onToggle={setOpenDetails} />
-                        )}
-                        {(formData.contact_number || formData.email) && (
-                          <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
-                            {formData.contact_number && (
-                              <span className="flex items-center gap-1 text-[11px] text-slate-500">
-                                <Phone className="h-3 w-3" />{formData.contact_number}
-                              </span>
-                            )}
-                            {formData.email && (
-                              <span className="flex items-center gap-1 text-[11px] text-slate-500">
-                                <Mail className="h-3 w-3" />{formData.email}
-                              </span>
+                        {rest.length > 0 && (
+                          <div className="mt-2.5 border-t border-royal-200/70 pt-2">
+                            <div className="mb-1.5 flex items-center justify-between">
+                              <span className="text-[10px] font-bold uppercase tracking-wider text-royal-800/80">Also in this meeting · {rest.length}</span>
+                              <button type="button" onClick={clearPeople}
+                                className="text-[11px] font-semibold text-slate-500 transition hover:text-rose-600">Clear all</button>
+                            </div>
+                            <div className="flex flex-wrap gap-1.5">
+                              {(showAllPicked ? rest : rest.slice(0, 8)).map((o, i) => (
+                                <span key={`${o.id || o.name}-${i}`}
+                                  title={o.email ? `Gets their own invite at ${o.email}` : 'No email address — won’t receive the invite'}
+                                  className={`inline-flex items-center gap-1 rounded-full py-1 pl-2 pr-1 text-[11px] font-semibold ring-1 ring-inset ${
+                                    o.email ? 'bg-white text-slate-700 ring-royal-200' : 'bg-amber-50 text-amber-800 ring-amber-200'}`}>
+                                  {!o.email && <AlertCircle className="h-3 w-3 shrink-0 text-amber-500" />}
+                                  {o.name || 'New contact'}
+                                  <button type="button" onClick={() => togglePerson(o)} aria-label={`Remove ${o.name}`}
+                                    className="rounded-full p-0.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600">
+                                    <X className="h-3 w-3" />
+                                  </button>
+                                </span>
+                              ))}
+                              {rest.length > 8 && (
+                                <button type="button" onClick={() => setShowAllPicked((v) => !v)}
+                                  className="rounded-full px-2.5 py-1 text-[11px] font-semibold text-royal-700 transition hover:bg-white">
+                                  {showAllPicked ? 'Show less' : `+${rest.length - 8} more`}
+                                </button>
+                              )}
+                            </div>
+                            {formData.send_invite && rest.some((o) => !o.email) && (
+                              <p className="mt-1.5 text-[10px] text-amber-700">Marked people have no email, so they won’t get the invite.</p>
                             )}
                           </div>
                         )}
-                      </div>
-                      <div className="flex shrink-0 gap-1">
-                        <button type="button" onClick={() => setShowOfficerEdit((v) => !v)} title="Edit details"
-                          className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-white hover:text-violet-600">
-                          <Edit2 className="h-3.5 w-3.5" />
-                        </button>
-                        <button type="button" onClick={handleClearOfficer} title="Remove"
-                          className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-white hover:text-rose-600">
-                          <X className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                    {showOfficerEdit && (
+                        {showOfficerEdit && (
                       <div className="mt-3 grid grid-cols-1 gap-2 border-t border-stone-line pt-3 sm:grid-cols-2">
                         {OFFICER_EDIT_FIELDS.map((f) =>
                           f.key === 'contact_number' ? (
@@ -2511,15 +2849,156 @@ export default function CreateMeetingPanel({
                                 value={(formData as any)[f.key] ?? ''}
                                 onChange={(e) => handleOfficerField(f.key, e.target.value)}
                                 type={f.key === 'email' ? 'email' : 'text'}
-                                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-500/10"
+                                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 outline-none transition focus:border-royal-400 focus:ring-2 focus:ring-royal-500/10"
                               />
                             </label>
                           ),
                         )}
                       </div>
                     )}
+                      </div>
+                      );
+                    })()}
+                    {pickedPeople.length > 0 && directoryOpen && (
+                      <div className="mb-2 flex justify-end">
+                        <button type="button" onClick={() => { setDirectoryOpen(false); setOfficerSearch(''); }}
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 transition hover:text-royal-700">
+                          <ChevronDown className="h-3.5 w-3.5 rotate-180" /> Hide list
+                        </button>
+                      </div>
+                    )}
+                    {isExternal && directoryShown && (
+                      <div className="mb-2 flex flex-wrap gap-1.5">
+                        {(['All', ...OFFICER_SERVICES, 'Other', ...(associates.length ? ['Associates' as const] : [])] as const).map((t) => (
+                          <button key={t} type="button" onClick={() => setTypeFilter(t)}
+                            className={`rounded-full border px-3 py-1 text-[11px] font-semibold transition-all active:scale-95 ${
+                              typeFilter === t ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300'
+                            }`}>{t}</button>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3.5 transition focus-within:border-royal-400 focus-within:ring-4 focus-within:ring-royal-500/10">
+                      <Search className="h-4 w-4 shrink-0 text-slate-400" />
+                      <input
+                        ref={searchRef}
+                        value={officerSearch}
+                        onChange={(e) => { setOfficerSearch(e.target.value); if (e.target.value.trim()) setDirectoryOpen(true); }}
+                        placeholder={directoryShown
+                          ? `Search ${isInternal ? 'employees' : 'officers'} by name, designation…`
+                          : `Search to add more ${isInternal ? 'employees' : 'officers'}…`}
+                        className="w-full bg-transparent py-2.5 text-sm outline-none placeholder:text-slate-400"
+                      />
+                    </div>
+
+                    {isInternal && directoryShown && filteredOfficersAll.length > 0 && (
+                      <div className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2">
+                        <span className="text-[11px] text-slate-500">
+                          {officerSearchActive ? `${filteredOfficersAll.length} found` : `${filteredOfficersAll.length} people in the office`}
+                        </span>
+                        <button type="button" onClick={allPicked ? unselectShown : selectAllPeople}
+                          className="inline-flex items-center gap-1.5 text-[12px] font-bold text-royal-700 transition hover:text-royal-900">
+                          <span className={`flex h-4 w-4 items-center justify-center rounded border ${allPicked ? 'border-royal-700 bg-royal-700 text-white' : 'border-slate-300 bg-white'}`}>
+                            {allPicked && <Check className="h-3 w-3" />}
+                          </span>
+                          {allPicked ? 'Unselect all' : officerSearchActive ? `Select all ${filteredOfficersAll.length}` : 'Select all'}
+                        </button>
+                      </div>
+                    )}
+
+                    {directoryShown && (
+                    <div className="mt-2">
+                      {participantLoading ? (
+                        <div className="flex items-center justify-center gap-2 py-8 text-sm text-slate-400">
+                          <Loader2 className="h-4 w-4 animate-spin" /> Loading {isInternal ? 'employees' : 'directory'}…
+                        </div>
+                      ) : filteredOfficers.length === 0 ? (
+                        <div className="rounded-2xl border border-dashed border-slate-200 py-8 text-center">
+                          <User className="mx-auto h-5 w-5 text-slate-300" />
+                          <p className="mt-1.5 text-xs text-slate-400">
+                            No {isInternal ? 'employees' : 'officers'} found{officerSearch ? ` for “${officerSearch}”` : ''}
+                          </p>
+                          {isExternal && (
+                            <>
+                              <p className="mt-3 text-[11px] font-semibold text-slate-600">Add them to the directory and continue:</p>
+                              <div className="mt-2 flex flex-wrap justify-center gap-1.5">
+                                {NEW_PERSON_OPTIONS
+                                  .filter((p) => typeFilter === 'All' || p.type === typeFilter)
+                                  .map((p) => (
+                                    <button key={p.type} type="button" onClick={() => createPerson(p.type, selectedOfficer ? 'extra' : 'main')}
+                                      className="inline-flex items-center gap-1 rounded-full bg-royal-700 px-3 py-1.5 text-[11.5px] font-semibold text-white transition hover:bg-royal-800 active:scale-95">
+                                      <Plus className="h-3 w-3" /> {p.label}
+                                    </button>
+                                  ))}
+                              </div>
+                            </>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="nice-scroll max-h-72 space-y-1.5 overflow-y-auto pr-0.5">
+                          {filteredOfficers.map((o) => (
+                            <button key={o.id} type="button" onClick={() => togglePerson(o)} aria-pressed={pickedIds.has(o.id)}
+                              className={`flex w-full items-center gap-3 rounded-2xl border p-2.5 text-left transition-all active:scale-[.99] ${
+                                pickedIds.has(o.id) ? 'border-royal-300 bg-royal-50' : 'border-slate-200 bg-white hover:border-royal-300 hover:bg-royal-50/40'}`}>
+                              <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[11px] font-bold ${badgeOf(o).avatar}`}>
+                                {initialsOf(o.name || '?')}
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="flex items-center gap-1.5">
+                                  <span className="truncate text-[13px] font-semibold text-slate-800">{o.name}</span>
+                                  {isExternal && (
+                                    <span className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[9px] font-bold ${badgeOf(o).chip}`}>
+                                      {labelOf(o)}
+                                    </span>
+                                  )}
+                                </span>
+                                <span className="block truncate text-[11px] text-slate-400">
+                                  {[o.designation, o.department].filter(Boolean).join(' · ') || '—'}
+                                </span>
+                              </span>
+                              <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
+                                pickedIds.has(o.id) ? 'border-royal-700 bg-royal-700 text-white' : 'border-slate-300 bg-white'}`}>
+                                {pickedIds.has(o.id) && <Check className="h-3.5 w-3.5" />}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      {isInternal && pickedPeople.length > 0 && filteredOfficers.length > 0 && (
+                        <button type="button" onClick={() => { setDirectoryOpen(false); setOfficerSearch(''); }}
+                          className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-royal-700 py-2 text-[12px] font-semibold text-white transition hover:bg-royal-800 active:scale-[.99]">
+                          <Check className="h-3.5 w-3.5" /> Done · {pickedPeople.length === 1 ? '1 person' : `${pickedPeople.length} people`} selected
+                        </button>
+                      )}
+                      {officersTruncated && (
+                        <p className="mt-1.5 text-center text-[10px] text-slate-400">
+                          {isInternal
+                            ? `Showing first ${LIST_CAP} — type to search the full employee list`
+                            : `Showing a few of ${iasTotal.toLocaleString('en-IN')} officers — type a name, post, department or cadre to search them all`}
+                        </p>
+                      )}
+                      {iasSearching && !isInternal && (
+                        <p className="mt-1.5 flex items-center justify-center gap-1.5 text-[10px] text-slate-400">
+                          <Loader2 className="h-3 w-3 animate-spin" /> Searching the IAS directory…
+                        </p>
+                      )}
+
+                      {/* not in the list → create the officer / contact in the directory; it is selected on save */}
+                      {isExternal && filteredOfficers.length > 0 && (
+                        <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-dashed border-slate-300 px-3 py-2.5">
+                          <span className="text-[11px] font-semibold text-slate-500">Not in the list?</span>
+                          {NEW_PERSON_OPTIONS.map((p) => (
+                            <button key={p.type} type="button" onClick={() => createPerson(p.type, selectedOfficer ? 'extra' : 'main')}
+                              className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition hover:border-royal-400 hover:text-royal-600 active:scale-95">
+                              <Plus className="h-3 w-3" /> {p.label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    )}
                   </div>
-                )}
+                                )}
                 <FieldError message={errors.officer} />
                 {selectedOfficer && (
                   <>
@@ -2544,14 +3023,16 @@ export default function CreateMeetingPanel({
                       </div>
                     )}
                     {/* more participants — right under the main one; the list opens only when asked for, so the form stays short */}
+                    {!isInternal && (
                     <div className="mt-3 rounded-2xl border border-slate-200 bg-white p-3">
                       <button type="button" onClick={() => setExtrasOpen((o) => !o)} aria-expanded={extrasOpen}
                         className={`flex w-full items-center gap-2 text-left ${extrasOpen ? 'mb-2' : ''}`}>
-                        <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-violet-50 text-violet-600">
+                        <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-royal-50 text-royal-600">
                           <Plus className={`h-3.5 w-3.5 transition-transform duration-300 ${extrasOpen ? 'rotate-45' : ''}`} />
                         </span>
-                        <span className="flex-1 text-[12px] font-semibold text-slate-700">
-                          {extrasOpen ? 'Add more participants' : extraOfficers.length ? 'Add or remove participants' : 'Add more participants'}
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[12px] font-semibold text-slate-700">Add more people</span>
+                          <span className="block truncate text-[10.5px] text-slate-400">Other officers or colleagues from the office</span>
                         </span>
                         {extraOfficers.length > 0 && (
                           <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-inset ring-emerald-600/20">
@@ -2573,7 +3054,7 @@ export default function CreateMeetingPanel({
                           ))}
                         </div>
                       )}
-                      <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3.5 transition focus-within:border-violet-400 focus-within:ring-4 focus-within:ring-violet-500/10">
+                      <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3.5 transition focus-within:border-royal-400 focus-within:ring-4 focus-within:ring-royal-500/10">
                         <Search className="h-4 w-4 shrink-0 text-slate-400" />
                         <input
                           value={extraSearch}
@@ -2609,7 +3090,7 @@ export default function CreateMeetingPanel({
                               return (
                                 <div key={`${group}:${o.id}`}
                                   className={`flex items-center gap-3 rounded-2xl border p-2.5 transition-all ${
-                                    added ? 'border-emerald-200 bg-emerald-50/50' : 'border-slate-200 bg-white hover:border-violet-200'
+                                    added ? 'border-emerald-200 bg-emerald-50/50' : 'border-slate-200 bg-white hover:border-royal-200'
                                   }`}>
                                   <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[11px] font-bold ${badgeOf(o).avatar}`}>
                                     {initialsOf(o.name || '?')}
@@ -2662,7 +3143,7 @@ export default function CreateMeetingPanel({
                             <span className="text-[11px] font-semibold text-slate-500">Not in the list?</span>
                             {NEW_PERSON_OPTIONS.map((p) => (
                               <button key={p.type} type="button" onClick={() => createPerson(p.type, 'extra')}
-                                className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition hover:border-violet-400 hover:text-violet-600 active:scale-95">
+                                className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition hover:border-royal-400 hover:text-royal-600 active:scale-95">
                                 <Plus className="h-3 w-3" /> {p.label}
                               </button>
                             ))}
@@ -2670,80 +3151,28 @@ export default function CreateMeetingPanel({
                         )}
                       </div>
                       </>)}
-
-                      {/* the "cart" — everyone added, with their invite status (shown even when the list is closed) */}
                       {extraOfficers.length > 0 && (
-                        <div className="mt-3 rounded-xl bg-slate-50 p-2.5 ring-1 ring-slate-100">
-                          <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                            In this meeting · {selectedOfficer.name || 'Main participant'} + {extraOfficers.length}
-                          </p>
-                        <div className="mb-2 flex flex-wrap gap-1.5">
-                          {extraOfficers.map((o) => (
-                            <span key={o.id}
-                              title={o.email ? `Gets their own invite at ${o.email}` : 'No email address — won’t receive the invite'}
-                              className={`inline-flex items-center gap-1 rounded-full border py-1 pl-2 pr-1 text-[11px] font-semibold ${
-                                o.email ? 'border-slate-200 bg-slate-50 text-slate-700' : 'border-amber-200 bg-amber-50 text-amber-800'
-                              }`}>
-                              {o.email
-                                ? <Mail className="h-3 w-3 shrink-0 text-violet-500" />
-                                : <AlertCircle className="h-3 w-3 shrink-0 text-amber-500" />}
-                              {o.name}
-                              <button type="button" onClick={() => handleRemoveExtraOfficer(o)}
-                                className="rounded-full p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600">
-                                <X className="h-3 w-3" />
-                              </button>
-                            </span>
-                          ))}
-                        </div>
-                          <p className="flex items-center gap-1 text-[10px] text-slate-500">
-                            <Mail className="h-3 w-3 text-violet-500" />
-                            {formData.send_invite
-                              ? `Everyone gets their own invite email${googleOn && formData.sync_gcal ? ' and calendar invitation' : ''}`
-                              : 'Turn on “Send invite” in the next step to email them'}
-                            {extraOfficers.some((o) => !o.email) && ' · ⚠ marked people have no email'}
-                          </p>
-                        </div>
+                        <p className="mt-2 flex items-center gap-1 text-[10px] text-slate-500">
+                          <Mail className="h-3 w-3 text-royal-500" />
+                          {formData.send_invite
+                            ? `Everyone gets their own invite email${googleOn && formData.sync_gcal ? ' and calendar invitation' : ''}`
+                            : 'Turn on “Send invite” under More options to email them'}
+                        </p>
                       )}
+
                     </div>
+                    )}
                   </>
                 )}
               </div>
 
-              {/* agenda lives in Step 1 */}
-              <div id="cmp-sec-agenda" className="c-fade-up">
-                <SectionHead icon={Edit2} title="Agenda" required />
-                <textarea
-                  value={formData.agenda}
-                  onChange={(e) => {
-                    setFormData((prev) => ({ ...prev, agenda: e.target.value }));
-                    if (errors.agenda) setErrors((p) => ({ ...p, agenda: '' }));
-                  }}
-                  rows={3}
-                  maxLength={AGENDA_MAX}
-                  placeholder="What is this meeting about?"
-                  className={`${inputCls} resize-y ${errors.agenda ? inputErr : ''}`}
-                />
-                <FieldError message={errors.agenda} />
-              </div>
             </div>
           )}
 
           {/* ============================ STEP 2 ============================ */}
-          {step === 2 && (
-            <div className="space-y-4">
-              {/* summary pills */}
-              <div className="flex flex-wrap items-center gap-2">
-                {/* everyone in the meeting: the main person, then the participants added to them */}
-                {[selectedOfficer?.name, ...extraOfficers.map((o) => o.name)].filter(Boolean).map((name, i) => (
-                  <Pill key={`${i}-${name}`}><User className="h-3.5 w-3.5" />{name}</Pill>
-                ))}
-                {formData.agenda.trim() && (
-                  <Pill><Edit2 className="h-3.5 w-3.5" />{formData.agenda.length > 28 ? `${formData.agenda.slice(0, 28)}…` : formData.agenda}</Pill>
-                )}
-                {formData.meeting_date && <Pill><Calendar className="h-3.5 w-3.5" />{prettyDate(formData.meeting_date)}</Pill>}
-                {timeRangeLabel && <Pill><Clock className="h-3.5 w-3.5" />{timeRangeLabel}</Pill>}
-                {durationNum > 0 && <Pill><Timer className="h-3.5 w-3.5" />{formatDuration(durationNum)}</Pill>}
-              </div>
+          {(
+            <div className="mt-6 space-y-4 border-t border-slate-200 pt-5">
+              <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400">When</p>
               {crossesMidnight && (
                 <p className="flex items-center gap-1.5 text-[11px] font-medium text-amber-600">
                   <AlertCircle className="h-3.5 w-3.5" /> This meeting crosses midnight.
@@ -2759,56 +3188,63 @@ export default function CreateMeetingPanel({
 
               {/* time & duration SIDE-BY-SIDE */}
               <div id="cmp-sec-time" className="c-fade-up">
-                <SectionHead icon={Clock} title="Time & duration" required size="lg" />
-                <div className="grid gap-3 sm:grid-cols-2">
+                <SectionHead icon={Clock} title="Time" required size="lg" />
+                <div className="space-y-3">
                   {/* Time */}
                   <div className="rounded-2xl border border-slate-200 bg-white p-3.5">
-                    <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-slate-500">
-                      <Clock className="h-4 w-4" /> Time
-                    </p>
-                    <TimeSlotPicker
-                      value={formData.meeting_time}
-                      onChange={handleTimeChange}
-                      meetingDate={formData.meeting_date}
-                      busyAt={slotBlocking ? busyAt : undefined}
-                    />
+                    {formData.meeting_date ? (
+                      <TimeSlotPicker
+                        value={formData.meeting_time}
+                        onChange={handleTimeChange}
+                        meetingDate={formData.meeting_date}
+                        busyAt={slotBlocking ? busyAt : undefined}
+                      />
+                    ) : (
+                      <p className="text-xs text-slate-400">Pick a date above to see the times and durations.</p>
+                    )}
                     <FieldError message={errors.time} />
-                  </div>
 
-                  {/* Duration */}
-                  <div className="rounded-2xl border border-slate-200 bg-white p-3.5">
+                  {/* Duration — same card, under the times; like the times, it shows once a date is picked */}
+                  {formData.meeting_date && (
+                  <div className="mt-3 border-t border-slate-100 pt-3">
                     <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-slate-500">
                       <Timer className="h-4 w-4" /> Duration
+                      {endTimeLabel(formData.meeting_time, durationNum) && (
+                        <span className="ml-auto font-medium tabular-nums text-slate-400">
+                          Ends <b className="text-slate-700">{endTimeLabel(formData.meeting_time, durationNum)}</b>
+                        </span>
+                      )}
                     </p>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {PRESET_DURATIONS.map((m) => {
+                    {/* the 7 lengths + Custom: two full rows of 4, styled like the time buttons */}
+                    <div className="grid grid-cols-4 gap-1.5">
+                      {DURATION_CHOICES.map((m) => {
                         const active = !isCustomMode && Number(formData.duration) === m;
                         const blocked = durationBlockReason(freeAfter, m);
                         if (blocked && !active) {
                           return (
                             <button key={m} type="button" disabled title={blocked}
-                              className="cursor-not-allowed rounded-full border border-dashed border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold tabular-nums text-slate-300 line-through">
+                              className="w-full cursor-not-allowed rounded-full border border-dashed border-slate-200 bg-slate-50 px-1 py-2 text-[11px] font-semibold tabular-nums text-slate-300 line-through">
                               {formatDuration(m)}
                             </button>
                           );
                         }
                         return (
                           <button key={m} type="button" onClick={() => handlePresetDuration(m)}
-                            className={`rounded-full border px-3 py-1.5 text-xs font-semibold tabular-nums transition-all active:scale-95 ${
+                            className={`w-full whitespace-nowrap rounded-full border px-1 py-2 text-[11px] font-semibold tabular-nums transition-all active:scale-95 ${
                               active
-                                ? (blocked ? 'border-rose-500 bg-rose-500 text-white shadow-sm' : 'border-violet-600 bg-violet-600 text-white shadow-sm')
-                                : 'border-slate-200 bg-white text-slate-600 hover:border-violet-300'
+                                ? (blocked ? 'border-rose-500 bg-rose-500 text-white shadow-md shadow-rose-500/25' : 'border-royal-600 bg-royal-600 text-white shadow-md shadow-slate-900/5')
+                                : 'border-slate-200 bg-white text-slate-600 hover:border-royal-300 hover:text-royal-700'
                             }`}>
                             {formatDuration(m)}
                           </button>
                         );
                       })}
-                      {!isCustomMode && (
-                        <button type="button" onClick={handleOpenCustom}
-                          className="rounded-full border border-dashed border-slate-300 px-3 py-1.5 text-[11px] font-semibold text-slate-500 transition-colors hover:border-violet-400 hover:text-violet-600">
-                          Custom
-                        </button>
-                      )}
+                      {/* always shown, so the row keeps its shape; highlighted while a custom length is set */}
+                      <button type="button" onClick={handleOpenCustom} aria-pressed={isCustomMode}
+                        className={`w-full whitespace-nowrap rounded-full border px-1 py-2 text-[11px] font-semibold transition-all active:scale-95 ${
+                          isCustomMode ? 'border-royal-600 bg-royal-600 text-white shadow-md shadow-slate-900/5' : 'border-dashed border-slate-300 bg-white text-slate-500 hover:border-royal-300 hover:text-royal-700'}`}>
+                        Custom
+                      </button>
                     </div>
                     {isCustomMode && (
                       <div className="c-fade-in mt-2 flex flex-wrap items-center gap-2">
@@ -2829,10 +3265,12 @@ export default function CreateMeetingPanel({
                     <FieldError message={errors.duration} />
                     {freeAfter?.next && freeAfter.minutes > 0 && (
                       <p className="mt-2 flex items-center gap-1 text-[11px] text-slate-500">
-                        <Timer className="h-3 w-3 text-violet-400" />
+                        <Timer className="h-3 w-3 text-royal-400" />
                         Free for {formatDuration(freeAfter.minutes)} — next: “{freeAfter.next.agenda}” at {toHHMM(freeAfter.next.start)}
                       </p>
                     )}
+                  </div>
+                  )}
                   </div>
                 </div>
 
@@ -2848,24 +3286,64 @@ export default function CreateMeetingPanel({
                 <TravelTimeNotice planned={formData} editingId={editingId} />
               </div>
 
-              {/* place */}
-              <div id="cmp-sec-place" className="c-fade-up">
-                <SectionHead icon={MapPin} title="Place" required size="lg" />
+
+
+              {/* priority */}
+              <div id="cmp-sec-priority" className="c-fade-up scroll-mt-4">
+                <SectionHead icon={Flag} title="Priority" required />
+                <div role="radiogroup" aria-label="Priority" className="grid grid-cols-3 gap-1 rounded-2xl bg-slate-100 p-1">
+                  {PRIORITIES.map((p) => {
+                    const active = formData.priority === p.value;
+                    return (
+                      <button key={p.value} type="button" role="radio" aria-checked={active} onClick={() => handlePriority(p.value)}
+                        className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-[13px] font-semibold transition-all duration-150 active:scale-[.98] ${
+                          active ? `bg-white shadow-sm ring-1 ring-slate-200 ${p.text}` : 'text-slate-500 hover:text-slate-700'
+                        }`}>
+                        <span className={`h-2 w-2 rounded-full ${p.dot}`} />
+                        {p.value}
+                      </button>
+                    );
+                  })}
+                </div>
+                <FieldError message={errors.priority} />
+              </div>
+
+              {/* place — optional, folded until asked for */}
+              <div id="cmp-sec-place" className="c-fade-up scroll-mt-4">
+                <button type="button" onClick={() => setShowPlace((v) => !v)} aria-expanded={showPlace}
+                  className="flex w-full items-center justify-between rounded-2xl border border-slate-200 bg-white p-3 text-left transition-colors hover:border-slate-300">
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
+                      <MapPin className="h-3.5 w-3.5" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-[13px] font-semibold text-slate-800">
+                        Place <span className="ml-1 text-[11px] font-normal text-slate-400">Optional</span>
+                      </span>
+                      <span className="block truncate text-[11px] text-slate-400">
+                        {[formData.meeting_place, formData.location, formData.city].filter(Boolean).join(', ') || 'In the office or outside, room, city'}
+                      </span>
+                    </span>
+                  </span>
+                  <ChevronRight className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${showPlace ? 'rotate-90' : ''}`} />
+                </button>
+                {showPlace && (
+                  <div className="c-fade-in mt-2 rounded-2xl border border-slate-200 bg-white p-3.5">
                 <div className="grid grid-cols-2 gap-2">
                   {PLACE_OPTIONS.map((p) => {
                     const active = formData.meeting_place === p.value;
                     return (
                       <button key={p.value} type="button" onClick={() => handlePlace(p.value)}
                         className={`flex items-center gap-2.5 rounded-2xl border p-3 text-left transition-all duration-150 active:scale-[.98] ${
-                          active ? 'border-violet-300 bg-violet-50 ring-2 ring-violet-500/20' : 'border-slate-200 bg-white hover:border-slate-300'
+                          active ? 'border-royal-300 bg-royal-50 ring-2 ring-royal-500/20' : 'border-slate-200 bg-white hover:border-slate-300'
                         }`}>
                         <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
-                          active ? 'bg-white text-violet-600' : 'bg-slate-100 text-slate-400'
+                          active ? 'bg-white text-royal-600' : 'bg-slate-100 text-slate-400'
                         }`}>
                           <p.icon className="h-4 w-4" />
                         </span>
                         <span className="min-w-0">
-                          <span className={`block text-sm font-semibold ${active ? 'text-violet-700' : 'text-slate-700'}`}>{p.value}</span>
+                          <span className={`block text-sm font-semibold ${active ? 'text-royal-700' : 'text-slate-700'}`}>{p.value}</span>
                           <span className="block truncate text-xs text-slate-400">{p.hint}</span>
                         </span>
                       </button>
@@ -2901,39 +3379,86 @@ export default function CreateMeetingPanel({
                   <p className="mt-1 text-[11px] text-slate-400">Pick the main participant first to add anyone from this list.</p>
                 )}
                 <FieldError message={errors.place} />
+                  </div>
+                )}
               </div>
 
-              {/* priority */}
-              <div id="cmp-sec-priority" className="c-fade-up">
-                <SectionHead icon={Flag} title="Priority" required size="lg" />
-                <div className="grid grid-cols-3 gap-2">
-                  {PRIORITIES.map((p) => {
-                    const active = formData.priority === p.value;
-                    return (
-                      <button key={p.value} type="button" onClick={() => handlePriority(p.value)}
-                        className={`flex items-center justify-center gap-1.5 rounded-2xl border py-3 text-sm font-semibold transition-all active:scale-95 ${
-                          active ? `${p.bg} ${p.text} shadow-sm` : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300'
-                        }`}>
-                        <p.icon className="h-4 w-4" />
-                        {p.value}
-                        {active && <span className={`h-1.5 w-1.5 rounded-full ${p.dot}`} />}
-                      </button>
-                    );
-                  })}
-                </div>
-                <FieldError message={errors.priority} />
-              </div>
+              {/* more details */}
+              <div className="c-fade-up">
+                <button type="button" onClick={() => setShowMoreDetails((v) => !v)}
+                  className="flex w-full items-center justify-between rounded-2xl border border-slate-200 bg-white p-3 text-left transition-colors hover:border-slate-300">
+                  <span className="flex items-center gap-2.5">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
+                      <Plus className="h-3.5 w-3.5" />
+                    </span>
+                    <span>
+                      <span className="block text-[13px] font-semibold text-slate-800">More options</span>
+                      <span className="block text-[11px] text-slate-400">
+                        {[
+                          formData.video_call === 'meet' && googleOn ? 'Google Meet' : formData.video_call === 'zoom' && zoomOn ? 'Zoom'
+                            : formData.video_call === 'link' ? 'Own meeting link' : 'No video call',
+                          formData.follow_up_date ? 'follow-up set' : null,
+                          formData.send_invite ? 'invite on' : null,
+                        ].filter(Boolean).join(' · ')}
+                      </span>
+                    </span>
+                  </span>
+                  <ChevronRight className={`h-4 w-4 text-slate-400 transition-transform ${showMoreDetails ? 'rotate-90' : ''}`} />
+                </button>
 
+                {showMoreDetails && (
+                  <div className="c-fade-in mt-2 space-y-3">
+              <VideoCallChoice value={formData.video_call} meet={googleOn} zoom={zoomOn} link={formData.video_link}
+                error={errors.video}
+                onChange={(v) => { setFormData((p) => ({ ...p, video_call: v })); if (errors.video) setErrors((x) => ({ ...x, video: '' })); }}
+                onLink={(v) => { setFormData((p) => ({ ...p, video_link: v })); if (errors.video) setErrors((x) => ({ ...x, video: '' })); }} />
+              {/* who the emails come from — the MD himself, or the PA (on his behalf / in her own name) */}
+
+
+
+                    {/* where invites come from / which calendars get the meeting (Settings → Google accounts) */}
+                    {googleOn && senderInfo && (formData.sync_gcal || formData.video_call === 'meet' || formData.send_invite) && (
+                      <p className="flex items-start gap-2 rounded-2xl bg-royal-50/60 px-3.5 py-2.5 text-[11px] leading-relaxed text-slate-600 ring-1 ring-inset ring-stone-line">
+                        <Mail className="mt-0.5 h-3.5 w-3.5 shrink-0 text-royal-500" />
+                        <span>
+                          Invites are sent from <b>{sendAs.me?.email || senderInfo.from.email || senderInfo.from.label}</b>
+                          {senderInfo.calendars.length > 1 && <> · the event is saved in <b>{senderInfo.calendars.length}</b> Google calendars ({senderInfo.calendars.join(', ')})</>}
+                          {senderInfo.from.google.connected === false && <span className="block text-amber-700">{senderInfo.from.email} isn’t connected yet — the event goes from {senderInfo.calendars.find((c) => c !== senderInfo.from.email) || 'the other account'} until an admin connects it in Settings → Google accounts.</span>}
+                        </span>
+                      </p>
+                    )}
+
+                    {/* toggles */}
+                    <div className="space-y-2">
+                      <ToggleRow icon={Mail} title="Send invite" description="Email the agenda to participants"
+                        checked={formData.send_invite} onChange={(v) => setFormData((p) => ({ ...p, send_invite: v }))} />
+                      {/* who the emails come from — one line; the choices open on "Change" */}
+                      {formData.send_invite && <SendAsPicker state={sendAs} compact />}
+                      {googleOn && (
+                        <>
+                          <ToggleRow icon={Calendar} title="Sync to Google Calendar" description="Create / update the calendar event"
+                            checked={formData.sync_gcal} onChange={(v) => setFormData((p) => ({ ...p, sync_gcal: v }))} />
+                        </>
+                      )}
+                    </div>
+
+
+                    {(formData.meet_link || formData.gcal_link) && (
+                      <a href={formData.meet_link || formData.gcal_link} target="_blank" rel="noreferrer"
+                        className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-royal-600 transition-colors hover:bg-royal-50">
+                        <Video className="h-4 w-4" /> {formData.meet_link ? `Open ${videoLabel(formData.meet_link)} link` : 'Open calendar event'}
+                      </a>
+                    )}
               {/* Follow up — relative + z-20 so the mini calendar popover
                   paints above the "More details" card below it */}
               <div id="cmp-sec-followup" className={`c-fade-up relative z-20 scroll-mt-4 rounded-2xl border bg-white p-3.5 transition-all duration-500 ${
-                flashFollowUp ? 'border-violet-400 ring-4 ring-violet-500/25' : 'border-slate-200'}`}>
+                flashFollowUp ? 'border-royal-400 ring-4 ring-royal-500/25' : 'border-slate-200'}`}>
                 <SectionHead icon={Flag} title="Follow up" optional size="lg"
-                  sub="Status, follow-up date & notes, documents" />
+                  sub={isEditMode ? 'Status, follow-up date & notes, documents' : 'Follow-up date & notes, documents'} />
 
-                <p className="mb-1.5 text-[11px] font-semibold text-slate-500">
-                  Status <span className="font-normal text-slate-400">(optional — Scheduled pre-selected)</span>
-                </p>
+                {/* a new meeting is always Scheduled — the status only matters once it exists */}
+                {isEditMode && (<>
+                <p className="mb-1.5 text-[11px] font-semibold text-slate-500">Status</p>
                 <div className="flex flex-wrap gap-1.5">
                   {STATUS_FLAGS.map((s) => {
                     const active = formData.status_flag === s.value;
@@ -2948,8 +3473,9 @@ export default function CreateMeetingPanel({
                     );
                   })}
                 </div>
+                </>)}
 
-                <p className="mb-1.5 mt-3 text-[11px] font-semibold text-slate-500">
+                <p className={`mb-1.5 text-[11px] font-semibold text-slate-500 ${isEditMode ? 'mt-3' : ''}`}>
                   Follow-up date <span className="font-normal text-slate-400">(optional)</span>
                 </p>
                 <DatePicker
@@ -2989,93 +3515,6 @@ export default function CreateMeetingPanel({
                 />
               </div>
 
-              {/* who the emails come from — the MD himself, or the PA (on his behalf / in her own name) */}
-              {formData.send_invite && <SendAsPicker state={sendAs} className="c-fade-up" />}
-
-              {/* more details */}
-              <div className="c-fade-up">
-                <button type="button" onClick={() => setShowMoreDetails((v) => !v)}
-                  className="flex w-full items-center justify-between rounded-2xl border border-slate-200 bg-white p-3 text-left transition-colors hover:border-slate-300">
-                  <span className="flex items-center gap-2.5">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
-                      <Plus className="h-3.5 w-3.5" />
-                    </span>
-                    <span>
-                      <span className="block text-[13px] font-semibold text-slate-800">More details</span>
-                      <span className="block text-[11px] text-slate-400">Additional officers, attendees & integrations</span>
-                    </span>
-                  </span>
-                  <ChevronRight className={`h-4 w-4 text-slate-400 transition-transform ${showMoreDetails ? 'rotate-90' : ''}`} />
-                </button>
-
-                {showMoreDetails && (
-                  <div className="c-fade-in mt-2 space-y-3">
-                    {/* attendees */}
-                    <div className="rounded-2xl border border-slate-200 bg-white p-3">
-                      <p className="mb-2 text-[11px] font-semibold text-slate-500">Other attendees (emails)</p>
-                      {attendeeList.length > 0 && (
-                        <div className="mb-2 flex flex-wrap gap-1.5">
-                          {attendeeList.map((a) => (
-                            <span key={a} className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 py-1 pl-2.5 pr-1 text-[11px] font-semibold text-slate-700">
-                              {a}
-                              <button type="button" onClick={() => removeAttendee(a)}
-                                className="rounded-full p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600">
-                                <X className="h-3 w-3" />
-                              </button>
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                      <div className="flex gap-1.5">
-                        <input
-                          value={attendeeInput}
-                          onChange={(e) => setAttendeeInput(e.target.value)}
-                          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addAttendee(); } }}
-                          placeholder="name@example.com"
-                          className={inputCls}
-                        />
-                        <button type="button" onClick={addAttendee}
-                          className="shrink-0 rounded-xl bg-royal-700 px-3 text-xs font-semibold text-white transition hover:bg-royal-800">
-                          Add
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* where invites come from / which calendars get the meeting (Settings → Google accounts) */}
-                    {googleOn && senderInfo && (formData.sync_gcal || formData.video_call === 'meet' || formData.send_invite) && (
-                      <p className="flex items-start gap-2 rounded-2xl bg-violet-50/60 px-3.5 py-2.5 text-[11px] leading-relaxed text-slate-600 ring-1 ring-inset ring-stone-line">
-                        <Mail className="mt-0.5 h-3.5 w-3.5 shrink-0 text-violet-500" />
-                        <span>
-                          Invites are sent from <b>{sendAs.me?.email || senderInfo.from.email || senderInfo.from.label}</b>
-                          {senderInfo.calendars.length > 1 && <> · the event is saved in <b>{senderInfo.calendars.length}</b> Google calendars ({senderInfo.calendars.join(', ')})</>}
-                          {senderInfo.from.google.connected === false && <span className="block text-amber-700">{senderInfo.from.email} isn’t connected yet — the event goes from {senderInfo.calendars.find((c) => c !== senderInfo.from.email) || 'the other account'} until an admin connects it in Settings → Google accounts.</span>}
-                        </span>
-                      </p>
-                    )}
-
-                    {/* toggles */}
-                    <div className="space-y-2">
-                      <ToggleRow icon={Mail} title="Send invite" description="Email the agenda to participants"
-                        checked={formData.send_invite} onChange={(v) => setFormData((p) => ({ ...p, send_invite: v }))} />
-                      {googleOn && (
-                        <>
-                          <ToggleRow icon={Calendar} title="Sync to Google Calendar" description="Create / update the calendar event"
-                            checked={formData.sync_gcal} onChange={(v) => setFormData((p) => ({ ...p, sync_gcal: v }))} />
-                        </>
-                      )}
-                      {(googleOn || zoomOn) && (
-                        <VideoCallChoice value={formData.video_call} meet={googleOn} zoom={zoomOn}
-                          onChange={(v) => setFormData((p) => ({ ...p, video_call: v }))} />
-                      )}
-                    </div>
-
-
-                    {(formData.meet_link || formData.gcal_link) && (
-                      <a href={formData.meet_link || formData.gcal_link} target="_blank" rel="noreferrer"
-                        className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-violet-600 transition-colors hover:bg-violet-50">
-                        <Video className="h-4 w-4" /> {formData.meet_link ? `Open ${videoLabel(formData.meet_link)} link` : 'Open calendar event'}
-                      </a>
-                    )}
                   </div>
                 )}
               </div>
@@ -3085,23 +3524,51 @@ export default function CreateMeetingPanel({
 
         {/* footer */}
         <div className="border-t border-slate-200 bg-white px-4 py-3 sm:px-5">
-          {step === 1 ? (
-            <button type="button" onClick={handleNext}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-royal-700 px-4 py-3 text-sm font-semibold text-white shadow-lg transition hover:bg-royal-800 active:scale-[.99]">
-              Next: Details <ArrowRight className="h-4 w-4" />
-            </button>
-          ) : (
-            <div className="flex gap-2">
-              <button type="button" onClick={() => goStep(1)}
-                className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50">
-                <ArrowLeft className="h-4 w-4" /> Back
+          {confirmClose ? (
+            /* closing with unsaved changes — asked here, not in a browser pop-up */
+            <div role="alertdialog" aria-labelledby="cmp-discard-q" className="c-fade-in flex flex-wrap items-center gap-2">
+              <p id="cmp-discard-q" className="min-w-0 flex-1 text-sm font-semibold text-slate-800">
+                {isEditMode ? 'Discard your changes?' : 'Discard this meeting?'}
+                <span className="block text-[11px] font-normal text-slate-500">What you entered will be lost.</span>
+              </p>
+              <button type="button" onClick={() => setConfirmClose(false)} autoFocus
+                className="rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
+                Keep editing
               </button>
-              <button type="button" onClick={handleSubmit} disabled={loading}
-                className="flex-1 inline-flex items-center justify-center gap-2 rounded-2xl bg-violet-600 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-slate-900/5 transition hover:bg-violet-700 active:scale-[.99] disabled:opacity-60">
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-                {isEditMode ? 'Save changes' : 'Create meeting'}
+              <button type="button" onClick={() => { setConfirmClose(false); onClose(); }}
+                className="rounded-2xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-rose-700">
+                Discard
               </button>
             </div>
+          ) : (
+            <>
+              {/* what will be saved, in one line */}
+              {(() => {
+                const when = meetingSummary(formData.meeting_date, formData.meeting_time, durationNum);
+                const who = pickedPeople.length
+                  ? `with ${pickedPeople[0].name || 'new contact'}${pickedPeople.length > 1 ? ` +${pickedPeople.length - 1}` : ''}`
+                  : '';
+                const line = [when, who].filter(Boolean).join(' · ');
+                return line ? (
+                  <p className="mb-2 truncate text-[11px] font-medium text-slate-500" aria-live="polite">
+                    <CalendarDays className="mr-1 inline h-3.5 w-3.5 -translate-y-px text-slate-400" />{line}
+                  </p>
+                ) : null;
+              })()}
+              <div className="flex gap-2">
+                <button type="button" onClick={requestClose} disabled={loading}
+                  className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-60">
+                  Cancel
+                </button>
+                <button type="button" onClick={handleSubmit} disabled={loading}
+                  title={ready ? undefined : 'Fill in the fields marked * first'}
+                  className={`flex-1 inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold text-white transition active:scale-[.99] disabled:opacity-60 ${
+                    ready ? 'bg-royal-700 shadow-lg shadow-royal-900/15 hover:bg-royal-800' : 'bg-royal-700/45 hover:bg-royal-700/60'}`}>
+                  {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                  {loading ? (isEditMode ? 'Saving…' : 'Creating…') : isEditMode ? 'Save changes' : 'Create meeting'}
+                </button>
+              </div>
+            </>
           )}
         </div>
       </div>

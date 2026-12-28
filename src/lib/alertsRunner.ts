@@ -13,6 +13,7 @@ import { APP_TIMEZONE } from './appConfig';
 import { creatorAlerts, type AlertEmail } from './creatorAlerts';
 import { mailerFor } from './mailer';
 import { pbURL } from './serverAuth';
+import { mailOrgFilter, warnIfManyOrgs } from './mailOrg';
 
 const EVERY_MS = 5 * 60_000;
 const KEEP_DAYS = 8;
@@ -63,9 +64,10 @@ export async function runCreatorAlerts({ dryRun = false, now = Date.now() } = {}
   const token = await login();
   const since = new Date(now - 366 * 86_400_000).toISOString().slice(0, 10);
   const [meetings, actions] = await Promise.all([
-    listAll(token, 'meetings', `meeting_date >= "${since} 00:00:00.000Z"`),
-    listAll(token, 'meeting_actions', 'done = false'),
+    listAll(token, 'meetings', `meeting_date >= "${since} 00:00:00.000Z"` + mailOrgFilter()),
+    listAll(token, 'meeting_actions', 'done = false' + mailOrgFilter()),
   ]);
+  warnIfManyOrgs(meetings);
   if (meetings.length && !('owner_email' in meetings[0])) {
     console.warn('[alerts] meetings has no owner_email field yet — add it in the PocketBase dashboard (Plain text)');
   }
@@ -82,6 +84,7 @@ export async function runCreatorAlerts({ dryRun = false, now = Date.now() } = {}
     try {
       await mailer.transporter.sendMail({ from: mailer.from, to: a.to, subject: a.subject, html: a.html });
       sent[a.key] = new Date().toISOString();
+      writeSent(sent); // saved straight away — never sent twice, whatever happens later in this run
       ok++;
     } catch (err) {
       failed++;

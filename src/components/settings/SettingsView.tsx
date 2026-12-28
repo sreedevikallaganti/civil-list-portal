@@ -5,15 +5,19 @@
                       those are managed by an admin on the Users page / in PocketBase)
      • Security     — change password (signs straight back in with the new one)
      • Preferences  — sidebar, default calendar view, tooltips (kept in this browser)
-   PocketBase superusers have no app profile: they see their account details and a note. */
+     • Notifications — which bell items and pop-ups you get (kept in this browser)
+     • Emails       — who invites and greetings are sent as (kept in this browser)
+   PocketBase superusers have no app profile: they see their account details and a note.
+   Approval (users.verified) is given in PocketBase only — this page just shows it. */
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ClientResponseError } from 'pocketbase';
 import {
-  BadgeCheck, Building2, CalendarDays, Camera, Check, Clock, Eye, EyeOff, KeyRound, Loader2, LogOut, Mail,
-  MessageSquareText, MonitorSmartphone, PanelLeftClose, Share, Shield, Smartphone, SquarePlus, Trash2, UserRound,
+  AlertCircle, Bell, BellRing, Building2, CalendarDays, Camera, Check, CheckCircle2, Clock, Eye, EyeOff, Gift,
+  ListChecks, Loader2, LogOut, Mail, MapPin, MessageSquareText, MonitorSmartphone, NotebookPen, PanelLeftClose, Send, Share,
+  Shield, Smartphone, SquarePlus, Timer, Trash2, UserRound, Users,
 } from 'lucide-react';
 import pb from '@/lib/pocketbase';
 import { logActivity } from '@/lib/activity';
@@ -21,16 +25,19 @@ import { useAuth } from '@/contexts/AuthContext';
 import { roleOf } from '@/lib/roles';
 import { cleanName, nameError, phoneError } from '@/lib/validation';
 import { compressImage } from '@/lib/memories/compressImage';
-import { PREF_KEYS, PREFS_EVENT, readPref, writePref } from '@/lib/preferences';
+import { PREF_KEYS, PREFS_EVENT, mutedKinds, readPref, writePref } from '@/lib/preferences';
+import SendAsPicker, { useSendAs } from '@/components/SendAsPicker';
 import PhoneInput from '@/components/PhoneInput';
 import { promptInstall, useInstallState } from '@/lib/pwa';
 import { showToast } from '@/components/Toaster';
 import GoogleAccountsSection from '@/components/settings/GoogleAccountsSection';
 
-type Tab = 'profile' | 'security' | 'preferences' | 'google' | 'app';
+type Tab = 'profile' | 'security' | 'notifications' | 'emails' | 'preferences' | 'google' | 'app';
 const TABS: { value: Tab; label: string; icon: typeof UserRound; hint: string }[] = [
   { value: 'profile', label: 'My profile', icon: UserRound, hint: 'Photo, name and phone' },
-  { value: 'security', label: 'Security', icon: Shield, hint: 'Password' },
+  { value: 'security', label: 'Security', icon: Shield, hint: 'Password and devices' },
+  { value: 'notifications', label: 'Notifications', icon: Bell, hint: 'Bell and pop-up alerts' },
+  { value: 'emails', label: 'Emails', icon: Send, hint: 'Who invites and wishes come from' },
   // hidden for now — put back to show it again:
   // { value: 'preferences', label: 'Preferences', icon: SlidersHorizontal, hint: 'How the app behaves for you' },
   { value: 'google', label: 'Google accounts', icon: CalendarDays, hint: 'Send meetings from' },
@@ -43,6 +50,46 @@ const ACCESS_TEXT = {
   editor: 'Can create, edit, reschedule and delete meetings, and send invites',
   viewer: 'Can view everything, but not change it',
 } as const;
+
+/* same badge as the Users page */
+const ACCESS_BADGE = {
+  admin: { label: 'Admin', cls: 'bg-royal-50 text-royal-700 ring-royal-600/20' },
+  editor: { label: 'Editor', cls: 'bg-sky-50 text-sky-700 ring-sky-600/15' },
+  viewer: { label: 'View only', cls: 'bg-slate-100 text-slate-600 ring-slate-500/15' },
+} as const;
+
+const fmtWhen = (v?: string) => {
+  if (!v) return '';
+  const d = new Date(v.replace(' ', 'T'));
+  if (Number.isNaN(d.getTime())) return '';
+  const today = new Date();
+  const sameDay = d.toDateString() === today.toDateString();
+  const time = d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+  return sameDay ? `Today, ${time}` : `${d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}, ${time}`;
+};
+
+/** This person's recent sign-ins and password changes, from Reports → Activity Log.
+    null while loading; [] when there are none (or the log can't be read). */
+function useMyActivity(userId?: string) {
+  const [rows, setRows] = useState<{ action: string; timestamp: string; user_agent?: string }[] | null>(null);
+  useEffect(() => {
+    if (!userId) { setRows([]); return; }
+    let live = true;
+    pb.collection('activity_logs')
+      .getList(1, 20, { filter: pb.filter('user_id = {:id} && (action = "login" || action = "password changed")', { id: userId }), sort: '-timestamp', requestKey: null })
+      .then((r) => live && setRows(r.items as never))
+      .catch(() => live && setRows([]));
+    return () => { live = false; };
+  }, [userId]);
+  return rows;
+}
+
+/** "Chrome on Windows" from a user-agent string. */
+const deviceOf = (ua = '') => {
+  const browser = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : '';
+  const os = /Windows/.test(ua) ? 'Windows' : /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iPhone / iPad' : /Mac OS/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : '';
+  return [browser, os].filter(Boolean).join(' on ');
+};
 
 const fmtDate = (v?: string) =>
   v ? new Date(v.replace(' ', 'T')).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
@@ -88,7 +135,7 @@ export default function SettingsView() {
 
   return (
     <div className="relative min-h-screen bg-ivory p-0">
-      <div className="relative mx-auto max-w-[1200px]">
+      <div className="relative mx-auto max-w-[1200px] pb-24">
         {/* App bar */}
         <div className="flex items-center gap-3 px-4 pb-2 pt-6 sm:px-8 lg:px-10">
           <div className="min-w-0">
@@ -100,40 +147,38 @@ export default function SettingsView() {
         <div className="grid gap-6 bg-ivory p-3 sm:p-6 lg:grid-cols-[300px_minmax(0,1fr)] lg:p-7">
           {/* ── Account card + tabs ── */}
           <aside className="space-y-4">
-            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-violet-100 to-purple-100 p-5 text-center">
-              <span aria-hidden className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-white/50" />
-              <div className="relative mx-auto h-20 w-20">
-                {avatarUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={avatarUrl} alt="" className="h-20 w-20 rounded-full object-cover ring-4 ring-white" />
-                ) : (
-                  <span className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-600 text-2xl font-bold text-white ring-4 ring-white">
-                    {initialsOf(name, email)}
-                  </span>
-                )}
-              </div>
-              <p className="relative mt-3 text-base font-bold text-slate-900">{name || email.split('@')[0] || 'Your account'}</p>
-              <p className="relative truncate text-xs text-slate-500">{email}</p>
-              <div className="relative mt-3 flex flex-wrap justify-center gap-1.5">
-                <span className="inline-flex items-center gap-1 rounded-full bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white">
-                  <BadgeCheck className="h-3 w-3" /> {isSuperuser ? 'Platform owner' : record?.role || access[0].toUpperCase() + access.slice(1)}
+            {/* who is signed in — small; the photo itself is edited under My profile */}
+            <div className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-100">
+              {avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={avatarUrl} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover" />
+              ) : (
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-royal-700 text-sm font-bold text-white">
+                  {initialsOf(name, email)}
                 </span>
-                {record?.status && (
-                  <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${String(record.status).toLowerCase() === 'active' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
-                    {record.status}
+              )}
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold text-slate-900">{name || email.split('@')[0] || 'Your account'}</p>
+                <p className="truncate text-xs text-slate-500" title={email}>{email}</p>
+                <div className="mt-1.5 flex flex-wrap gap-1">
+                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ring-1 ring-inset ${ACCESS_BADGE[access].cls}`}>
+                    {isSuperuser ? 'Platform owner' : ACCESS_BADGE[access].label}
                   </span>
-                )}
+                  {!isSuperuser && (record?.verified
+                    ? <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">Approved</span>
+                    : <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">Waiting for approval</span>)}
+                </div>
               </div>
             </div>
 
             <nav aria-label="Settings sections" className="rounded-2xl bg-white p-2 shadow-sm ring-1 ring-slate-100">
               {TABS.map(({ value, label, icon: Icon, hint }) => (
                 <button key={value} type="button" onClick={() => go(value)} aria-current={tab === value ? 'page' : undefined}
-                  className={`flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors ${tab === value ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-violet-50 hover:text-violet-700'}`}>
+                  className={`flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors ${tab === value ? 'bg-royal-700 text-white' : 'text-slate-600 hover:bg-royal-50 hover:text-royal-700'}`}>
                   <Icon className="h-4 w-4 shrink-0" />
                   <span className="min-w-0">
                     <span className="block text-sm font-semibold">{label}</span>
-                    <span className={`block truncate text-[11px] ${tab === value ? 'text-slate-300' : 'text-slate-400'}`}>{hint}</span>
+                    <span className={`block truncate text-[11px] ${tab === value ? 'text-royal-100' : 'text-slate-400'}`}>{hint}</span>
                   </span>
                 </button>
               ))}
@@ -148,6 +193,8 @@ export default function SettingsView() {
           <main className="min-w-0">
             {tab === 'profile' && <ProfileSection record={record} isSuperuser={isSuperuser} access={access} />}
             {tab === 'security' && <SecuritySection record={record} isSuperuser={isSuperuser} login={login} />}
+            {tab === 'notifications' && <NotificationsSection />}
+            {tab === 'emails' && <EmailsSection />}
             {tab === 'preferences' && <PreferencesSection />}
             {tab === 'google' && <GoogleAccountsSection isAdmin={access === 'admin'} />}
             {tab === 'app' && <AppSection />}
@@ -197,7 +244,7 @@ function ReadOnly({ icon, label, value, note }: { icon: ReactNode; label: string
 function SaveButton({ busy, children, disabled }: { busy: boolean; children: ReactNode; disabled?: boolean }) {
   return (
     <button type="submit" disabled={busy || disabled}
-      className="inline-flex items-center gap-2 rounded-full bg-royal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-royal-800 disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50">
+      className="inline-flex items-center gap-2 rounded-full bg-royal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-royal-800 disabled:translate-y-0 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none">
       {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} {children}
     </button>
   );
@@ -214,6 +261,10 @@ function ProfileSection({ record, isSuperuser, access }: { record: Record<string
   const fileRef = useRef<HTMLInputElement>(null);
 
   const dirty = name.trim() !== String(record?.name || '').trim() || phone !== String(record?.phone || '');
+  /* the sign-in before this one (the newest entry is usually this session) — hidden when the log has none */
+  const activity = useMyActivity(record?.id);
+  const logins = (activity || []).filter((r) => r.action === 'login');
+  const lastSignIn = logins[1] ?? logins[0] ?? null;
   const avatarUrl = record?.avatar ? pb.files.getURL(record as any, record.avatar, { thumb: '200x200' }) : '';
 
   /* re-read the account so the sidebar, header and this page show the change */
@@ -296,6 +347,7 @@ function ProfileSection({ record, isSuperuser, access }: { record: Record<string
                 Discard changes
               </button>
             )}
+            {!dirty && !saving && <span className="mr-auto text-xs text-slate-400">No changes to save. Edit your name or phone to save.</span>}
             <SaveButton busy={saving} disabled={!dirty}>Save profile</SaveButton>
           </>
         }
@@ -346,14 +398,34 @@ function ProfileSection({ record, isSuperuser, access }: { record: Record<string
         {error && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-2.5 text-sm font-medium text-rose-700">{error}</p>}
       </Card>
 
-      <Card title="Account details" sub="Managed by an administrator — ask an Admin to change these">
+      <Card title="Account details" sub="Set by an administrator. Ask an Admin to change these.">
         <div className="grid gap-3 sm:grid-cols-2">
           <ReadOnly icon={<Mail className="h-4 w-4" />} label="Email (sign-in)" value={String(record?.email || '')} />
-          <ReadOnly icon={<Shield className="h-4 w-4" />} label="Role" value={String(record?.role || '') || access[0].toUpperCase() + access.slice(1)} note={ACCESS_TEXT[access]} />
+          {/* role + permissions as one tile: the badge, what it allows, and what's stored */}
+          <div className="flex items-start gap-3 rounded-2xl bg-slate-50/80 px-4 py-3">
+            <span className="mt-0.5 text-slate-400"><Shield className="h-4 w-4" /></span>
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Access</p>
+              <span className={`mt-1 inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${ACCESS_BADGE[access].cls}`}>{ACCESS_BADGE[access].label}</span>
+              <p className="mt-1 text-xs text-slate-500">{ACCESS_TEXT[access]}</p>
+              {(record?.role || listText(record?.permissions)) && (
+                <p className="mt-0.5 text-[11px] text-slate-400">Stored as: {[record?.role, listText(record?.permissions)].filter(Boolean).join(' · ')}</p>
+              )}
+            </div>
+          </div>
           <ReadOnly icon={<Building2 className="h-4 w-4" />} label="Department" value={String(record?.department || '')} />
-          <ReadOnly icon={<KeyRound className="h-4 w-4" />} label="Permissions" value={listText(record?.permissions)} />
+          <div className="flex items-start gap-3 rounded-2xl bg-slate-50/80 px-4 py-3">
+            <span className="mt-0.5 text-slate-400">{record?.verified ? <CheckCircle2 className="h-4 w-4" /> : <AlertCircle className="h-4 w-4" />}</span>
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Approval</p>
+              <p className={`text-sm font-medium ${record?.verified ? 'text-emerald-700' : 'text-amber-700'}`}>{record?.verified ? 'Approved' : 'Waiting for approval'}</p>
+              <p className="mt-0.5 text-[11px] text-slate-400">{record?.verified ? 'Your account was approved by an administrator.' : 'An administrator approves accounts in PocketBase.'}</p>
+            </div>
+          </div>
           <ReadOnly icon={<CalendarDays className="h-4 w-4" />} label="Member since" value={fmtDate(record?.created)} />
-          <ReadOnly icon={<Clock className="h-4 w-4" />} label="Last sign-in" value={record?.last_login ? fmtDate(record.last_login) : '—'} />
+          {lastSignIn && (
+            <ReadOnly icon={<Clock className="h-4 w-4" />} label="Last sign-in" value={fmtWhen(lastSignIn.timestamp)} note={deviceOf(lastSignIn.user_agent) || undefined} />
+          )}
         </div>
       </Card>
     </form>
@@ -412,11 +484,15 @@ function SecuritySection({ record, isSuperuser, login }: {
     </div>
   );
 
+  const activity = useMyActivity(record?.id);
+  const lastChange = (activity || []).find((r) => r.action === 'password changed');
+
   return (
+    <div className="space-y-6">
     <form onSubmit={submit} noValidate>
       <Card
         title="Change password"
-        sub="You stay signed in on this device; other devices will need the new password"
+        sub={`You stay signed in on this device; other devices will need the new password.${activity === null ? '' : lastChange ? ` Last changed ${fmtWhen(lastChange.timestamp)}.` : ' No change recorded yet.'}`}
         footer={<SaveButton busy={saving}>Change password</SaveButton>}
       >
         <div className="grid gap-4 sm:max-w-md">
@@ -438,6 +514,152 @@ function SecuritySection({ record, isSuperuser, login }: {
         {error && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-2.5 text-sm font-medium text-rose-700">{error}</p>}
       </Card>
     </form>
+    {!isSuperuser && <SignOutEverywhere record={record} login={login} />}
+    </div>
+  );
+}
+
+/* Signs out every other device. PocketBase ends all sessions when the password is set again,
+   so this sets the same password again (confirmed by typing it) and signs this device back in. */
+function SignOutEverywhere({ record, login }: {
+  record: Record<string, any> | null;
+  login: (email: string, password: string) => Promise<{ ok: boolean }>;
+}) {
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const run = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!password) { setError('Enter your password to confirm.'); return; }
+    if (!record?.id) return;
+    setBusy(true);
+    setError('');
+    try {
+      await pb.collection('users').update(record.id, { oldPassword: password, password, passwordConfirm: password });
+      const again = await login(String(record.email || ''), password);
+      setPassword('');
+      setOpen(false);
+      showToast(again.ok ? 'Signed out on all other devices' : 'Signed out everywhere — please sign in again', 'success');
+    } catch (err) {
+      const msg = errorText(err, 'Couldn’t sign out the other devices.');
+      setError(/old ?password|invalid/i.test(msg) ? 'That password is wrong.' : msg);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card title="Signed-in devices" sub="Lost a phone, or signed in on a shared computer? End every other session.">
+      {!open ? (
+        <button type="button" onClick={() => setOpen(true)}
+          className="inline-flex items-center gap-2 rounded-full border border-rose-200 px-4 py-2.5 text-sm font-semibold text-rose-600 hover:bg-rose-50">
+          <LogOut className="h-4 w-4" /> Sign out on all other devices
+        </button>
+      ) : (
+        <form onSubmit={run} noValidate className="grid gap-3 sm:max-w-md">
+          <label htmlFor="set-everywhere" className={labelCls}>Your password</label>
+          <input id="set-everywhere" type="password" autoComplete="current-password" value={password} autoFocus
+            onChange={(e) => { setPassword(e.target.value); setError(''); }} className={inputCls} />
+          <p className="text-xs text-slate-500">Your password stays the same. Every other device will need to sign in again; this one stays signed in.</p>
+          {error && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-2.5 text-sm font-medium text-rose-700">{error}</p>}
+          <div className="flex gap-2">
+            <button type="submit" disabled={busy}
+              className="inline-flex items-center gap-2 rounded-full bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60">
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogOut className="h-4 w-4" />} Sign out other devices
+            </button>
+            <button type="button" onClick={() => { setOpen(false); setPassword(''); setError(''); }}
+              className="rounded-full px-4 py-2.5 text-sm font-semibold text-slate-500 hover:bg-slate-100">
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+    </Card>
+  );
+}
+
+/* ───────────────────────────── Notifications ───────────────────────────── */
+
+const NOTIFY_GROUPS: { kinds: string[]; icon: ReactNode; title: string; text: string }[] = [
+  { kinds: ['starting', 'today'], icon: <Timer className="h-4 w-4" />, title: 'Today’s meetings', text: 'Meetings today, and a nudge shortly before one starts.' },
+  { kinds: ['followup', 'overdue'], icon: <ListChecks className="h-4 w-4" />, title: 'Follow-ups', text: 'Follow-ups that are due or overdue.' },
+  { kinds: ['minutes'], icon: <NotebookPen className="h-4 w-4" />, title: 'Minutes', text: 'Finished meetings that still need minutes.' },
+  { kinds: ['occasion'], icon: <Gift className="h-4 w-4" />, title: 'Birthdays and anniversaries', text: 'Officers’ occasions coming up. Nothing is sent automatically.' },
+  { kinds: ['posting'], icon: <Users className="h-4 w-4" />, title: 'Posting changes', text: 'When an officer you’ve met moves to a new post.' },
+  { kinds: ['trip'], icon: <MapPin className="h-4 w-4" />, title: 'Trips', text: 'Who you could meet in a city you’re visiting.' },
+];
+
+function NotificationsSection() {
+  const [muted, setMuted] = useState<string[]>([]);
+  const [popups, setPopups] = useState(true);
+  const [permission, setPermission] = useState<NotificationPermission | 'unsupported'>('default');
+
+  useEffect(() => {
+    const sync = () => { setMuted(mutedKinds()); setPopups(readPref(PREF_KEYS.notifyPopups) !== 'off'); };
+    sync();
+    setPermission(typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'unsupported');
+    window.addEventListener(PREFS_EVENT, sync);
+    return () => window.removeEventListener(PREFS_EVENT, sync);
+  }, []);
+
+  const setGroup = (kinds: string[], on: boolean) => {
+    const next = on ? muted.filter((k) => !kinds.includes(k)) : [...new Set([...muted, ...kinds])];
+    writePref(PREF_KEYS.notifyMuted, JSON.stringify(next));
+  };
+
+  return (
+    <div className="space-y-6">
+      <Card title="In the bell" sub="What shows in the bell at the top of the menu. Saved in this browser.">
+        {NOTIFY_GROUPS.map((g) => (
+          <Toggle key={g.title} icon={g.icon} title={g.title} text={g.text}
+            on={!g.kinds.some((k) => muted.includes(k))} onChange={(v) => setGroup(g.kinds, v)} />
+        ))}
+      </Card>
+
+      <Card title="Pop-up alerts" sub="A phone or desktop notification for meetings about to start and overdue follow-ups.">
+        <Toggle icon={<BellRing className="h-4 w-4" />} title="Show pop-up alerts" text="They still appear in the bell when this is off."
+          on={popups} onChange={(v) => writePref(PREF_KEYS.notifyPopups, v ? 'on' : 'off')} />
+        {popups && permission === 'default' && (
+          <button type="button" onClick={() => Notification.requestPermission().then(setPermission).catch(() => {})}
+            className="inline-flex items-center gap-2 rounded-full bg-royal-700 px-4 py-2 text-xs font-semibold text-white hover:bg-royal-800">
+            <BellRing className="h-3.5 w-3.5" /> Allow pop-ups in this browser
+          </button>
+        )}
+        {popups && permission === 'denied' && (
+          <p className="rounded-xl bg-amber-50 px-4 py-2.5 text-xs text-amber-800">
+            This browser is blocking pop-ups from Brihaspathi Meetings. Allow notifications in the browser’s site settings (the icon left of the address).
+          </p>
+        )}
+        {permission === 'unsupported' && <p className="text-xs text-slate-400">This browser can’t show pop-up alerts.</p>}
+      </Card>
+
+      <p className="px-1 text-xs text-slate-400">
+        Reminder emails go to the people in each meeting (the officer and attendees), not to you, so they aren’t switched on or off here.
+      </p>
+    </div>
+  );
+}
+
+/* ───────────────────────────── Emails ───────────────────────────── */
+
+function EmailsSection() {
+  const sendAs = useSendAs();
+  return (
+    <Card title="Emails are sent as" sub="Used for meeting invites and for birthday and anniversary wishes. Saved in this browser; you can still change it before each send.">
+      {sendAs.loading ? (
+        <div className="flex items-center gap-2 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> Loading the email accounts…</div>
+      ) : sendAs.me ? (
+        <SendAsPicker state={sendAs} />
+      ) : (
+        <p className="text-sm text-slate-500">No sending account is set up yet. An admin can connect one under <b>Google accounts</b>.</p>
+      )}
+      <p className="flex items-start gap-2 rounded-xl bg-gold-50 px-4 py-3 text-xs text-gold-800">
+        <Gift className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+        Birthday and anniversary wishes are never sent automatically. They go out only when someone clicks Send on the Occasions page.
+      </p>
+    </Card>
   );
 }
 
@@ -507,7 +729,7 @@ function Toggle({ icon, title, text, on, onChange }: { icon: ReactNode; title: s
         <p className="text-xs text-slate-500">{text}</p>
       </div>
       <button type="button" role="switch" aria-checked={on} aria-label={title} onClick={() => onChange(!on)}
-        className={`relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition-colors ${on ? 'bg-violet-600' : 'bg-slate-300'}`}>
+        className={`relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition-colors ${on ? 'bg-royal-700' : 'bg-slate-300'}`}>
         <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${on ? 'left-[22px]' : 'left-0.5'}`} />
       </button>
     </div>

@@ -4,12 +4,12 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Search, ChevronLeft, ChevronRight, ChevronDown, User, Shield, Briefcase,
   MapPin, GraduationCap, X, Mail, Phone, Users, Building2,
-  Plus, Database, Loader2, ArrowRight, ArrowUpRight, Contact, Pencil, Trash2, AlertCircle,
+  Plus, Loader2, Contact, Pencil, Trash2, AlertCircle,
   CalendarDays, CalendarPlus, TrendingUp, Star,
 } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useAuth } from '@/contexts/AuthContext';
-import { canEdit } from '@/lib/roles';
+import { canDeleteDirectory, canEdit } from '@/lib/roles';
 import KeyPeoplePanel, { useKeyPeopleCount } from '@/components/meetings/KeyPeoplePanel';
 import OfficerMeetings from '@/components/officers/OfficerMeetings';
 import { OfficerDetailsGrid, OfficerOccasions } from '@/components/officers/OfficerProfile';
@@ -20,6 +20,7 @@ import { logActivity } from '@/lib/activity';
 import CreateOfficerPanel from '@/components/CreateOfficerPanel';
 import Tooltip from '@/components/Tooltip';
 import KeyPersonStar, { KeyPersonToggle } from '@/components/KeyPersonStar';
+import { Highlight, RowMenu, SortHead as SortHeadBase } from '@/components/directory/RowTools';
 
 /* the meeting form — loaded only when "Schedule meeting" is clicked */
 const CreateMeetingPanel = dynamic(() => import('@/components/CreateMeetingPanel'), { ssr: false });
@@ -65,6 +66,31 @@ function ColumnHead({ label, className = '' }: { label: string; className?: stri
       </Tooltip>
     </div>
   );
+}
+
+/* ------------------------------ Sorting ------------------------------ */
+
+type SortKey = 'name' | 'batch';
+type SortState = { key: SortKey; dir: 'asc' | 'desc' };
+const DEFAULT_SORT: SortState = { key: 'name', dir: 'asc' };
+
+function SortHead({ label, field, sort, onSort, className = '' }: {
+  label: string; field: SortKey; sort: SortState; onSort: (k: SortKey) => void; className?: string;
+}) {
+  return <SortHeadBase label={label} field={field} sortKey={sort.key} sortDir={sort.dir} onSort={onSort} help={COLUMN_HELP[label]} className={className} />;
+}
+
+/* ------------------------------ Small helpers ------------------------------ */
+
+/** "Serving" (nearly everyone) shows nothing; anything else gets a coloured badge. */
+function StatusBadge({ status }: { status: unknown }) {
+  const s = String(status ?? '').trim();
+  if (isBlank(s) || /^serving$/i.test(s)) return null;
+  const tone = /suspen/i.test(s) ? 'bg-rose-50 text-rose-700 ring-rose-600/15'
+    : /retir/i.test(s) ? 'bg-slate-100 text-slate-600 ring-slate-500/15'
+    : /deput/i.test(s) ? 'bg-sky-50 text-sky-700 ring-sky-600/15'
+    : 'bg-amber-50 text-amber-700 ring-amber-600/15';
+  return <span className={`inline-flex max-w-full rounded-full px-2 py-0.5 text-[11px] font-semibold leading-tight ring-1 ring-inset ${tone}`}>{s}</span>;
 }
 
 /** Empty, or a placeholder such as "-", "—", "N/A" → nothing worth a tooltip. */
@@ -384,10 +410,6 @@ export default function OfficersPage() {
   /* Off-canvas panel state */
   const [selectedOfficer, setSelectedOfficer] = useState<any>(null);
 
-  /* The officers table's DOM node, so clicking a KPI/stat card can
-     smooth-scroll straight to it instead of leaving the user to scroll
-     past the header/KPI cards manually. */
-  const tableRef = useRef<HTMLDivElement>(null);
 
   /* SERVER-SIDE SEARCH — debounced so we don't hit PocketBase on every keystroke */
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -401,6 +423,16 @@ export default function OfficersPage() {
     setCurrentPage(1);
   };
 
+  /* the table, so clicking a count card can scroll down to it */
+  const tableRef = useRef<HTMLDivElement>(null);
+
+  /* SORT — click a column heading */
+  const [sort, setSort] = useState<SortState>(DEFAULT_SORT);
+  const toggleSort = (key: SortKey) => {
+    setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: key === 'batch' ? 'desc' : 'asc' }));
+    setCurrentPage(1);
+  };
+
   useEffect(() => {
     const t = setTimeout(() => {
       setDebouncedSearch(searchQuery.trim());
@@ -411,7 +443,7 @@ export default function OfficersPage() {
 
   useEffect(() => {
     loadData(currentPage);
-  }, [currentPage, selectedType, perPage, debouncedSearch, filters]);
+  }, [currentPage, selectedType, perPage, debouncedSearch, filters, sort]);
 
   useEffect(() => {
     if (!loading && currentPage > 1 && officers.length === 0) {
@@ -461,7 +493,7 @@ export default function OfficersPage() {
   const OTHER_SEARCH_FIELDS = ['name', 'category', 'designation', 'organization', 'company_name', 'contact_number', 'email', 'address'];
 
   /** One page of one record type, already in the shape the table shows. */
-  async function fetchPage(type: RecordType, page: number, per: number, query: string, f: OfficerFilters) {
+  async function fetchPage(type: RecordType, page: number, per: number, query: string, f: OfficerFilters, order: SortState) {
     const collection = COLLECTION_FOR[type];
     const parts: string[] = [];
     if (query) parts.push(type === 'Other' ? `(${OTHER_SEARCH_FIELDS.map((k) => `${k} ~ "${pbQuote(query)}"`).join(' || ')})` : officerSearchFilter(query));
@@ -471,7 +503,9 @@ export default function OfficersPage() {
       if (f.status) parts.push(`status = "${pbQuote(f.status)}"`);
     }
     const filter = parts.join(' && ');
-    const result = await pb.collection(collection).getList(page, per, { sort: 'name', ...(filter ? { filter } : {}) });
+    const desc = order.dir === 'desc' ? '-' : '';
+    const sortBy = order.key === 'batch' && type !== 'Other' ? `${desc}batch,name` : `${order.key === 'name' ? desc : ''}name`;
+    const result = await pb.collection(collection).getList(page, per, { sort: sortBy, ...(filter ? { filter } : {}) });
     const items = result.items.map((o: any) => (type === 'Other' ? normalizeOther(o) : toDirectoryOfficer(o, type)));
     return { items, totalItems: result.totalItems };
   }
@@ -485,10 +519,22 @@ export default function OfficersPage() {
       const f = filters;
       const narrowed = Boolean(f.cadre || f.batch || f.status);
       const types: RecordType[] = selectedType === 'all' ? [...OFFICER_SERVICES, ...(narrowed ? [] : ['Other' as const])] : [selectedType];
-      const results = await Promise.all(types.map((t) => fetchPage(t, page, perPage, query, f)));
+      const order = sort;
+      const results = await Promise.all(types.map((t) => fetchPage(t, page, perPage, query, f, order)));
 
       const officersData = results.flatMap((r) => r.items);
-      if (types.length > 1) officersData.sort((a: any, b: any) => (a.name || '').localeCompare(b.name || ''));
+      if (types.length > 1) {
+        const byName = (a: any, b: any) => (a.name || '').localeCompare(b.name || '');
+        officersData.sort((a: any, b: any) => {
+          if (order.key === 'batch') {
+            const ya = Number(a.batch_year) || 0, yb = Number(b.batch_year) || 0;
+            if (!ya !== !yb) return ya ? -1 : 1; // no batch (contacts) always last
+            if (ya !== yb) return order.dir === 'desc' ? yb - ya : ya - yb;
+            return byName(a, b);
+          }
+          return order.dir === 'desc' ? byName(b, a) : byName(a, b);
+        });
+      }
       if (!query && !narrowed) types.forEach((t, i) => setCount(t, results[i].totalItems));
 
       const total = results.reduce((sum, r) => sum + r.totalItems, 0);
@@ -527,16 +573,19 @@ export default function OfficersPage() {
   const getConfig = (type: string) => TYPE_CONFIG[type] || TYPE_CONFIG.Other;
 
   const handleCardClick = (type: DirType) => {
+    /* the search stays (it shows as a chip); jump down to the list */
     setSelectedType(type);
     setCurrentPage(1);
+    requestAnimationFrame(() => tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
+
+  /** Everything back to the full, unfiltered list. */
+  const clearAll = () => {
+    setFilters(NO_FILTERS);
     setSearchQuery('');
     setDebouncedSearch('');
-    /* Smooth-scroll down to the table so clicking a KPI card jumps
-       straight to the filtered results instead of leaving the user to
-       scroll down past the header/KPI cards manually. */
-    requestAnimationFrame(() => {
-      tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
+    setSelectedType('all');
+    setCurrentPage(1);
   };
 
   const handleCreateNew = (type: RecordType | null) => {
@@ -581,6 +630,12 @@ export default function OfficersPage() {
   const confirmDelete = async () => {
     if (!deleteTarget || deleteLoading) return;
     const collection = COLLECTION_FOR[deleteTarget.type] ?? 'other_contacts';
+    // the officer directories are shared by every organisation — only admins delete from them
+    // (PocketBase enforces the same; this just explains it before trying)
+    if (collection !== 'other_contacts' && !canDeleteDirectory(user)) {
+      setDeleteError('Officers in the shared directory can only be deleted by an admin — every organisation uses this list. Ask an admin, or correct the officer’s details instead.');
+      return;
+    }
     let failedStep: 'archive' | 'delete' = 'archive';
 
     try {
@@ -645,6 +700,17 @@ export default function OfficersPage() {
   const listKey = `${selectedType}-${currentPage}-${perPage}`;
 
   const totalCount = Object.values(counts).reduce((a, b) => a + b, 0);
+  const addLabel = selectedType === 'Other' ? 'Add contact' : 'Add officer';
+
+  /* what's narrowing the list right now — shown as removable chips */
+  const activeChips: { key: string; label: string; clear: () => void }[] = [
+    ...(selectedType !== 'all' ? [{ key: 'type', label: selectedType === 'Other' ? 'Other contacts' : `${selectedType} officers`, clear: () => handleCardClick('all') }] : []),
+    ...(debouncedSearch ? [{ key: 'q', label: `“${debouncedSearch}”`, clear: () => { setSearchQuery(''); setDebouncedSearch(''); setCurrentPage(1); } }] : []),
+    ...(selectedType !== 'Other' && filters.cadre ? [{ key: 'cadre', label: filters.cadre, clear: () => setFilter('cadre', '') }] : []),
+    ...(selectedType !== 'Other' && filters.batch ? [{ key: 'batch', label: `${filters.batch} batch`, clear: () => setFilter('batch', '') }] : []),
+    ...(selectedType !== 'Other' && filters.status ? [{ key: 'status', label: filters.status, clear: () => setFilter('status', '') }] : []),
+  ];
+  const narrowedList = activeChips.length > 0;
 
   /* ------------------------------ Skeleton View ----------------------------- */
 
@@ -671,7 +737,7 @@ export default function OfficersPage() {
           </div>
 
           <div className="space-y-6 px-4 py-5 sm:px-8 sm:py-6 lg:px-10">
-            {/* KPI cards skeleton */}
+            {/* tabs + search skeleton */}
             <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4 lg:gap-5">
               {[...Array(6)].map((_, i) => (
                 <div key={i} className="off-skeleton h-[196px] !rounded-2xl" />
@@ -726,15 +792,7 @@ export default function OfficersPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 pb-2 pt-6 sm:px-8 lg:px-10">
           <div className="flex min-w-0 items-center gap-3">
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h1 className="truncate font-display text-[1.75rem] font-medium leading-tight text-slate-900 sm:text-3xl">Officers Directory</h1>
-                <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-bold tabular-nums text-violet-600 ring-1 ring-inset ring-violet-500/15">
-                  {totalCount}
-                </span>
-              </div>
-              <p className="mt-0.5 truncate text-xs text-slate-500">
-                {new Date().toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' })}
-              </p>
+              <h1 className="truncate font-display text-[1.75rem] font-medium leading-tight text-slate-900 sm:text-3xl">Officers Directory</h1>
             </div>
           </div>
 
@@ -755,13 +813,14 @@ export default function OfficersPage() {
               className="group inline-flex items-center justify-center gap-2 rounded-full bg-royal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-royal-900/15 transition-all duration-300 hover:-translate-y-0.5 hover:bg-royal-800 active:scale-[0.98]"
             >
               <Plus className="h-4 w-4 transition-transform duration-300 group-hover:rotate-90" />
-              Create New Record
+              {addLabel}
             </button>
           </div>
         </div>
 
         {/* ------------------------------- Content ------------------------------ */}
-        <div className="space-y-6 px-4 py-5 sm:px-8 sm:py-6 lg:px-10">
+        {/* pb-24: room below the list so the round "Ask AI" button never covers the page buttons */}
+        <div className="space-y-6 px-4 pb-24 pt-5 sm:px-8 sm:pt-6 lg:px-10">
 
           {/* ------------------------------ Type Stats ------------------------------ */}
           <section className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6 lg:gap-5">
@@ -796,10 +855,6 @@ export default function OfficersPage() {
                     <span className="font-display text-[2rem] font-medium leading-none">
                       <AnimatedNumber value={count} />
                     </span>
-                    <span className="inline-flex items-center gap-0.5 pb-1 text-[10px] font-bold opacity-70">
-                      <ArrowUpRight className="h-3 w-3" />
-                      {pct}%
-                    </span>
                   </div>
                   <p className="relative mt-1.5 text-xs font-medium opacity-80">{stat.caption}</p>
 
@@ -816,13 +871,13 @@ export default function OfficersPage() {
           </section>
 
           {/* ------------------------------- Search Bar ----------------------------- */}
-          <section className="off-fade-up rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-100 lg:p-5" style={{ animationDelay: '420ms' }}>
+          <section className="off-fade-up rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-100" style={{ animationDelay: '420ms' }}>
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
               <div className="relative max-w-xl flex-1">
                 <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
-                  placeholder={`Search ${selectedType === 'all' ? 'all officers' : selectedType === 'Other' ? 'contacts' : `${selectedType} officers`} by name, ID, designation, department, cadre or email...`}
+                  placeholder={selectedType === 'Other' ? 'Search contacts by name, organisation, phone or email…' : 'Search by name, officer ID, position, cadre or email…'}
                   value={searchQuery}
                   onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
                   className="w-full rounded-full border border-slate-200 bg-slate-50/80 py-2.5 pl-11 pr-10 text-sm text-slate-900 placeholder-slate-400 transition-all duration-200 hover:border-slate-300 hover:bg-white focus:border-violet-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-violet-500/10"
@@ -867,6 +922,26 @@ export default function OfficersPage() {
                 </div>
               )}
             </div>
+            {/* 13: what's narrowing the list */}
+            {narrowedList && (
+              <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                <span className="mr-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Showing</span>
+                {activeChips.map((c) => (
+                  <span key={c.key} className="inline-flex items-center gap-1 rounded-full bg-royal-50 py-1 pl-3 pr-1 text-xs font-semibold text-royal-700 ring-1 ring-inset ring-royal-600/15">
+                    {c.label}
+                    <button type="button" onClick={c.clear} aria-label={`Remove ${c.label}`} className="rounded-full p-0.5 text-royal-500 hover:bg-royal-100 hover:text-royal-800">
+                      <X className="h-3 w-3" />
+                    </button>
+                  </span>
+                ))}
+                {activeChips.length > 1 && (
+                  <button type="button" onClick={clearAll} className="ml-1 text-xs font-semibold text-slate-500 underline-offset-2 hover:text-rose-600 hover:underline">
+                    Clear all
+                  </button>
+                )}
+              </div>
+            )}
+
             {filtersOn && selectedType === 'all' && (
               <p className="mt-2.5 px-1 text-[11px] text-slate-400">Showing officers only — other contacts have no cadre, batch or status.{filters.cadre ? ' IRS officers have no cadre.' : ''}</p>
             )}
@@ -876,8 +951,9 @@ export default function OfficersPage() {
           </section>
 
           {/* --------------------------------- Table -------------------------------- */}
-          <section ref={tableRef} className="off-fade-up" style={{ animationDelay: '500ms' }}>
-            <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-100">
+          <section ref={tableRef} className="off-fade-up scroll-mt-4" style={{ animationDelay: '500ms' }}>
+            {/* no overflow-hidden here — it would stop the column headings sticking while the page scrolls */}
+            <div className="rounded-2xl bg-white shadow-sm ring-1 ring-slate-100">
 
               {/* Table header */}
               <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 lg:px-6">
@@ -888,34 +964,23 @@ export default function OfficersPage() {
                   </span>
                   <h2 className="font-display truncate text-sm font-medium text-slate-900">
                     {selectedType === 'all' ? 'All records' : header.title}
-                    {(searchQuery || filtersOn) && <span className="font-medium text-slate-400"> · search results</span>}
                   </h2>
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold tabular-nums text-slate-500">
-                    {totalItems}
-                  </span>
-                  {(searchQuery || filtersOn) && (
-                    <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-bold text-violet-600 ring-1 ring-inset ring-violet-500/15">
-                      filtered
+                  {/* the count only when it differs from the card above (search / filters) */}
+                  {(debouncedSearch || filtersOn) && (
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold tabular-nums text-slate-500">
+                      {totalItems.toLocaleString('en-IN')} found
                     </span>
                   )}
-                  {loading && <Loader2 className="h-3.5 w-3.5 animate-spin text-violet-500" />}
+                  {loading && <Loader2 className="h-3.5 w-3.5 animate-spin text-royal-500" />}
                 </div>
-                {(searchQuery || selectedType !== 'all' || filtersOn) && (
-                  <button
-                    onClick={() => { setFilters(NO_FILTERS); handleCardClick('all'); }}
-                    className="rounded-full bg-rose-50 px-3.5 py-1.5 text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-100"
-                  >
-                    Clear filters
-                  </button>
-                )}
               </div>
 
-              {/* header stays put; the rows scroll under it */}
-              <div className="nice-scroll max-h-[70vh] overflow-y-auto">
+              {/* one scrollbar: the page scrolls, the column headings stick to the top */}
+              <div>
               {/* Column headers */}
               {selectedType === 'Other' ? (
-                <div className="sticky top-0 z-10 hidden grid-cols-12 gap-4 border-b border-slate-200/80 bg-slate-50/95 px-6 backdrop-blur py-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 md:grid">
-                  <ColumnHead label="Name" className="col-span-3" />
+                <div className="sticky top-[61px] z-20 hidden grid-cols-12 gap-4 border-b border-slate-200/80 bg-slate-50/95 px-6 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-400 backdrop-blur md:grid lg:top-0">
+                  <SortHead label="Name" field="name" sort={sort} onSort={toggleSort} className="col-span-3" />
                   <ColumnHead label="Category" className="col-span-2" />
                   <ColumnHead label="Designation" className="col-span-2" />
                   <ColumnHead label="Organization" className="col-span-2" />
@@ -923,10 +988,10 @@ export default function OfficersPage() {
                   <ColumnHead label="Actions" className="col-span-2 text-center" />
                 </div>
               ) : (
-                <div className="sticky top-0 z-10 hidden grid-cols-12 gap-4 border-b border-slate-200/80 bg-slate-50/95 px-6 backdrop-blur py-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 md:grid">
-                  <ColumnHead label="Name" className={nameSpan} />
+                <div className="sticky top-[61px] z-20 hidden grid-cols-12 gap-4 border-b border-slate-200/80 bg-slate-50/95 px-6 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-400 backdrop-blur md:grid lg:top-0">
+                  <SortHead label="Name" field="name" sort={sort} onSort={toggleSort} className={nameSpan} />
                   <ColumnHead label="Officer ID" className="col-span-1" />
-                  <ColumnHead label="Batch" className="col-span-1 text-center" />
+                  <SortHead label="Batch" field="batch" sort={sort} onSort={toggleSort} className="col-span-1 text-center" />
                   <ColumnHead label="Cadre" className="col-span-1" />
                   <ColumnHead label="Status" className="col-span-1" />
                   <ColumnHead label="Current Position" className={positionSpan} />
@@ -951,7 +1016,7 @@ export default function OfficersPage() {
                       onClick={() => handleCreateNew(selectedType === 'all' ? null : selectedType === 'Other' ? 'Other' : selectedType)}
                       className="mt-5 inline-flex items-center gap-2 rounded-full bg-royal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-royal-900/15 transition-all duration-200 hover:-translate-y-0.5 hover:bg-royal-800 active:scale-[0.98]"
                     >
-                      <Plus className="h-4 w-4" /> Create New Record
+                      <Plus className="h-4 w-4" /> {addLabel}
                     </button>
                   </div>
                 ) : (
@@ -969,12 +1034,12 @@ export default function OfficersPage() {
 
                           {/* Desktop row */}
                           {selectedType === 'Other' ? (
-                            <div className="group relative hidden items-center gap-4 px-6 py-4 transition-colors duration-200 hover:bg-amber-50/50 md:grid md:grid-cols-12">
+                            <div className={`group relative hidden items-center gap-4 px-6 py-4 transition-colors duration-200 hover:bg-amber-50/50 md:grid md:grid-cols-12`}>
                               <span className="absolute left-0 top-1/2 h-0 w-[3px] -translate-y-1/2 rounded-r bg-gradient-to-b from-amber-400 to-orange-500 transition-all duration-300 group-hover:h-2/3" />
 
                               <div className="col-span-3 min-w-0">
                                 <div className="flex items-center gap-3">
-                                  <div className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br text-sm font-bold text-white shadow-sm ring-2 ring-white transition-transform duration-300 group-hover:scale-110 ${config.avatar}`}>
+                                  <div className={`flex h-9 w-9 text-sm flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br font-bold text-white shadow-sm ring-2 ring-white ${config.avatar}`}>
                                     {getInitials(officer.name)}
                                   </div>
                                   <div className="min-w-0">
@@ -984,12 +1049,14 @@ export default function OfficersPage() {
                                       className="block min-w-0"
                                     >
                                       <p className={`truncate text-sm font-semibold text-slate-900 transition-colors ${config.nameHover}`}>
-                                        {officer.name || 'N/A'}
+                                        <Highlight text={officer.name || 'N/A'} query={debouncedSearch} />
                                       </p>
                                     </Tooltip>
-                                    <p className={`flex items-center gap-1 text-[11px] opacity-0 transition-opacity duration-200 group-hover:opacity-100 ${config.accentText}`}>
-                                      View Profile <ArrowRight className="h-3 w-3" />
-                                    </p>
+                                    {(officer.email || officer.contact_number) && (
+                                      <p className="truncate text-[11px] text-slate-400">
+                                        <Highlight text={officer.email || officer.contact_number} query={debouncedSearch} />
+                                      </p>
+                                    )}
                                   </div>
                                 </div>
                               </div>
@@ -997,44 +1064,33 @@ export default function OfficersPage() {
                                 <Tooltip content={cellTip('Category', officer.category)} className="block truncate">{officer.category || '—'}</Tooltip>
                               </div>
                               <div className="col-span-2 min-w-0 text-sm font-medium text-slate-800">
-                                <Tooltip content={cellTip('Designation', officer.designation)} className="block truncate">{officer.designation || '—'}</Tooltip>
+                                <Tooltip content={cellTip('Designation', officer.designation)} className="block truncate"><Highlight text={officer.designation || '—'} query={debouncedSearch} /></Tooltip>
                               </div>
                               <div className="col-span-2 min-w-0 text-sm text-slate-600">
                                 <Tooltip content={cellTip('Organization', officer.organization || officer.company_name)} className="block truncate">
-                                  {officer.organization || officer.company_name || '—'}
+                                  <Highlight text={officer.organization || officer.company_name || '—'} query={debouncedSearch} />
                                 </Tooltip>
                               </div>
                               <div className="col-span-1 min-w-0 text-xs text-slate-600">
                                 <Tooltip content={cellTip('Phone', officer.contact_number)} className="block truncate">{officer.contact_number || '—'}</Tooltip>
                               </div>
-                              <div className="col-span-2 flex items-center justify-center gap-1">
+                              <div className="col-span-2 flex items-center justify-center gap-0.5">
                                 <Tooltip content={`Schedule a meeting with ${officer.name || 'this contact'}`}>
                                   <button onClick={(e) => { e.stopPropagation(); scheduleMeeting(officer); }} aria-label="Schedule meeting"
-                                    className="rounded-lg p-1.5 text-slate-400 transition-all duration-200 hover:scale-110 hover:bg-violet-50 hover:text-violet-600">
+                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-royal-50 hover:text-royal-700">
                                     <CalendarPlus className="h-4 w-4" />
                                   </button>
                                 </Tooltip>
-                                <Tooltip content={`Edit ${officer.name || 'contact'}`}>
-                                  <button onClick={(e) => { e.stopPropagation(); handleEdit(officer); }} aria-label="Edit contact"
-                                    className="rounded-lg p-1.5 text-slate-400 transition-all duration-200 hover:scale-110 hover:bg-sky-50 hover:text-sky-600">
-                                    <Pencil className="h-4 w-4" />
-                                  </button>
-                                </Tooltip>
-                                <Tooltip content="Delete permanently (you’ll be asked to confirm)">
-                                  <button onClick={(e) => { e.stopPropagation(); handleDelete(officer); }} aria-label="Delete record"
-                                    className="rounded-lg p-1.5 text-slate-400 transition-all duration-200 hover:scale-110 hover:bg-rose-50/60 hover:text-rose-500">
-                                    <Trash2 className="h-4 w-4" />
-                                  </button>
-                                </Tooltip>
+                                <RowMenu name={officer.name || ''} onEdit={() => handleEdit(officer)} onDelete={() => handleDelete(officer)} />
                               </div>
                             </div>
                           ) : (
-                            <div className="group relative hidden items-center gap-4 px-6 py-4 transition-colors duration-200 hover:bg-violet-50/50 md:grid md:grid-cols-12">
+                            <div className={`group relative hidden items-center gap-4 px-6 py-4 transition-colors duration-200 hover:bg-royal-50/60 md:grid md:grid-cols-12`}>
                               <span className="absolute left-0 top-1/2 h-0 w-[3px] -translate-y-1/2 rounded-r bg-gradient-to-b from-violet-500 to-indigo-500 transition-all duration-300 group-hover:h-2/3" />
 
                               <div className={`${nameSpan} min-w-0`}>
                                 <div className="flex items-center gap-3">
-                                  <div className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br text-sm font-bold text-white shadow-sm ring-2 ring-white transition-transform duration-300 group-hover:scale-110 ${config.avatar}`}>
+                                  <div className={`flex h-9 w-9 text-sm flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br font-bold text-white shadow-sm ring-2 ring-white ${config.avatar}`}>
                                     {getInitials(officer.name)}
                                   </div>
                                   <div className="min-w-0">
@@ -1044,18 +1100,20 @@ export default function OfficersPage() {
                                       className="block min-w-0"
                                     >
                                       <p className={`truncate text-sm font-semibold text-slate-900 transition-colors ${config.nameHover}`}>
-                                        {officer.name || 'N/A'}
+                                        <Highlight text={officer.name || 'N/A'} query={debouncedSearch} />
                                       </p>
                                     </Tooltip>
-                                    <p className={`flex items-center gap-1 text-[11px] opacity-0 transition-opacity duration-200 group-hover:opacity-100 ${config.accentText}`}>
-                                      View Profile <ArrowRight className="h-3 w-3" />
-                                    </p>
+                                    {(officer.email || officer.contact_number) && (
+                                      <p className="truncate text-[11px] text-slate-400">
+                                        <Highlight text={officer.email || officer.contact_number} query={debouncedSearch} />
+                                      </p>
+                                    )}
                                   </div>
                                 </div>
                               </div>
                               <div className="col-span-1 min-w-0 truncate font-mono text-xs text-slate-500">
                                 <Tooltip content={cellTip('Officer ID', officer.officer_id)} className="block truncate">
-                                  {officer.officer_id || '—'}
+                                  <Highlight text={officer.officer_id || '—'} query={debouncedSearch} />
                                 </Tooltip>
                               </div>
                               <div className="col-span-1 text-center text-sm tabular-nums text-slate-600">
@@ -1063,20 +1121,19 @@ export default function OfficersPage() {
                                   {officer.batch_year || '—'}
                                 </Tooltip>
                               </div>
-                              <div className="col-span-1 min-w-0 text-sm text-slate-600">
-                                <Tooltip content={cellTip('Cadre', officer.cadre)} className="block truncate">
-                                  {officer.cadre || '—'}
+                              <div className="col-span-1 min-w-0 text-sm leading-snug text-slate-600">
+                                <Tooltip content={cellTip('Cadre', officer.cadre)} className="line-clamp-2 block break-words">
+                                  {officer.cadre ? <Highlight text={officer.cadre} query={debouncedSearch} /> : <span className="text-slate-300">—</span>}
                                 </Tooltip>
                               </div>
-                              <div className="col-span-1 min-w-0 text-sm text-slate-600">
-                                <Tooltip content={cellTip('Status', officer.status)} className="block truncate">
-                                  {officer.status || '—'}
-                                </Tooltip>
+                              {/* 7: blank for "Serving", a badge for anything else */}
+                              <div className="col-span-1 min-w-0">
+                                <StatusBadge status={officer.status} />
                               </div>
                               <div className={`${positionSpan} min-w-0`}>
                                 <Tooltip content={cellTip('Current position', officer.current_position)} className="block min-w-0">
-                                  <p className="truncate text-sm font-medium text-slate-800">
-                                    {officer.current_position || '—'}
+                                  <p className="line-clamp-2 text-sm font-medium leading-snug text-slate-800">
+                                    <Highlight text={officer.current_position || '—'} query={debouncedSearch} />
                                   </p>
                                 </Tooltip>
                               </div>
@@ -1093,23 +1150,12 @@ export default function OfficersPage() {
                               <div className="col-span-2 flex items-center justify-center gap-0.5">
                                 <Tooltip content={`Schedule a meeting with ${officer.name || 'this officer'}`}>
                                   <button onClick={(e) => { e.stopPropagation(); scheduleMeeting(officer); }} aria-label="Schedule meeting"
-                                    className="rounded-lg p-1.5 text-slate-400 transition-all duration-200 hover:scale-110 hover:bg-violet-50 hover:text-violet-600">
+                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-royal-50 hover:text-royal-700">
                                     <CalendarPlus className="h-4 w-4" />
                                   </button>
                                 </Tooltip>
                                 <KeyPersonToggle refId={`${officer.type}:${officer.id}`} name={officer.name || ''} role={officer.current_position || officer.designation || ''} />
-                                <Tooltip content={`Edit ${officer.name || 'officer'}`}>
-                                  <button onClick={(e) => { e.stopPropagation(); handleEdit(officer); }} aria-label="Edit officer"
-                                    className="rounded-lg p-1.5 text-slate-400 transition-all duration-200 hover:scale-110 hover:bg-sky-50 hover:text-sky-600">
-                                    <Pencil className="h-4 w-4" />
-                                  </button>
-                                </Tooltip>
-                                <Tooltip content="Delete permanently (you’ll be asked to confirm)">
-                                  <button onClick={(e) => { e.stopPropagation(); handleDelete(officer); }} aria-label="Delete record"
-                                    className="rounded-lg p-1.5 text-slate-400 transition-all duration-200 hover:scale-110 hover:bg-rose-50/60 hover:text-rose-500">
-                                    <Trash2 className="h-4 w-4" />
-                                  </button>
-                                </Tooltip>
+                                <RowMenu name={officer.name || ''} onEdit={() => handleEdit(officer)} onDelete={() => handleDelete(officer)} />
                               </div>
                             </div>
                           )}
@@ -1139,14 +1185,7 @@ export default function OfficersPage() {
                                       className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-3 py-1.5 text-[11px] font-semibold text-violet-700 transition-colors hover:bg-violet-100 active:scale-95">
                                       <CalendarPlus className="h-3 w-3" /> Schedule
                                     </button>
-                                    <button onClick={(e) => { e.stopPropagation(); handleEdit(officer); }}
-                                      className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-3 py-1.5 text-[11px] font-semibold text-sky-700 transition-colors hover:bg-sky-100 active:scale-95">
-                                      <Pencil className="h-3 w-3" /> Edit
-                                    </button>
-                                    <button onClick={(e) => { e.stopPropagation(); handleDelete(officer); }}
-                                      className="inline-flex items-center gap-1 rounded-full bg-rose-50/70 px-3 py-1.5 text-[11px] font-semibold text-rose-500 transition-colors hover:bg-rose-100 active:scale-95">
-                                      <Trash2 className="h-3 w-3" /> Delete
-                                    </button>
+                                    <RowMenu name={officer.name || ''} onEdit={() => handleEdit(officer)} onDelete={() => handleDelete(officer)} />
                                   </div>
                                 </div>
                                 <ChevronRight className="mt-1 h-4 w-4 flex-shrink-0 text-slate-300" />
@@ -1175,7 +1214,7 @@ export default function OfficersPage() {
                                     {officer.officer_id && <span className="font-mono">{officer.officer_id}</span>}
                                     {officer.batch_year && <span>{officer.batch_year}</span>}
                                     {officer.cadre && <span>{officer.cadre}</span>}
-                                    {officer.status && <span>{officer.status}</span>}
+                                    <StatusBadge status={officer.status} />
                                   </div>
                                   <div className="mt-2.5 flex items-center gap-2">
                                     <button onClick={(e) => { e.stopPropagation(); scheduleMeeting(officer); }}
@@ -1183,14 +1222,7 @@ export default function OfficersPage() {
                                       <CalendarPlus className="h-3 w-3" /> Schedule
                                     </button>
                                     <KeyPersonToggle refId={`${officer.type}:${officer.id}`} name={officer.name || ''} role={officer.current_position || officer.designation || ''} />
-                                    <button onClick={(e) => { e.stopPropagation(); handleEdit(officer); }}
-                                      className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-3 py-1.5 text-[11px] font-semibold text-sky-700 transition-colors hover:bg-sky-100 active:scale-95">
-                                      <Pencil className="h-3 w-3" /> Edit
-                                    </button>
-                                    <button onClick={(e) => { e.stopPropagation(); handleDelete(officer); }}
-                                      className="inline-flex items-center gap-1 rounded-full bg-rose-50/70 px-3 py-1.5 text-[11px] font-semibold text-rose-500 transition-colors hover:bg-rose-100 active:scale-95">
-                                      <Trash2 className="h-3 w-3" /> Delete
-                                    </button>
+                                    <RowMenu name={officer.name || ''} onEdit={() => handleEdit(officer)} onDelete={() => handleDelete(officer)} />
                                   </div>
                                 </div>
                                 <ChevronRight className="mt-1 h-4 w-4 flex-shrink-0 text-slate-300" />
@@ -1284,7 +1316,7 @@ export default function OfficersPage() {
 
         return (
           <>
-            <div className="off-overlay fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm" onClick={() => setSelectedOfficer(null)} />
+            <div className="off-overlay fixed inset-0 z-40 bg-slate-900/20" onClick={() => setSelectedOfficer(null)} />
 
 <div className="off-panel fixed inset-y-0 right-0 z-50 flex h-full w-full flex-col bg-white shadow-2xl sm:max-w-xl lg:max-w-2xl">              {/* Gradient header */}
               <div className={`relative flex-shrink-0 overflow-hidden bg-gradient-to-br ${config.panelGradient} px-6 pb-5 pt-6`}>
@@ -1328,6 +1360,23 @@ export default function OfficersPage() {
                       )}
                     </div>
                   </div>
+                  {/* 16: reach them straight from the panel */}
+                  {(() => {
+                    const phone = selectedOfficer.contact_number || selectedOfficer.phone;
+                    const email = selectedOfficer.email;
+                    if (isBlank(phone) && isBlank(email)) return null;
+                    const pill = 'inline-flex max-w-full items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-inset ring-white/20 transition-colors hover:bg-white/20';
+                    return (
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        {!isBlank(phone) && (
+                          <a href={`tel:${String(phone).replace(/[^\d+]/g, '')}`} className={pill}><Phone className="h-3.5 w-3.5" /> Call {phone}</a>
+                        )}
+                        {!isBlank(email) && (
+                          <a href={`mailto:${email}`} className={pill}><Mail className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">{email}</span></a>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
 

@@ -40,4 +40,15 @@ describe('buildFollowUps', () => {
     ], now);
     expect(list.map((i) => [i.meeting.id, i.state])).toEqual([['n', 'none']]);
   });
+
+  it('a follow-up ticked Done on the board is done; a newer follow-up date opens it again', () => {
+    const list = buildFollowUps([
+      m({ id: 'd', officer_id: 'p1', meeting_date: '2026-10-01', follow_up_date: '2026-11-20', follow_up_done: '2026-11-24T09:00:00.000Z' }),
+      m({ id: 'r', officer_id: 'p2', meeting_date: '2026-10-01', follow_up_date: '2026-11-30', follow_up_done: '2026-11-24T09:00:00.000Z' }),
+      m({ id: 'o', officer_id: 'p3', meeting_date: '2026-10-01', follow_up_date: '2026-11-20', follow_up_done: '' }),
+    ], now);
+    expect(stateOf(list, 'd')).toBe('done');
+    expect(stateOf(list, 'r')).toBe('week');
+    expect(stateOf(list, 'o')).toBe('overdue');
+  });
 });

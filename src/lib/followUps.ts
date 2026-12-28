@@ -1,8 +1,9 @@
 /* lib/followUps.ts — the Follow-ups page: every meeting's follow-up and where it stands.
 
    A follow-up lives on the meeting it came from (follow_up_date / follow_up_notes).
-   There is no "done" tick: a follow-up counts as handled once a LATER meeting with the
-   same person exists — "booked" while that meeting is still ahead, "done" once it has happened.
+   It counts as handled once a LATER meeting with the same person exists — "booked" while that
+   meeting is still ahead, "done" once it has happened — or when someone ticks it Done on the
+   board (follow_up_done). A follow-up date set after that tick opens it again.
    Pure functions — no network. */
 
 import { meetingStart, personKey } from './revisit';
@@ -29,6 +30,14 @@ export const followUpNotes = (m: any) => String(m?.follow_up_notes || m?.followu
 export const followUpDate = (m: any) => {
   const d = String(m?.follow_up_date || m?.followup_date || '').slice(0, 10);
   return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : '';
+};
+
+/** When the follow-up was ticked Done ('' = not ticked, or re-opened by a later follow-up date). */
+export const followUpDoneAt = (m: any) => {
+  const at = String(m?.follow_up_done || '').trim();
+  if (!at) return '';
+  const date = followUpDate(m);
+  return date && date > at.slice(0, 10) ? '' : at;
 };
 
 const isoOf = (d: Date) =>
@@ -65,6 +74,7 @@ export function buildFollowUps(meetings: any[], now = new Date()): FollowUpItem[
 
     let state: FollowUpState;
     if (next) state = t(next) > now.getTime() ? 'booked' : 'done';
+    else if (hasFollowUp && followUpDoneAt(m)) state = 'done';
     else if (!hasFollowUp) state = 'none';
     else if (days === null) state = 'nodate';
     else if (days < 0) state = 'overdue';

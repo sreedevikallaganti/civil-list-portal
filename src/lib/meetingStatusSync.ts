@@ -9,7 +9,7 @@
 //   Completed   → email the thank-you
 //
 // Runs in the background after the save; reports problems with one toast, details in the console.
-import { apiJSON, moveZoomMeeting, removeCalendarAndVideo } from './apiClient';
+import { apiJSON, clearCalendarAndVideoFields, moveZoomMeeting, removeCalendarAndVideo } from './apiClient';
 import { emailParticipants, shouldEmailParticipants, type ParticipantEmailKind } from './participantEmails';
 import { videoPlatform } from './videoCall';
 
@@ -65,8 +65,10 @@ export async function syncStatusChange(meeting: any, change: StatusChange, toast
   } else if (change.status === 'cancelled') {
     if (was.startsWith('cancel')) return;
     const emailing = shouldEmailParticipants('cancelled', meeting);
-    // Google's plain cancellation notice only when the app doesn't send its own email
-    await removeCalendarAndVideo(meeting, { notify: !emailing }).catch((e) => {
+    // Google's plain cancellation notice only when the app doesn't send its own email.
+    // The saved links are cleared only AFTER the email (below): the email's calendar CANCEL must
+    // carry the original event's UID, which the server reads from the saved meeting.
+    await removeCalendarAndVideo(meeting, { notify: !emailing, clearRecord: false }).catch((e) => {
       console.warn('[cancel] removing the calendar event / Zoom meeting failed:', e);
       problems.push('the calendar event couldn’t be removed');
     });
@@ -86,6 +88,8 @@ export async function syncStatusChange(meeting: any, change: StatusChange, toast
       problems.push('the email to the participants couldn’t be sent');
     }
   }
+
+  if (change.status === 'cancelled') await clearCalendarAndVideoFields(meeting);
 
   const what = change.status === 'rescheduled' ? 'Rescheduled' : change.status === 'cancelled' ? 'Cancelled' : 'Completed';
   if (problems.length) {

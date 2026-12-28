@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
   if (user instanceof NextResponse) return user;
 
   try {
-    const { kind, to, name, years, title, role, notes, sender, onBehalf, fromName } = await req.json();
+    const { kind, to, name, years, title, role, notes, sender, onBehalf, fromName, message, subject } = await req.json();
     const email = String(to || '').trim().toLowerCase();
     if (!KINDS.includes(kind)) return NextResponse.json({ error: 'Unknown occasion.' }, { status: 400 });
     if (!isEmail(email)) return NextResponse.json({ error: 'This person has no valid email address.' }, { status: 400 });
@@ -32,6 +32,8 @@ export async function POST(req: NextRequest) {
     const mail = occasionEmail({
       kind, recipientName, years: Number(years) || undefined,
       title: short(title, 120), role: short(role, 160), notes: short(notes, 300), sendAs: mailer.sendAs,
+      // edited in the preview — paragraphs kept, length capped
+      message: String(message ?? '').slice(0, 3000), subject: short(subject, 200),
     });
     await mailer.transporter.sendMail({
       from: mailer.from,

@@ -1,6 +1,7 @@
 // src/lib/pocketbase.ts
 import PocketBase, { ClientResponseError } from 'pocketbase';
 import { installTenancy } from './tenancy';
+import { currentPbURL } from './pbTarget';
 
 /* ================================================================== */
 /*  Configuration                                                      */
@@ -29,7 +30,7 @@ const BROWSER_BASE = '/pb';
 export function getPocketBaseURL(): string {
   if (typeof window !== 'undefined') return BROWSER_BASE;
 
-  const url = process.env.POCKETBASE_URL || process.env.NEXT_PUBLIC_POCKETBASE_URL;
+  const url = currentPbURL(); // main address, or POCKETBASE_FALLBACK_URL while the main one is down (lib/pbTarget)
   if (!url) {
     throw new Error(
       'POCKETBASE_URL is not set. Add it to your .env.local file, e.g.:\n' +
@@ -84,6 +85,15 @@ export function getPB(): PocketBase {
 
     // Same setting your current file already uses — kept.
     pbInstance.autoCancellation(false);
+
+    // server: follow the main / fallback address as it changes (lib/pbTarget)
+    if (typeof window === 'undefined') {
+      Object.defineProperty(pbInstance, 'baseURL', {
+        configurable: true,
+        get: () => currentPbURL(),
+        set: () => { /* chosen by lib/pbTarget */ },
+      });
+    }
 
     // multi-tenancy: stamp new records with the org, scope superuser lists (lib/tenancy)
     installTenancy(pbInstance);

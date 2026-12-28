@@ -35,7 +35,7 @@ import {
 } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
-  CalendarClock, CheckCircle2, XCircle, Clock, MapPin, Search, Plus, Trash2, X, ChevronRight, ChevronLeft, ChevronDown, Briefcase, Tag, FileText, ArrowUpDown, Loader2, CalendarDays, StickyNote, Check, AlertTriangle, Route, Command, Star, ClipboardList,
+  CalendarClock, CheckCircle2, XCircle, Clock, Download, MapPin, Search, Plus, Trash2, X, ChevronRight, ChevronLeft, ChevronDown, Briefcase, Tag, FileText, ArrowUpDown, Loader2, CalendarDays, StickyNote, Check, Route, Command, Star, ClipboardList,
 } from 'lucide-react';
 import { useAssistantEnabled } from '@/components/meetings/AssistantDrawer';
 import { askAI } from '@/components/AssistantLauncher';
@@ -73,12 +73,14 @@ import {
   canEdit, canManageIntegrations,
 } from '@/lib/roles';
 import {
-  removeCalendarAndVideo,
+  deleteMeeting, finishPendingDeletes, rememberPendingDeletes,
 } from '@/lib/apiClient';
 import {
   completedTooEarly,
 } from '@/lib/meetingRules';
 import DayBriefPanel from '@/components/meetings/DayBriefPanel';
+import { OverdueReview } from '@/components/meetings/MeetingsOverview';
+import { matchesSmart, parseSmartSearch, type SmartQuery } from '@/lib/smartSearch';
 import { SECTION_STYLES, meetingHasSection, parseSection, type Section } from '@/lib/sectionColors';
 import { syncStatusChange } from '@/lib/meetingStatusSync';
 import { travelIssues, type TravelIssue } from '@/lib/travelTime';
@@ -86,7 +88,7 @@ import { travelIssues, type TravelIssue } from '@/lib/travelTime';
 /* ----------------------------- Global CSS / Animations ----------------------------- */
 
 import {
-  CustomStyles, STATUS_STYLES, STATUS_ORDER, getTypeConfig, PRIORITY_BADGE, STAT_CARDS, DIST_SEGMENTS, PER_PAGE_OPTIONS, ARCHIVE_COLLECTION, DEFAULT_SORT, SORT_GROUPS, ALL_SORT_OPTIONS, PRIORITY_WEIGHT, getPaginationRange, dayTag, appendStatusHistory, AnimatedNumber, PopoverPos, popoverPosition, QuickStatusPopover, NotesPopover, CommandPalette, InlineUpdateStatusPanel,
+  CustomStyles, STATUS_STYLES, STATUS_ORDER, getTypeConfig, PRIORITY_BADGE, STAT_CARDS, DIST_SEGMENTS, PER_PAGE_OPTIONS, DEFAULT_SORT, SORT_GROUPS, ALL_SORT_OPTIONS, PRIORITY_WEIGHT, getPaginationRange, dayTag, appendStatusHistory, AnimatedNumber, PopoverPos, popoverPosition, QuickStatusPopover, NotesPopover, CommandPalette, InlineUpdateStatusPanel,
 } from '@/components/meetings/meetingsPageParts';
 
 
@@ -196,6 +198,7 @@ const [notesPopover, setNotesPopover] = useState<{ id: string; pos: PopoverPos; 
     const t = setTimeout(() => setDistMounted(true), 150);
     return () => clearTimeout(t);
   }, []);
+
 
   useEffect(() => { loadData(); }, []);
 
@@ -494,6 +497,8 @@ const [notesPopover, setNotesPopover] = useState<{ id: string; pos: PopoverPos; 
 async function loadData({ silent = false }: { silent?: boolean } = {}) {
   try {
     if (!silent) setLoading(true);
+    // deletes whose Undo window was still open when a tab was closed
+    if (!silent) await finishPendingDeletes().catch(() => []);
     // the meetings collection has no `created` field (sorting by it returns 400) — the client sort handles order
     const meetingsData: any[] = await pb.collection('meetings').getFullList();
     const pendingIds = new Set((pendingDeleteRef.current?.records || []).map((r: any) => r.id));
@@ -627,20 +632,6 @@ function handleMeetingSaved(rec: any) {
     setRevisit(null);
   }
 
-  /* archive one record into `deleted_records`, then delete it */
-  async function archiveAndDelete(record: any, deletedAt: string) {
-    const { id: originalId, ...recordData } = record;
-    await pb.collection(ARCHIVE_COLLECTION).create({
-      original_collection: 'meetings',
-      original_id: originalId,
-      record_type: 'Meeting',
-      record_data: recordData,
-      deleted_at: deletedAt,
-    });
-    await pb.collection('meetings').delete(originalId);
-    logActivity('deleted', 'meeting', meetingLabel(record as any), originalId);
-  }
-
   /* delete with Undo — real archive + delete runs after UNDO_MS */
   async function commitPendingDelete() {
     const pending = pendingDeleteRef.current;
@@ -649,10 +640,8 @@ function handleMeetingSaved(rec: any) {
     pendingDeleteRef.current = null;
     setPendingDelete(null);
     const deletedAt = new Date().toISOString();
-    const results = await Promise.allSettled(pending.records.map(async (r) => {
-      await archiveAndDelete(r, deletedAt);
-      removeCalendarAndVideo(r, { clearRecord: false }); // record is gone — just drop the calendar event + Zoom meeting
-    }));
+    // calendar event + Zoom meeting first (while the record exists), then archive + delete — lib/apiClient
+    const results = await Promise.allSettled(pending.records.map((r) => deleteMeeting(r, deletedAt)));
     const failed = results.filter((r) => r.status === 'rejected').length;
     if (failed) {
       showToast(`${failed} meeting${failed > 1 ? 's' : ''} could not be archived/deleted and ${failed > 1 ? 'were' : 'was'} restored.`, 'error');
@@ -689,9 +678,15 @@ function handleMeetingSaved(rec: any) {
   }
 
   useEffect(() => {
-    const flush = () => { if (pendingDeleteRef.current) commitPendingDelete(); };
-    window.addEventListener('beforeunload', flush);
-    return () => { window.removeEventListener('beforeunload', flush); flush(); };
+    // tab closing: network calls can't be relied on here, so the pending delete is written down
+    // and finished on the next visit (finishPendingDeletes in loadData)
+    const onUnload = () => {
+      const pending = pendingDeleteRef.current;
+      if (pending) rememberPendingDeletes(pending.records);
+    };
+    window.addEventListener('beforeunload', onUnload);
+    // leaving the page inside the app: JavaScript keeps running, so finish it now
+    return () => { window.removeEventListener('beforeunload', onUnload); if (pendingDeleteRef.current) commitPendingDelete(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -804,6 +799,12 @@ const createdTs = (m: any) => dateToTime(createdRaw(m));
       appendStatusHistory(meeting.id, meeting.status_history, label).catch(() => {});
       // cancelled → remove the calendar event / Zoom meeting + cancellation email; completed → thank-you (lib/meetingStatusSync)
       if (key === 'cancelled' || key === 'completed') void syncStatusChange(meeting, { status: key }, showToast);
+      if (key === 'completed') {
+        showToast('Add the minutes while you still remember? Three short points and the next step are enough.', 'Marked as held', 'success', {
+          action: { label: 'Add minutes', onClick: () => setSelectedMeeting({ ...meeting, status: label, status_flag: label }) },
+          duration: 9000,
+        });
+      }
     } catch {
       setMeetings(prevSnapshot);
       showToast('Failed to update status. Please try again.', 'error');
@@ -832,6 +833,31 @@ function openNotesPopover(e: React.MouseEvent, meeting: any, text: string) {
 
   function clearSelection() { setSelectedIds(new Set()); }
 
+  /* names shown for a meeting (first two people) */
+  const whoOf = (m: any) => {
+    const names = meetingParticipants(m, emailNames).map((p) => p.name).filter(Boolean);
+    return names.length > 2 ? `${names.slice(0, 2).join(', ')} +${names.length - 2}` : names.join(', ');
+  };
+
+  /* selected meetings → a CSV file that opens in Excel */
+  function exportSelected() {
+    const rows = meetings.filter((m) => selectedIds.has(m.id));
+    if (!rows.length) return;
+    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const head = ['Date', 'Time', 'Duration (min)', 'Agenda', 'People', 'Location', 'City', 'Type', 'Priority', 'Status'];
+    const body = rows.map((m) => [
+      String(m.meeting_date || '').slice(0, 10), formatTimeDisplay(m.meeting_time || ''), m.duration || '', getMeetingTitle(m),
+      meetingParticipants(m, emailNames).map((p) => p.name).join('; '), m.location || '', m.city || '', m.meeting_type || '', m.priority || '', m.status || 'Scheduled',
+    ].map(esc).join(','));
+    const blob = new Blob(['\ufeff' + [head.map(esc).join(','), ...body].join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `meetings-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    showToast(`Exported ${rows.length} meeting${rows.length > 1 ? 's' : ''}`, 'success');
+  }
+
   async function bulkUpdateStatus(key: string) {
     if (bulkBusy || selectedIds.size === 0) return;
     if (!editable) { viewOnly(); return; }
@@ -847,18 +873,26 @@ function openNotesPopover(e: React.MouseEvent, meeting: any, text: string) {
     const prevSnapshot = meetings;
     setMeetings((prev) => prev.map((m) => (selectedIds.has(m.id) ? { ...m, status: label, status_flag: label } : m)));
     try {
-      await Promise.all(ids.map((id) => pb.collection('meetings').update(id, { status: label, status_flag: label })));
+      // each meeting on its own: the ones that saved get their calendar / email / history follow-up,
+      // only the ones that failed go back to their old status (and stay selected, to try again)
+      const results = await Promise.allSettled(ids.map((id) => pb.collection('meetings').update(id, { status: label, status_flag: label })));
+      const failedIds = new Set(ids.filter((_, i) => results[i].status === 'rejected'));
       ids.forEach((id) => {
+        if (failedIds.has(id)) return;
         const m = prevSnapshot.find((mm) => mm.id === id);
         logActivity('status changed', 'meeting', `${meetingLabel(m)} → ${label} (bulk)`, id);
         appendStatusHistory(id, m?.status_history, label).catch(() => {});
         if (m && (key === 'cancelled' || key === 'completed')) void syncStatusChange(m, { status: key }, showToast);
       });
-      clearSelection();
-      showToast(`Marked ${count} meeting${count > 1 ? 's' : ''} as ${label}`, 'success');
-    } catch {
-      setMeetings(prevSnapshot);
-      showToast('Some meetings could not be updated. Please try again.', 'error');
+      if (failedIds.size) {
+        setMeetings((prev) => prev.map((m) => (failedIds.has(m.id) ? prevSnapshot.find((p) => p.id === m.id) ?? m : m)));
+        setSelectedIds(new Set(failedIds));
+        const done = count - failedIds.size;
+        showToast(`${done} of ${count} meeting${count > 1 ? 's' : ''} marked as ${label}; ${failedIds.size} couldn’t be updated — they’re still selected, try again.`, 'error');
+      } else {
+        clearSelection();
+        showToast(`Marked ${count} meeting${count > 1 ? 's' : ''} as ${label}`, 'success');
+      }
     } finally {
       setBulkBusy(false);
     }
@@ -875,13 +909,17 @@ function openNotesPopover(e: React.MouseEvent, meeting: any, text: string) {
   /* ------------------------------- Filtering ------------------------------- */
 
   /* one matcher for the list and for the saved-view count badges */
+  const smartCache = useRef<{ text: string; q: SmartQuery } | null>(null);
+  const smartFor = (text: string) => {
+    if (smartCache.current?.text !== text) smartCache.current = { text, q: parseSmartSearch(text) };
+    return smartCache.current.q;
+  };
+  const searchText = (m: any) => [
+    getMeetingTitle(m), m.location, m.city, m.address, m.officer_name, m.designation, m.current_position, m.notes,
+    ...meetingParticipants(m, emailNames).map((p) => p.name),
+  ].filter(Boolean).join(' ');
   const matchesFilters = (meeting: any, f: ViewFilters) => {
-    const q = f.search.trim().toLowerCase();
-    const matchesSearch =
-      q === '' ||
-      getMeetingTitle(meeting).toLowerCase().includes(q) ||
-      (meeting.location || '').toLowerCase().includes(q) ||
-      meetingParticipants(meeting, emailNames).some((p) => p.name.toLowerCase().includes(q));
+    const matchesSearch = f.search.trim() === '' || matchesSmart(meeting, smartFor(f.search), searchText(meeting));
     const matchesStatus = f.status === 'all' || getStatusKey(meeting) === f.status;
     const matchesType = f.type === 'all' || String(meeting.meeting_type || '').toLowerCase() === f.type;
     const matchesPriority = f.priority === 'all' || String(meeting.priority || '').toLowerCase() === f.priority;
@@ -950,16 +988,21 @@ function openNotesPopover(e: React.MouseEvent, meeting: any, text: string) {
     .map((s) => ({ ...s, count: statusCount(s.key) }))
     .filter((s) => s.count > 0);
 
-  const overdueMeetings = meetings.filter(
-    (m) => getStatusKey(m) === 'scheduled' && dayTag(m.meeting_date || m.created_date, 'scheduled')?.label === 'Overdue'
-  );
-
   function handleStatCardClick(key: string) {
     setStatusFilter(key);
     requestAnimationFrame(() => {
       tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   }
+
+
+  const anyFilter = !!(searchQuery.trim() || sectionFilter || statusFilter !== 'all' || typeFilter !== 'all' || priorityFilter !== 'all' || whenFilter !== 'all');
+  const smartChips = searchQuery.trim() ? smartFor(searchQuery).chips : [];
+
+  const overdueMeetings = meetings.filter(
+    (m) => getStatusKey(m) === 'scheduled' && dayTag(m.meeting_date || m.created_date, 'scheduled')?.label === 'Overdue'
+  );
+
 
   /* ------------------------------ Skeleton View ----------------------------- */
 
@@ -1040,9 +1083,6 @@ function openNotesPopover(e: React.MouseEvent, meeting: any, text: string) {
                   {meetings.length}
                 </span>
               </div>
-              <p className="mt-0.5 truncate text-xs text-slate-500">
-                {new Date().toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' })}
-              </p>
             </div>
           </div>
 
@@ -1108,35 +1148,19 @@ function openNotesPopover(e: React.MouseEvent, meeting: any, text: string) {
         {/* ------------------------------- Content ------------------------------ */}
         <div className="space-y-6 px-4 py-5 sm:px-8 sm:py-6 lg:px-10">
 
-          {/* ------------------------- Overdue banner ------------------------ */}
+          {/* ------------------------- Overdue banner (review in place) ------------------------ */}
           {overdueMeetings.length > 0 && !overdueDismissed && (
-            <div className="anim-fade-up flex items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3.5 shadow-sm sm:px-5">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-100 text-rose-600">
-                <AlertTriangle className="h-4 w-4" />
-              </span>
-              <p className="min-w-0 flex-1 text-sm font-semibold text-rose-800">
-                {overdueMeetings.length} meeting{overdueMeetings.length > 1 ? 's are' : ' is'} overdue — still marked Scheduled past their date.
-              </p>
-              <button
-                onClick={() => {
-                  // exactly the overdue ones: past date AND still Scheduled (not every scheduled meeting)
-                  applyView({ search: '', status: 'all', type: 'all', priority: 'all', sort: 'date-asc', when: 'needs-status' });
-                  requestAnimationFrame(() => {
-                    tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                  });
-                }}
-                className="shrink-0 rounded-full bg-rose-600 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-rose-700"
-              >
-                Review now
-              </button>
-              <button
-                onClick={() => setOverdueDismissed(true)}
-                aria-label="Dismiss"
-                className="shrink-0 rounded-full p-1.5 text-rose-400 transition-colors hover:bg-rose-100 hover:text-rose-600"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
+            <OverdueReview
+              meetings={overdueMeetings}
+              title={getMeetingTitle}
+              who={whoOf}
+              fmtDate={(m) => { const d = formatDate(m.meeting_date); return d ? `${d.weekday.slice(0, 3)} ${d.day} ${d.month}` : '—'; }}
+              onHeld={(m) => updateStatusInline(m, 'completed')}
+              onMoved={(m) => updateStatusInline(m, 'rescheduled')}
+              onCancelled={(m) => updateStatusInline(m, 'cancelled')}
+              onOpen={(m) => setSelectedMeeting(m)}
+              onDismiss={() => setOverdueDismissed(true)}
+            />
           )}
 
           {/* ------------------------------ Status Stats ---------------------------- */}
@@ -1217,7 +1241,8 @@ function openNotesPopover(e: React.MouseEvent, meeting: any, text: string) {
                 <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
-                  placeholder="Search by agenda, location..."
+                  placeholder="Search — try “Rajasthan”, “last week”, “high”…"
+                  aria-label="Search meetings"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="w-full rounded-full border border-slate-200 bg-slate-50/80 py-2.5 pl-11 pr-10 text-sm text-slate-900 placeholder-slate-400 transition-all duration-200 hover:border-slate-300 hover:bg-white focus:border-violet-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-violet-500/10"
@@ -1294,7 +1319,7 @@ function openNotesPopover(e: React.MouseEvent, meeting: any, text: string) {
             </div>
 
             {/* one-click views (built-in + your own) */}
-            <div className="mt-3">
+            <div className="mt-2.5">
               <SavedViews
                 current={currentFilters}
                 defaultSort={DEFAULT_SORT}
@@ -1302,6 +1327,12 @@ function openNotesPopover(e: React.MouseEvent, meeting: any, text: string) {
                 countFor={(v) => meetings.filter((m) => matchesFilters(m, v)).length}
               />
             </div>
+            {smartChips.length > 0 && (
+              <p className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-slate-500">
+                Understood:
+                {smartChips.map((c) => <span key={c} className="rounded-full bg-royal-50 px-2 py-0.5 text-royal-700 ring-1 ring-inset ring-royal-200">{c}</span>)}
+              </p>
+            )}
           </div>
 
           {/* --------------------------------- Table -------------------------------- */}
@@ -1342,7 +1373,7 @@ function openNotesPopover(e: React.MouseEvent, meeting: any, text: string) {
                   <X className="h-3.5 w-3.5" />
                 </button>
               )}
-              {(searchQuery || sectionFilter || statusFilter !== 'all' || typeFilter !== 'all' || priorityFilter !== 'all' || whenFilter !== 'all' || sortBy !== DEFAULT_SORT) && (
+              {(anyFilter || sortBy !== DEFAULT_SORT) && (
                 <button
                   onClick={() => { setSearchQuery(''); setSectionFilter(null); setStatusFilter('all'); setTypeFilter('all'); setPriorityFilter('all'); setSortBy(DEFAULT_SORT); setWhenFilter('all'); }}
                   className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3.5 py-1.5 text-xs font-semibold text-rose-600 transition-all duration-200 hover:bg-rose-100 active:scale-95"
@@ -1803,6 +1834,12 @@ function openNotesPopover(e: React.MouseEvent, meeting: any, text: string) {
               <XCircle className="h-3.5 w-3.5" /> Cancel
             </button>
             <button
+              onClick={exportSelected}
+              className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-sky-200 transition-colors hover:bg-white/20"
+            >
+              <Download className="h-3.5 w-3.5" /> Export to Excel
+            </button>
+            <button
               disabled={bulkBusy}
               onClick={() => setShowBulkDeleteConfirm(true)}
               className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-rose-500/80 disabled:opacity-50"
@@ -1856,7 +1893,7 @@ function openNotesPopover(e: React.MouseEvent, meeting: any, text: string) {
               <div className="min-w-0">
                 <h3 className="text-base font-bold text-slate-900">Delete meeting?</h3>
                 <p className="mt-1 text-sm text-slate-500">
-                  <span className="font-semibold text-slate-700">&ldquo;{selectedMeeting ? getMeetingTitle(selectedMeeting) : ''}&rdquo;</span> will be removed from the list and archived, so it can be recovered later if needed.
+                  <span className="font-semibold text-slate-700">&ldquo;{selectedMeeting ? getMeetingTitle(selectedMeeting) : ''}&rdquo;</span> will be removed from the list and its details archived (Reports → Deleted records). Its calendar event and Zoom meeting are removed too; attached photos and documents are deleted permanently.
                 </p>
               </div>
             </div>

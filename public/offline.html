@@ -3,37 +3,166 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0f172a">
+  <meta name="theme-color" content="#07528B">
   <title>Offline · Brihaspathi Meetings</title>
+  <!-- Shown by the service worker (sw.js) when there is no connection.
+       Matches the app: ivory page, logo blue + amber, serif headings.
+       Everything is inline (no web fonts) so it works with no network;
+       the logo comes from the service worker's cache. -->
   <style>
+    :root {
+      --ivory: #F8FAFC; --line: #E2E8F0;
+      --royal-50: #EFF5FA; --royal-100: #DCEAF4; --royal-600: #0B5C97; --royal-700: #07528B; --royal-800: #064573; --royal-900: #05385D; --royal-950: #032440; --peri-500: #07528B; --peri-100: #DCEAF4;
+      --gold-100: #FEF3C7; --gold-300: #FCD34D; --gold-500: #F59E0B; --gold-700: #92400E;
+      --ink: #0F172A; --muted: #64748B; --soft: #94A3B8;
+      --serif: "Fraunces", Georgia, "Times New Roman", serif;
+      --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
     * { box-sizing: border-box; }
     html, body { height: 100%; margin: 0; }
     body {
       display: grid; place-items: center; padding: 24px;
-      background: linear-gradient(135deg, #e0e7ff, #f5f3ff 50%, #ede9fe);
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #0f172a;
+      background: var(--ivory); color: var(--ink); font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
     }
-    main {
-      width: 100%; max-width: 380px; text-align: center; background: #fff;
-      border-radius: 28px; padding: 36px 28px; box-shadow: 0 24px 60px -24px rgba(91, 33, 182, .35);
+
+    .card {
+      position: relative; width: 100%; max-width: 440px; overflow: hidden;
+      background: #fff; border: 1px solid var(--line); border-radius: 24px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 24px 48px -28px rgba(22, 41, 95, .35);
+      animation: rise .5s cubic-bezier(.22, 1, .36, 1) both;
     }
-    img { width: 72px; height: 72px; }
-    h1 { margin: 18px 0 6px; font-size: 1.35rem; }
-    p { margin: 0; color: #64748b; line-height: 1.55; font-size: .95rem; }
-    button {
-      margin-top: 22px; border: 0; border-radius: 999px; padding: 12px 22px; cursor: pointer;
-      background: #0f172a; color: #fff; font: 600 .95rem inherit;
+
+    /* periwinkle band with the brand, like the sidebar */
+    .band {
+      display: flex; align-items: center; gap: 12px; padding: 18px 24px;
+      background: var(--peri-500); color: #fff;
+      border-bottom: 2px solid var(--gold-500);
     }
-    button:focus-visible { outline: 3px solid #a78bfa; outline-offset: 3px; }
+    .mark {
+      display: grid; place-items: center; flex-shrink: 0;
+      width: 44px; height: 44px; border-radius: 999px; background: #fff;
+      box-shadow: 0 0 0 2px rgba(252, 211, 77, .55);
+    }
+    .mark img { width: 34px; height: 34px; object-fit: contain; }
+    .mark .fallback { display: none; font: 600 20px/1 var(--serif); color: var(--royal-700); }
+    .mark.no-img img { display: none; }
+    .mark.no-img .fallback { display: block; }
+    .brand { line-height: 1.1; }
+    .brand b { display: block; font: 600 18px var(--serif); letter-spacing: .01em; }
+    .brand i { display: block; margin-top: 2px; font: 600 11.5px var(--sans); font-style: normal; text-transform: uppercase; letter-spacing: .28em; color: var(--gold-100); }
+
+    .body { padding: 28px 28px 26px; text-align: center; }
+    .icon {
+      display: grid; place-items: center; margin: 0 auto;
+      width: 56px; height: 56px; border-radius: 16px;
+      background: var(--royal-50); color: var(--royal-700);
+    }
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px; margin-top: 16px;
+      padding: 4px 10px; border-radius: 999px;
+      background: var(--gold-100); color: var(--gold-700);
+      font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+    }
+    .chip .dot { width: 6px; height: 6px; border-radius: 999px; background: var(--gold-500); animation: pulse 1.6s ease-in-out infinite; }
+    .chip.back { background: #ECFDF5; color: #047857; }
+    .chip.back .dot { background: #10B981; animation: none; }
+
+    h1 { margin: 12px 0 8px; font: 500 26px/1.2 var(--serif); color: var(--ink); }
+    p { margin: 0 auto; max-width: 330px; color: var(--muted); line-height: 1.6; font-size: 14.5px; }
+
+    .tips {
+      margin: 20px 0 0; padding: 14px 16px; list-style: none; text-align: left;
+      background: var(--ivory); border: 1px solid var(--line); border-radius: 16px;
+      font-size: 13px; color: #475569;
+    }
+    .tips li { display: flex; gap: 10px; align-items: flex-start; }
+    .tips li + li { margin-top: 8px; }
+    .tips svg { flex-shrink: 0; margin-top: 2px; color: var(--royal-600); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      margin-top: 22px; padding: 12px 24px; border: 0; border-radius: 999px; cursor: pointer;
+      background: var(--royal-700); color: #fff; font: 600 14.5px var(--sans);
+      box-shadow: 0 10px 20px -12px rgba(22, 41, 95, .6);
+      transition: background .2s, transform .2s;
+    }
+    .btn:hover { background: var(--royal-800); transform: translateY(-1px); }
+    .btn:active { transform: scale(.98); }
+    .btn:focus-visible { outline: 3px solid var(--gold-300); outline-offset: 3px; }
+    .btn.busy svg { animation: spin .9s linear infinite; }
+
+    .note { margin-top: 12px; font-size: 12px; color: var(--soft); }
+
+    @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .card, .chip .dot, .btn.busy svg { animation: none; } }
+    @media (max-width: 420px) { .body { padding: 24px 20px 22px; } h1 { font-size: 23px; } }
   </style>
 </head>
 <body>
-  <main>
-    <img src="/icons/icon-192.png" alt="">
-    <h1>You’re offline</h1>
-    <p>Brihaspathi Meetings needs an internet connection to show your meetings. Check Wi-Fi or mobile data, then try again.</p>
-    <button type="button" onclick="location.reload()">Try again</button>
+  <main class="card" aria-labelledby="title">
+    <div class="band">
+      <span class="mark" id="mark">
+        <img src="/brand/brihaspathi-mark.png" alt="" onerror="document.getElementById('mark').classList.add('no-img')">
+        <span class="fallback" aria-hidden="true">β</span>
+      </span>
+      <span class="brand"><b>Brihaspathi</b><i>Meetings</i></span>
+    </div>
+
+    <div class="body">
+      <div class="icon" aria-hidden="true">
+        <!-- wifi-off -->
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 20h.01"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/><path d="M2 8.82a15 15 0 0 1 4.17-2.65"/>
+          <path d="M10.66 5c4.01-.36 8.14.9 11.34 3.76"/><path d="M16.85 11.25a10 10 0 0 1 2.22 1.68"/>
+          <path d="M5 13a10 10 0 0 1 5.24-2.76"/><path d="m2 2 20 20"/>
+        </svg>
+      </div>
+
+      <span class="chip" id="chip" role="status" aria-live="polite"><span class="dot"></span><span id="chipText">No connection</span></span>
+
+      <h1 id="title">You’re offline</h1>
+      <p>Brihaspathi Meetings needs a connection to show your meetings, officers and calendar.</p>
+
+      <ul class="tips">
+        <li>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+          Check Wi-Fi or mobile data is turned on.
+        </li>
+        <li>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+          On the office network? Make sure you’re still connected to it.
+        </li>
+        <li>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+          Nothing you saved is lost; it’s all on the server.
+        </li>
+      </ul>
+
+      <button type="button" class="btn" id="retry">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>
+        </svg>
+        Try again
+      </button>
+      <p class="note">This page reloads by itself when you’re back online.</p>
+    </div>
   </main>
-  <script>window.addEventListener('online', function () { location.reload(); });</script>
+
+  <script>
+    (function () {
+      var btn = document.getElementById('retry');
+      var chip = document.getElementById('chip');
+      var chipText = document.getElementById('chipText');
+      btn.addEventListener('click', function () { btn.classList.add('busy'); location.reload(); });
+      window.addEventListener('online', function () {
+        chip.classList.add('back');
+        chipText.textContent = 'Back online, reloading…';
+        setTimeout(function () { location.reload(); }, 600);
+      });
+    })();
+  </script>
 </body>
 </html>

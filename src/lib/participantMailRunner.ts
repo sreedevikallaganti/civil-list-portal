@@ -16,6 +16,7 @@ import { APP_TIMEZONE } from './appConfig';
 import { pbURL } from './serverAuth';
 import { mailerFor } from './mailer';
 import { orgName } from './senders';
+import { mailOrgFilter, warnIfManyOrgs } from './mailOrg';
 import { eventGuests } from './googleGuests';
 import { sendMeetingEmails, isoDateOf, timeOf } from './meetingMail';
 import { occasionEmail } from './emailTemplates';
@@ -85,10 +86,12 @@ export async function runParticipantMails({ dryRun = false, now = Date.now() } =
   const sent = readSent();
 
   const from = new Date(now - 86_400_000).toISOString().slice(0, 10);
-  const meetings = await listAll(token, 'meetings', `meeting_date >= "${from} 00:00:00.000Z"`);
+  const meetings = await listAll(token, 'meetings', `meeting_date >= "${from} 00:00:00.000Z"` + mailOrgFilter());
+  warnIfManyOrgs(meetings);
   const mailer = dryRun ? null : mailerFor(undefined, undefined, { onBehalf: true, fromName: env('AUTO_EMAIL_FROM_NAME') || orgName() });
   if (!dryRun && !mailer) throw new Error('SMTP_USER / SMTP_PASS missing in .env.local');
-  const done = (key: string) => { sent[key] = new Date().toISOString(); };
+  // saved straight away: if anything later in this run fails, what already went out is never sent again
+  const done = (key: string) => { sent[key] = new Date().toISOString(); if (!dryRun) writeSent(sent); };
 
   /* 1) reminders */
   for (const r of dueReminders(meetings, { now, timeZone: APP_TIMEZONE }).filter((r) => !sent[r.key])) {
@@ -130,7 +133,7 @@ export async function runParticipantMails({ dryRun = false, now = Date.now() } =
     if (total) console.log(`[participant-mails] ✉ ${report.reminders} reminder(s), ${report.confirmations} confirmation(s)`);
     return report;
   }
-  const allMeetings = await listAll(token, 'meetings', 'id != ""', 'officer_type,officer_id,participants');
+  const allMeetings = await listAll(token, 'meetings', 'id != ""' + mailOrgFilter(), 'officer_type,officer_id,participants');
   const refs = officerRefs(allMeetings, serviceOf);
   const people: DirectoryPerson[] = [];
   for (const [service, ids] of refs) {

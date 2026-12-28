@@ -70,10 +70,11 @@ const menuGroups: { name: string; items: MenuItem[] }[] = [
     { href: '/reports', label: 'Reports', icon: FileText },
     { href: '/recap', label: 'Yearly Recap', icon: Sparkles },
   ] },
-  { name: 'Admin', items: [
+  // platform owner (PocketBase superuser) only
+  ...(isOwner ? [{ name: 'Admin', items: [{ href: '/organizations', label: 'Organisations', icon: Building2 }] }] : []),
+  // your own account (profile, password, notifications) — not an admin tool
+  { name: 'Account', items: [
     { href: '/settings', label: 'Settings', icon: Settings },
-    // platform owner (PocketBase superuser) only
-    ...(isOwner ? [{ href: '/organizations', label: 'Organisations', icon: Building2 }] : []),
   ] },
 ];
 
@@ -115,7 +116,7 @@ const menuGroups: { name: string; items: MenuItem[] }[] = [
           the off-canvas panels (z-40/z-50). Width unchanged (w-64)
           so your main-content offset keeps working. ── */
     <aside
-      className={`fixed left-0 top-0 z-[60] flex h-screen w-64 flex-col border-r border-royal-950 bg-royal-900 text-white shadow-xl shadow-royal-950/30 transition-[transform,width] duration-300 lg:bottom-3 lg:left-3 lg:top-3 lg:z-30 lg:h-auto lg:translate-x-0 lg:rounded-[22px] lg:border-0 lg:shadow-[0_18px_40px_-18px_rgba(14,26,61,0.6)] ${
+      className={`fixed left-0 top-0 z-[60] flex h-screen w-64 flex-col border-r border-peri-600 bg-peri-500 text-white shadow-xl shadow-peri-900/25 transition-[transform,width] duration-300 lg:bottom-3 lg:left-3 lg:top-3 lg:z-30 lg:h-auto lg:translate-x-0 lg:rounded-[22px] lg:border-0 lg:shadow-[0_18px_40px_-18px_rgba(14,26,61,0.6)] ${
         collapsed ? 'lg:w-20' : ''
       } ${open ? 'translate-x-0' : '-translate-x-full'}`}
     >
@@ -143,7 +144,7 @@ const menuGroups: { name: string; items: MenuItem[] }[] = [
           </span>
           <span className={`min-w-0 flex-1 leading-tight ${railHide}`} title={org?.name}>
             <span className="block truncate font-display text-[1.2rem] font-semibold tracking-wide text-white">Brihaspathi</span>
-            <span className="block truncate font-display text-base font-medium italic text-gold-300">Meetings</span>
+            <span className="mt-0.5 block truncate font-sans text-[0.72rem] font-semibold uppercase tracking-[0.28em] text-gold-100">Meetings</span>
           </span>
           <NotificationBell className="hidden shrink-0 lg:flex" />
         </div>
@@ -152,7 +153,7 @@ const menuGroups: { name: string; items: MenuItem[] }[] = [
       {/* platform owner: which organisation they are working in */}
       {isOwner && tenancy && orgs.length > 0 && (
         <div className={`shrink-0 px-4 pt-3 ${railHide}`}>
-          <label htmlFor="org-switch" className="mb-1 block px-1 text-[10px] font-bold uppercase tracking-[0.14em] text-royal-300">Organisation</label>
+          <label htmlFor="org-switch" className="mb-1 block px-1 text-[10px] font-bold uppercase tracking-[0.14em] text-peri-100">Organisation</label>
           <div className="relative">
             <Building2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-royal-600" />
             <select
@@ -171,7 +172,7 @@ const menuGroups: { name: string; items: MenuItem[] }[] = [
       <nav className={`flex min-h-0 flex-1 flex-col gap-[clamp(0.35rem,1.4vh,0.9rem)] overflow-y-auto overflow-x-hidden px-3.5 pb-3 pt-[clamp(0.5rem,1.6vh,1rem)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${collapsed ? 'lg:px-3' : ''}`}>
         {menuGroups.map((group) => (
           <div key={group.name}>
-            <p className={`mb-1 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-royal-300 ${railHide}`}>{group.name}</p>
+            <p className={`mb-1 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-peri-100 ${railHide}`}>{group.name}</p>
             {collapsed && <div className="mx-auto mb-1 hidden h-px w-8 bg-white/15 lg:block" aria-hidden="true" />}
             <div className="flex flex-col gap-0.5">
               {group.items.map((item) => {
@@ -185,15 +186,15 @@ const menuGroups: { name: string; items: MenuItem[] }[] = [
                     onClick={onClose}
                     title={collapsed ? item.label : undefined}
                     aria-label={collapsed ? item.label : undefined}
-                    className={`group flex items-center gap-3 rounded-xl px-3 py-[clamp(0.3rem,1.05vh,0.6rem)] text-sm transition-colors duration-150 ${
+                    className={`group relative flex items-center gap-3 rounded-xl px-3 py-[clamp(0.3rem,1.05vh,0.6rem)] text-sm transition-colors duration-150 ${
                       collapsed ? 'lg:justify-center lg:px-0' : ''
                     } ${
                       isActive
-                        ? 'bg-white font-semibold text-royal-800 shadow-sm'
-                        : 'font-medium text-royal-100 hover:bg-white/10 hover:text-white'
+                        ? 'bg-white/[0.16] font-semibold text-white before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-gold-200'
+                        : 'font-medium text-peri-50 hover:bg-white/10 hover:text-white'
                     }`}
                   >
-                    <Icon className={`h-[18px] w-[18px] shrink-0 ${isActive ? 'text-royal-700' : 'text-royal-300 group-hover:text-white'}`} />
+                    <Icon className={`h-[18px] w-[18px] shrink-0 ${isActive ? 'text-gold-100' : 'text-peri-100 group-hover:text-white'}`} />
                     <span className={`truncate ${railHide}`}>{item.label}</span>
                   </Link>
                 );
@@ -206,7 +207,7 @@ const menuGroups: { name: string; items: MenuItem[] }[] = [
       {/* User — pinned to the bottom */}
       <div className={`shrink-0 p-3 ${collapsed ? 'lg:px-2.5' : ''}`}>
         <div
-          className={`flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.06] px-2.5 py-2 ${
+          className={`flex items-center gap-3 rounded-2xl border border-white/15 bg-white/10 px-2.5 py-2 ${
             collapsed ? 'lg:flex-col lg:gap-2 lg:px-0' : ''
           }`}
         >
@@ -227,7 +228,7 @@ const menuGroups: { name: string; items: MenuItem[] }[] = [
             )}
             <span className={`min-w-0 flex-1 ${railHide}`}>
               <span className="block truncate text-sm font-semibold capitalize text-white group-hover:text-gold-200">{displayName}</span>
-              <span className="block truncate text-xs text-royal-300">{subLabel}</span>
+              <span className="block truncate text-xs text-peri-100">{subLabel}</span>
             </span>
           </Link>
           <button
@@ -236,7 +237,7 @@ const menuGroups: { name: string; items: MenuItem[] }[] = [
             disabled={isLoggingOut}
             aria-label="Sign out"
             title="Sign out"
-            className="rounded-full p-2 text-royal-300 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-full p-2 text-peri-100 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isLoggingOut ? <Loader2 className="h-[18px] w-[18px] animate-spin" /> : <LogOut className="h-[18px] w-[18px]" />}
           </button>

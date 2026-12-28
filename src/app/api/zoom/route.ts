@@ -1,9 +1,11 @@
 // app/api/zoom/route.ts — Zoom meeting links (lib/zoom).
-//   POST { agenda, date, time, duration, notes?, existingLink? }
+//   POST { meetingId, agenda, date, time, duration, notes?, existingLink? }
 //                                         → { joinUrl } — moves the existing Zoom meeting, or creates one
-//   DELETE { link }                       → removes that Zoom meeting (cancelled / deleted / switched to Meet)
+//   DELETE { meetingId, link }            → removes that Zoom meeting (cancelled / deleted / switched to Meet)
+// An existing Zoom meeting is only ever moved or removed through the caller's own meeting record,
+// whose saved link must be that Zoom meeting — never just a link sent by the browser.
 import { NextRequest, NextResponse } from 'next/server';
-import { requireUser } from '@/lib/serverAuth';
+import { loadMeetingFor, requireUser } from '@/lib/serverAuth';
 import { zoomMeetingId } from '@/lib/videoCall';
 import { createZoomMeeting, deleteZoomMeeting, updateZoomMeeting, zoomConfigured, ZoomError } from '@/lib/zoom';
 
@@ -22,7 +24,14 @@ export async function POST(req: NextRequest) {
   const user = await requireUser(req, 'editor');
   if (user instanceof NextResponse) return user;
   try {
-    const { agenda, date, time, duration = 30, notes = '', existingLink = '' } = await req.json();
+    const { meetingId, agenda, date, time, duration = 30, notes = '', existingLink: askedLink = '' } = await req.json();
+    // moving an existing Zoom meeting: only the one saved on the caller's own meeting
+    let existingLink = '';
+    if (zoomMeetingId(askedLink)) {
+      const meeting = await loadMeetingFor(req, user, meetingId);
+      if (meeting && zoomMeetingId(meeting.meet_link) === zoomMeetingId(askedLink)) existingLink = String(meeting.meet_link);
+      else console.warn('[api/zoom] ignored a Zoom link that isn’t this meeting’s');
+    }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || '').slice(0, 10))) {
       return NextResponse.json({ error: 'Meeting date is required' }, { status: 400 });
     }
@@ -42,9 +51,14 @@ export async function DELETE(req: NextRequest) {
   const user = await requireUser(req, 'editor');
   if (user instanceof NextResponse) return user;
   try {
-    const { link } = await req.json();
-    const id = zoomMeetingId(link);
-    if (!id) return NextResponse.json({ ok: true, skipped: true }); // not a Zoom link
+    const { meetingId, link } = await req.json();
+    if (!zoomMeetingId(link)) return NextResponse.json({ ok: true, skipped: true }); // not a Zoom link
+    const meeting = await loadMeetingFor(req, user, meetingId);
+    if (!meeting) return NextResponse.json({ error: 'That meeting wasn’t found.' }, { status: 404 });
+    const id = zoomMeetingId(meeting.meet_link);
+    if (!id || id !== zoomMeetingId(link)) {
+      return NextResponse.json({ error: 'That Zoom meeting doesn’t belong to this meeting.' }, { status: 403 });
+    }
     if (!zoomConfigured()) return NextResponse.json({ ok: true, skipped: true }); // Zoom switched off — nothing to remove
     await deleteZoomMeeting(id);
     return NextResponse.json({ ok: true });

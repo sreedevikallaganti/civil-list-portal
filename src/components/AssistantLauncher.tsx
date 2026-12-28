@@ -63,10 +63,9 @@ export default function AssistantLauncher() {
           aria-label="Ask AI"
           title="Ask AI — find officers, batchmates, who you've met, and draft meetings"
           style={{ bottom: 'calc(1.25rem + env(safe-area-inset-bottom, 0px))' }}
-          className="group fixed right-5 z-[45] inline-flex items-center gap-2 rounded-full bg-gradient-to-br from-violet-600 to-indigo-600 p-3.5 text-white shadow-xl shadow-slate-900/5 ring-1 ring-white/20 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-2xl hover:shadow-slate-900/5 active:scale-95 sm:px-4 sm:py-3"
+          className="group fixed right-5 z-[45] flex h-12 w-12 items-center justify-center rounded-full bg-royal-700 text-gold-300 shadow-lg shadow-royal-900/30 ring-1 ring-white/20 transition-all duration-300 hover:-translate-y-0.5 hover:bg-royal-800 active:scale-95"
         >
           <Sparkles className="h-5 w-5 transition-transform duration-300 group-hover:rotate-12" />
-          <span className="hidden text-sm font-semibold sm:inline">Ask AI</span>
         </button>
       )}
       <AssistantDrawer

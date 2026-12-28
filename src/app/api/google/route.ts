@@ -2,7 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { google } from 'googleapis';
 import { getAuthorizedClient, isInvalidGrant } from '@/lib/googleAuth';
-import { requireUser, requireGoogleOrg, safeUrl } from '@/lib/serverAuth';
+import { loadMeetingFor, requireUser, requireGoogleOrg, safeUrl } from '@/lib/serverAuth';
 import { APP_TIMEZONE } from '@/lib/appConfig';
 import { calendarAllAccounts, getSender, listSenders } from '@/lib/senders';
 import { mailerFor } from '@/lib/mailer';
@@ -64,9 +64,15 @@ export async function DELETE(req: NextRequest) {
   const noGoogle = await requireGoogleOrg(req, user); // the Google account belongs to one organisation
   if (noGoogle) return noGoogle;
   try {
-    const { gcalEventId, notify = true, sender: preferred } = await req.json();
-    if (!gcalEventId) return NextResponse.json({ error: 'There’s no calendar event to remove for this meeting.' }, { status: 400 });
-    const owner = await findEventOwner(gcalEventId, getSender(preferred, user.email).id);
+    const { meetingId, gcalEventId: askedFor, notify = true, sender: preferred } = await req.json();
+    // only the event of one of the caller's own meetings — never an id taken from the browser
+    // (these are real people's calendars, with their personal events in them)
+    const meeting = await loadMeetingFor(req, user, meetingId);
+    if (!meeting) return NextResponse.json({ error: 'That meeting wasn’t found.' }, { status: 404 });
+    const gcalEventId = String(meeting.gcal_event_id || '');
+    if (!gcalEventId) return NextResponse.json({ ok: true, alreadyGone: true });
+    if (askedFor && askedFor !== gcalEventId) console.warn('[api/google] ignored an event id that isn’t this meeting’s:', meeting.id);
+    const owner = await findEventOwner(gcalEventId, getSender(meeting.sender || preferred, user.email).id);
     if (!owner) return NextResponse.json({ ok: true, alreadyGone: true }); // in no connected calendar
     // removing it from the organiser also removes the guest copies in the other calendars
     const calendar = google.calendar({ version: 'v3', auth: getAuthorizedClient(owner.id) });
@@ -105,7 +111,7 @@ export async function POST(req: NextRequest) {
       meetingId, agenda, date, time, duration = 30,
       location, notes, officerName, officerEmail,
       includeMeet = false, sendInvite = false, syncCalendar,
-      gcalEventId = '', existingMeetLink = '', sender: chosen,
+      gcalEventId: askedFor = '', existingMeetLink = '', sender: chosen,
       onBehalf, fromName, // how the invite email is signed (lib/mailer)
       template, previous, reason, // 'rescheduled' + the old { date, time } → the reschedule email instead
       videoLink = '', // a Zoom link (lib/zoom) — goes into the event instead of a Meet link
@@ -115,6 +121,12 @@ export async function POST(req: NextRequest) {
     if (!date) {
       return NextResponse.json({ error: 'Meeting date is required' }, { status: 400 });
     }
+    // the event is always the one saved on the caller's own meeting — an event id from the browser
+    // is never trusted (it could point at any event in these people's calendars)
+    const meeting = await loadMeetingFor(req, user, meetingId);
+    if (!meeting) return NextResponse.json({ error: 'Save the meeting first — it wasn’t found.' }, { status: 404 });
+    const gcalEventId = String(meeting.gcal_event_id || '');
+    if (askedFor && askedFor !== gcalEventId) console.warn('[api/google] ignored an event id that isn’t this meeting’s:', meeting.id);
 
     const wantsCalendar = syncCalendar !== false;
     const wantsMeet = !!includeMeet;

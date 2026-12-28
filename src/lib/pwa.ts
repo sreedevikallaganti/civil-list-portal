@@ -17,7 +17,11 @@ const notify = () => listeners.forEach((l) => l());
 export function initPwa() {
   if (typeof window === 'undefined') return;
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js').catch(() => { /* not fatal — the app still works */ });
+    // updateViaCache 'none': always check the server for a newer sw.js, so a changed
+    // offline page / logo reaches people on their next visit instead of days later
+    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
+      .then((reg) => reg.update())
+      .catch(() => { /* not fatal — the app still works */ });
   }
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault(); // keep it for our own button instead of the browser's mini-bar

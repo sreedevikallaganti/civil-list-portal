@@ -53,11 +53,10 @@ export function isCancelled(m: MemoryMeeting): boolean {
   return s.includes("cancel") || s.includes("rejected");
 }
 
-/** "IAS" | "IPS" | "" — read from officer_type */
-export function officerService(m: MemoryMeeting): "IAS" | "IPS" | "" {
+/** "IAS" | "IPS" | "IFS" | "IRS" | "" — read from officer_type ("IRS (IT)" counts as IRS) */
+export function officerService(m: MemoryMeeting): "IAS" | "IPS" | "IFS" | "IRS" | "" {
   const t = (m.officer_type || "").toUpperCase();
-  if (t.includes("IAS")) return "IAS";
-  if (t.includes("IPS")) return "IPS";
+  for (const s of ["IAS", "IPS", "IFS", "IRS"] as const) if (new RegExp(`\\b${s}\\b`).test(t)) return s;
   return "";
 }
 

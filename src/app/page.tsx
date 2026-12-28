@@ -705,7 +705,6 @@ export default function DashboardPage() {
   /* ── UI state ── */
   const [greeting, setGreeting] = useState("Welcome back");
   const [userName, setUserName] = useState("Admin");
-  const [todayLabel, setTodayLabel] = useState("");
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteQuery, setPaletteQuery] = useState("");
   const openPalette = useCallback((query = "") => {
@@ -792,9 +791,6 @@ export default function DashboardPage() {
     const now = new Date();
     const hour = now.getHours();
     setGreeting(hour < 12 ? "Good Morning" : hour < 17 ? "Good Afternoon" : "Good Evening");
-    setTodayLabel(
-      now.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
-    );
 
     const record = pb.authStore.model as { name?: string; email?: string } | null;
     if (record?.name || record?.email) {
@@ -1177,11 +1173,8 @@ export default function DashboardPage() {
             <div className="flex min-w-0 flex-1 items-center gap-4">
               
               <div className="min-w-0">
-                <p className="anim-fade-up truncate text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
-                  {todayLabel || "Meeting Management"}
-                </p>
-                <h1 className="anim-fade-up mt-1.5 text-[1.75rem] font-medium leading-tight text-slate-900 [overflow-wrap:anywhere] sm:text-4xl" style={{ animationDelay: "40ms" }}>
-                  {greeting}, <em className="font-medium text-royal-700">{userName}</em>
+                <h1 className="anim-fade-up text-[1.75rem] font-medium leading-tight text-slate-900 [overflow-wrap:anywhere] sm:text-4xl" style={{ animationDelay: "40ms" }}>
+                  {greeting}, <span className="font-semibold text-royal-700">{userName}</span>
                 </h1>
               </div>
             </div>

@@ -3,12 +3,15 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Search, ChevronLeft, ChevronRight, User, Users, Building2, Shield,
-  X, Mail, Phone, Plus, Database, Loader2, ArrowRight, ArrowUpRight,
+  X, Mail, Plus, Loader2, ExternalLink,
   Pencil, Trash2, RefreshCw, CheckCircle2, AlertCircle, AlertTriangle, KeyRound,
 } from 'lucide-react';
 import pb from '@/lib/pocketbase';
 import CreateUserPanel from '@/components/users/CreateUserPanel';
 import { DEPARTMENTS, canonicalDepartment, departmentError } from '@/lib/departments';
+import { roleOf, canManageIntegrations, type Role } from '@/lib/roles';
+import { useAuth } from '@/contexts/AuthContext';
+import { Highlight, RowMenu, SortHead, type SortDir } from '@/components/directory/RowTools';
 
 /* --------------------------- Department Color Configuration --------------------------- */
 
@@ -119,8 +122,27 @@ const ARCHIVE_COLLECTION = 'deleted_records';
 
 const PER_PAGE_OPTIONS = [10, 25, 50];
 
-/* Hover tooltip on the Pending KPI card and every Pending badge */
-const PENDING_HINT = 'Pending users can be verified through PocketBase only.';
+/* Approval happens in PocketBase only — this page never verifies anyone */
+const PENDING_HINT = 'Waiting for approval. Approval is given in PocketBase only: open the users collection, open this user and turn on “Verified”.';
+
+/* the PocketBase admin screen for the users collection (shown to admins only) */
+const PB_ADMIN_USERS = (() => {
+  const base = String(process.env.NEXT_PUBLIC_POCKETBASE_URL || '').replace(/\/+$/, '');
+  return /^https?:\/\//.test(base) ? `${base}/_/#/collections?collection=users` : '';
+})();
+
+/* what the account can do — worked out the same way the app and the API rules do (lib/roles) */
+const ROLE_BADGE: Record<Role, { label: string; cls: string; hint: string }> = {
+  admin:  { label: 'Admin',     cls: 'bg-royal-50 text-royal-700 ring-royal-600/20', hint: 'Everything, including settings and Google connection' },
+  editor: { label: 'Editor',    cls: 'bg-sky-50 text-sky-700 ring-sky-600/15',       hint: 'Create, edit and delete meetings; send invites' },
+  viewer: { label: 'View only', cls: 'bg-slate-100 text-slate-600 ring-slate-500/15', hint: 'Can look, cannot change anything' },
+};
+
+const formatDay = (value?: string) => {
+  if (!value) return '—';
+  const d = new Date(String(value).replace(' ', 'T'));
+  return Number.isNaN(d.getTime()) ? value : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+};
 
 function getPaginationRange(current: number, total: number): (number | 'dots')[] {
   if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
@@ -228,7 +250,19 @@ function AnimatedNumber({ value }: { value: number }) {
 /* ================================ Main Page ================================ */
 
 export default function UsersPage() {
+  const { user: me } = useAuth();
+  const isAdmin = canManageIntegrations(me);
   const [users, setUsers] = useState<any[]>([]);
+
+  /* SORT — click a column heading (newest first by default) */
+  type UserSortKey = 'name' | 'created';
+  const [sortKey, setSortKey] = useState<UserSortKey>('created');
+  const [sortDir, setSortDir] = useState<SortDir>('desc');
+  const toggleSort = (k: UserSortKey) => {
+    if (k === sortKey) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+    else { setSortKey(k); setSortDir(k === 'created' ? 'desc' : 'asc'); }
+    setCurrentPage(1);
+  };
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -293,7 +327,7 @@ export default function UsersPage() {
 
   useEffect(() => {
     loadData(currentPage);
-  }, [currentPage, statusFilter, department, perPage, debouncedSearch]);
+  }, [currentPage, statusFilter, department, perPage, debouncedSearch, sortKey, sortDir]);
 
   useEffect(() => { loadStats(); }, []);
 
@@ -338,7 +372,7 @@ export default function UsersPage() {
       const q = query.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
       filters.push(`(${SEARCHABLE_FIELDS.map((f) => `${f} ~ "${q}"`).join(' || ')})`);
     }
-    const opts: any = { sort: '-created' };
+    const opts: any = { sort: `${sortDir === 'desc' ? '-' : ''}${sortKey}` };
     if (filters.length) opts.filter = filters.join(' && ');
     return pb.collection('users').getList(page, per, opts);
   }
@@ -388,10 +422,9 @@ export default function UsersPage() {
   /* -------------------------------- Actions -------------------------------- */
 
   const handleCardClick = (status: 'all' | 'verified' | 'pending') => {
+    /* the search stays (it shows as a chip) */
     setStatusFilter(status);
     setCurrentPage(1);
-    setSearchQuery('');
-    setDebouncedSearch('');
     /* Smooth-scroll down to the table so clicking a KPI card jumps
        straight to the filtered results instead of leaving the user to
        scroll down past the header/KPI cards manually. */
@@ -403,10 +436,7 @@ export default function UsersPage() {
   /* Picking a department from the Departments card's breakdown */
   const handleDeptPick = (name: string) => {
     setDepartment(name);
-    setStatusFilter('all');
     setCurrentPage(1);
-    setSearchQuery('');
-    setDebouncedSearch('');
     setDeptPanelOpen(false);
     requestAnimationFrame(() => {
       tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -534,8 +564,8 @@ export default function UsersPage() {
   /* Page header per selected status — mirrors HEADER_CONFIG */
   const HEADER_CONFIG = {
     all:      { title: 'Users Directory', subtitle: 'Browse and manage all portal accounts', icon: Users, gradient: 'from-violet-500 to-indigo-600', glow: 'shadow-slate-900/5' },
-    verified: { title: 'Verified Users',  subtitle: 'Accounts with confirmed email',          icon: CheckCircle2, gradient: 'from-emerald-500 to-green-600', glow: 'shadow-emerald-600/20' },
-    pending:  { title: 'Pending Users',   subtitle: 'Accounts awaiting email verification',   icon: AlertCircle, gradient: 'from-amber-500 to-orange-500',  glow: 'shadow-amber-600/20' },
+    verified: { title: 'Approved users',  subtitle: 'Accounts approved in PocketBase',          icon: CheckCircle2, gradient: 'from-emerald-500 to-green-600', glow: 'shadow-emerald-600/20' },
+    pending:  { title: 'Waiting for approval', subtitle: 'Approved in PocketBase only',        icon: AlertCircle, gradient: 'from-amber-500 to-orange-500',  glow: 'shadow-amber-600/20' },
   } as const;
   const header = HEADER_CONFIG[statusFilter];
   const HeaderIcon = header.icon;
@@ -546,17 +576,25 @@ export default function UsersPage() {
   const start = users.length > 0 ? (currentPage - 1) * perPage + 1 : 0;
   const end = Math.min(currentPage * perPage, totalItems);
 
-  const listKey = `${statusFilter}-${department}-${currentPage}-${debouncedSearch}-${perPage}`;
+  const listKey = `${statusFilter}-${department}-${currentPage}-${debouncedSearch}-${perPage}-${sortKey}-${sortDir}`;
+
+  /* what's narrowing the list right now — shown as removable chips */
+  const activeChips: { key: string; label: string; clear: () => void }[] = [
+    ...(statusFilter !== 'all' ? [{ key: 'status', label: statusFilter === 'verified' ? 'Approved' : 'Waiting for approval', clear: () => { setStatusFilter('all'); setCurrentPage(1); } }] : []),
+    ...(department !== 'All' ? [{ key: 'dept', label: department, clear: () => { setDepartment('All'); setCurrentPage(1); } }] : []),
+    ...(debouncedSearch ? [{ key: 'q', label: `“${debouncedSearch}”`, clear: () => { setSearchQuery(''); setDebouncedSearch(''); setCurrentPage(1); } }] : []),
+  ];
+  const clearAll = () => { setStatusFilter('all'); setDepartment('All'); setSearchQuery(''); setDebouncedSearch(''); setCurrentPage(1); };
 
   /* KPI cards — Total / Verified / Pending / Departments (mirrors STAT_CARDS) */
   const statCards = [
     { key: 'all' as const, label: 'Total Users', caption: 'All portal accounts', icon: Users,
       card: 'from-violet-100 to-purple-100', iconTint: 'text-violet-600',
       accent: 'from-violet-400 to-purple-500', count: totalCount, clickable: true },
-    { key: 'verified' as const, label: 'Verified', caption: 'Email confirmed', icon: CheckCircle2,
+    { key: 'verified' as const, label: 'Approved', caption: 'Can use the portal', icon: CheckCircle2,
       card: 'from-emerald-100 to-green-100', iconTint: 'text-emerald-600',
       accent: 'from-emerald-400 to-green-500', count: verifiedCount, clickable: true },
-    { key: 'pending' as const, label: 'Pending', caption: 'Awaiting verification', icon: AlertCircle,
+    { key: 'pending' as const, label: 'Waiting for approval', caption: 'Approve in PocketBase', icon: AlertCircle,
       card: 'from-amber-100 to-orange-100', iconTint: 'text-amber-600',
       accent: 'from-amber-400 to-orange-500', count: pendingCount, clickable: true },
     { key: 'depts' as const, label: 'Departments', caption: 'Distinct teams', icon: Building2,
@@ -636,51 +674,53 @@ export default function UsersPage() {
 
       <div className="relative mx-auto max-w-[1500px]">
 
-        {/* ------------------------------- App bar ------------------------------ */}
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 pb-2 pt-6 sm:px-8 lg:px-10">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h1 className="truncate font-display text-[1.75rem] font-medium leading-tight text-slate-900 sm:text-3xl">Users</h1>
-                <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-bold tabular-nums text-violet-600 ring-1 ring-inset ring-violet-500/15">
-                  {totalCount}
-                </span>
-              </div>
-              <p className="mt-0.5 truncate text-xs text-slate-500">
-                {new Date().toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' })}
-              </p>
-            </div>
-          </div>
+        {/* ------------------------------- Content ------------------------------
+            pb-24: room below the list so the round "Ask AI" button never covers the page buttons */}
+        <div className="space-y-6 px-4 pb-24 pt-6 sm:px-8 lg:px-10">
 
-          <div className="flex items-center gap-2">
+          {/* ------------------------------ Page Header -----------------------------
+              one heading (was a small "Users 2 · date" bar plus this title) */}
+          <header className="usr-fade-up flex flex-wrap items-center justify-between gap-4">
+            <div className="flex min-w-0 items-center gap-4">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-600 shadow-lg shadow-slate-900/5 ring-1 ring-inset ring-white/30">
+                <Users className="h-6 w-6 text-white" />
+              </div>
+              <div className="min-w-0">
+                <h1 className="font-display truncate text-2xl font-medium tracking-tight text-slate-900 lg:text-[28px]">Users</h1>
+                <p className="mt-0.5 text-sm text-slate-500">Who can sign in to the portal, and what they can do</p>
+              </div>
+            </div>
             <button
               onClick={() => setIsCreateOpen(true)}
               className="group inline-flex items-center justify-center gap-2 rounded-full bg-royal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-royal-900/15 transition-all duration-300 hover:-translate-y-0.5 hover:bg-royal-800 active:scale-[0.98]"
             >
               <Plus className="h-4 w-4 transition-transform duration-300 group-hover:rotate-90" />
-              New User
+              New user
             </button>
-          </div>
-        </div>
+          </header>
 
-        {/* ------------------------------- Content ------------------------------ */}
-        <div className="space-y-6 px-4 py-5 sm:px-8 sm:py-6 lg:px-10">
-
-          {/* ------------------------------ Page Header ----------------------------- */}
-          <header className="usr-fade-up flex flex-wrap items-end justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <div className={`flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br ${header.gradient} shadow-lg ${header.glow} ring-1 ring-inset ring-white/30`}>
-                <HeaderIcon className="h-6 w-6 text-white" />
-              </div>
-              <div>
-                <p className="mb-0.5 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">
-                  Users · Management
-                </p>
-                <h1 className="text-2xl font-medium tracking-tight text-slate-900 lg:text-[28px]">{header.title}</h1>
-                <p className="mt-0.5 text-sm text-slate-500">{header.subtitle}</p>
+          {/* waiting for approval — approval is given in PocketBase only */}
+          {pendingCount > 0 && (
+            <div className="usr-fade-up flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900 sm:flex-row sm:items-center">
+              <AlertCircle className="h-5 w-5 shrink-0 text-amber-600" />
+              <p className="flex-1">
+                <strong>{pendingCount} {pendingCount === 1 ? 'user is' : 'users are'} waiting for approval.</strong>{' '}
+                Approval is given in PocketBase only: open the <span className="font-semibold">users</span> collection, open the user and turn on <span className="font-semibold">Verified</span>. This page updates when you refresh it.
+              </p>
+              <div className="flex shrink-0 items-center gap-2">
+                <button type="button" onClick={() => handleCardClick('pending')}
+                  className="rounded-full border border-amber-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100">
+                  Show them
+                </button>
+                {isAdmin && PB_ADMIN_USERS && (
+                  <a href={PB_ADMIN_USERS} target="_blank" rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-amber-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-amber-700">
+                    Open PocketBase <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                )}
               </div>
             </div>
-          </header>
+          )}
 
           {/* ------------------------------ Status Stats ------------------------------ */}
           <section className="grid grid-cols-2 gap-4 md:grid-cols-4 lg:gap-5">
@@ -706,10 +746,6 @@ export default function UsersPage() {
                   <div className="relative mt-3 flex items-end justify-between gap-2">
                     <span className="font-display text-[2rem] font-medium leading-none text-slate-900">
                       <AnimatedNumber value={stat.count} />
-                    </span>
-                    <span className="inline-flex items-center gap-0.5 pb-1 text-[10px] font-bold text-slate-500/80">
-                      <ArrowUpRight className="h-3 w-3" />
-                      {pct}%
                     </span>
                   </div>
                   <p className="relative mt-1.5 flex items-center gap-1 text-xs font-medium text-slate-500/80">
@@ -829,7 +865,7 @@ export default function UsersPage() {
                 <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
-                  placeholder="Search users by name, email, department or permissions..."
+                  placeholder="Search by name, email or department…"
                   value={searchQuery}
                   onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
                   className="w-full rounded-full border border-slate-200 bg-slate-50/80 py-2.5 pl-11 pr-10 text-sm text-slate-900 placeholder-slate-400 transition-all duration-200 hover:border-slate-300 hover:bg-white focus:border-violet-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-violet-500/10"
@@ -850,6 +886,7 @@ export default function UsersPage() {
                 <select
                   value={department}
                   onChange={(e) => { setDepartment(e.target.value); setCurrentPage(1); }}
+                  aria-label="Department"
                   className="w-full cursor-pointer appearance-none rounded-full border border-slate-200 bg-slate-50/80 py-2.5 pl-11 pr-9 text-sm font-medium text-slate-700 transition-all duration-200 hover:border-slate-300 hover:bg-white focus:border-violet-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-violet-500/10 sm:w-48"
                 >
                   {allDepartments.map((d) => (
@@ -858,14 +895,33 @@ export default function UsersPage() {
                 </select>
                 <ChevronRight className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 rotate-90 text-slate-400" />
               </div>
-
-
             </div>
+
+            {/* what's narrowing the list */}
+            {activeChips.length > 0 && (
+              <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                <span className="mr-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Showing</span>
+                {activeChips.map((c) => (
+                  <span key={c.key} className="inline-flex items-center gap-1 rounded-full bg-royal-50 py-1 pl-3 pr-1 text-xs font-semibold text-royal-700 ring-1 ring-inset ring-royal-600/15">
+                    {c.label}
+                    <button type="button" onClick={c.clear} aria-label={`Remove ${c.label}`} className="rounded-full p-0.5 text-royal-500 hover:bg-royal-100 hover:text-royal-800">
+                      <X className="h-3 w-3" />
+                    </button>
+                  </span>
+                ))}
+                {activeChips.length > 1 && (
+                  <button type="button" onClick={clearAll} className="ml-1 text-xs font-semibold text-slate-500 underline-offset-2 hover:text-rose-600 hover:underline">
+                    Clear all
+                  </button>
+                )}
+              </div>
+            )}
           </section>
 
           {/* --------------------------------- Table -------------------------------- */}
-          <section ref={tableRef} className="usr-fade-up" style={{ animationDelay: '500ms' }}>
-            <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-100">
+          <section ref={tableRef} className="usr-fade-up scroll-mt-4" style={{ animationDelay: '500ms' }}>
+            {/* no overflow-hidden here — it would stop the column headings sticking while the page scrolls */}
+            <div className="rounded-2xl bg-white shadow-sm ring-1 ring-slate-100">
 
               {/* Table header */}
               <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 lg:px-6">
@@ -873,37 +929,27 @@ export default function UsersPage() {
                   <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
                     <HeaderIcon className="h-4 w-4" />
                   </span>
-                  <h3 className="truncate text-sm font-bold text-slate-900">{header.title}</h3>
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold tabular-nums text-slate-500">
-                    {totalItems}
-                  </span>
-                  {debouncedSearch && (
-                    <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-bold text-violet-600 ring-1 ring-inset ring-violet-500/15">
-                      filtered
+                  <h3 className="truncate text-sm font-bold text-slate-900">{statusFilter === 'all' ? 'All users' : header.title}</h3>
+                  {/* the count only when searching / filtering (the cards above already show the totals) */}
+                  {(debouncedSearch || department !== 'All') && (
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold tabular-nums text-slate-500">
+                      {totalItems} found
                     </span>
                   )}
-                  {loading && <Loader2 className="h-3.5 w-3.5 animate-spin text-violet-500" />}
+                  {loading && <Loader2 className="h-3.5 w-3.5 animate-spin text-royal-500" />}
                 </div>
-                {(debouncedSearch || statusFilter !== 'all' || department !== 'All') && (
-                  <button
-                    onClick={() => { handleCardClick('all'); setDepartment('All'); }}
-                    className="rounded-full bg-rose-50 px-3.5 py-1.5 text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-100"
-                  >
-                    Clear filters
-                  </button>
-                )}
               </div>
 
               {/* Column headers */}
-              {/* header stays put; the rows scroll under it */}
-              <div className="nice-scroll max-h-[70vh] overflow-y-auto">
-              <div className="sticky top-0 z-10 hidden grid-cols-12 gap-4 border-b border-slate-200/80 bg-slate-50/95 px-6 backdrop-blur py-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 md:grid">
-                <div className="col-span-3">User</div>
+              {/* one scrollbar: the page scrolls, the column headings stick to the top */}
+              <div>
+              <div className="sticky top-[61px] z-20 hidden grid-cols-12 gap-4 border-b border-slate-200/80 bg-slate-50/95 px-6 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-400 backdrop-blur md:grid lg:top-0">
+                <SortHead label="User" field="name" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} className="col-span-4" />
                 <div className="col-span-2">Department</div>
-                <div className="col-span-2">Permissions</div>
-                <div className="col-span-1 text-center">Status</div>
-                <div className="col-span-2">Created</div>
-                <div className="col-span-2 text-center">Actions</div>
+                <div className="col-span-2" title="What the account can do — from its role / permissions">Access</div>
+                <div className="col-span-2 text-center" title={PENDING_HINT}>Approval</div>
+                <SortHead label="Added" field="created" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} className="col-span-1" />
+                <div className="col-span-1 text-center">Actions</div>
               </div>
 
               <div className={`transition-opacity duration-300 ${loading ? 'pointer-events-none opacity-50' : ''}`}>
@@ -922,7 +968,7 @@ export default function UsersPage() {
                       onClick={() => setIsCreateOpen(true)}
                       className="mt-5 inline-flex items-center gap-2 rounded-full bg-royal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-royal-900/15 transition-all duration-200 hover:-translate-y-0.5 hover:bg-royal-800 active:scale-[0.98]"
                     >
-                      <Plus className="h-4 w-4" /> New User
+                      <Plus className="h-4 w-4" /> New user
                     </button>
                   </div>
                 ) : (
@@ -931,6 +977,8 @@ export default function UsersPage() {
                       const cfg = getDeptConfig(usr.department);
                       const av = avatarUrl(usr);
                       const isVerified = !!usr.verified;
+                      const role = ROLE_BADGE[roleOf(usr)];
+                      const rawAccess = [usr.role, Array.isArray(usr.permissions) ? usr.permissions.join(', ') : usr.permissions].filter(Boolean).join(' · ');
 
                       return (
                         <div
@@ -943,22 +991,25 @@ export default function UsersPage() {
                           <div className={`group relative hidden items-center gap-4 px-6 py-4 transition-colors duration-200 md:grid md:grid-cols-12 ${cfg.hoverRow}`}>
                             <span className={`absolute left-0 top-1/2 h-0 w-[3px] -translate-y-1/2 rounded-r bg-gradient-to-b transition-all duration-300 group-hover:h-2/3 ${cfg.accent}`} />
 
-                            <div className="col-span-3 min-w-0">
+                            <div className="col-span-4 min-w-0">
                               <div className="flex items-center gap-3">
                                 {av ? (
-                                  <img src={av} alt={usr.name || 'User'} className="h-9 w-9 flex-shrink-0 rounded-full object-cover shadow-sm ring-2 ring-white transition-transform duration-300 group-hover:scale-110" />
+                                  <img src={av} alt={usr.name || 'User'} className="h-9 w-9 flex-shrink-0 rounded-full object-cover shadow-sm ring-2 ring-white" />
                                 ) : (
-                                  <div className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br text-sm font-bold text-white shadow-sm ring-2 ring-white transition-transform duration-300 group-hover:scale-110 ${cfg.avatar}`}>
+                                  <div className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br text-sm font-bold text-white shadow-sm ring-2 ring-white ${cfg.avatar}`}>
                                     {getInitials(usr.name)}
                                   </div>
                                 )}
                                 <div className="min-w-0">
                                   <p className={`truncate text-sm font-semibold text-slate-900 transition-colors ${cfg.nameHover}`}>
-                                    {usr.name || 'Unnamed'}
+                                    <Highlight text={usr.name || 'Unnamed'} query={debouncedSearch} />
+                                    {me?.id === usr.id && <span className="ml-1.5 rounded-full bg-slate-100 px-1.5 py-0.5 align-middle text-[10px] font-bold text-slate-500">You</span>}
                                   </p>
-                                  <p className={`flex items-center gap-1 text-[11px] opacity-0 transition-opacity duration-200 group-hover:opacity-100 ${cfg.accentText}`}>
-                                    View Profile <ArrowRight className="h-3 w-3" />
-                                  </p>
+                                  {usr.email && usr.emailVisibility !== false && (
+                                    <p className="truncate text-[11px] text-slate-400" title={usr.email}>
+                                      <Highlight text={usr.email} query={debouncedSearch} />
+                                    </p>
+                                  )}
                                 </div>
                               </div>
                             </div>
@@ -969,47 +1020,44 @@ export default function UsersPage() {
                                 <span className="inline-flex items-center gap-1.5 truncate rounded-full bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 ring-1 ring-inset ring-rose-600/20"
                                   title={`"${usr.department}" isn't a valid department — edit this user to choose one`}>
                                   <AlertTriangle className="h-3 w-3 shrink-0" />
-                                  {usr.department}
+                                  <Highlight text={usr.department} query={debouncedSearch} />
                                 </span>
                               ) : (
                                 <span className={`inline-flex items-center gap-1.5 truncate rounded-full px-2.5 py-1 text-[11px] font-semibold ${cfg.badge}`} title={usr.department}>
                                   <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${cfg.dot}`} />
-                                  {canonicalDepartment(usr.department) || '—'}
+                                  <Highlight text={canonicalDepartment(usr.department) || '—'} query={debouncedSearch} />
                                 </span>
                               )}
                             </div>
 
-                            <div className="col-span-2 truncate text-sm text-slate-600" title={usr.permissions}>
-                              {usr.permissions || '—'}
+                            {/* Access: a plain role instead of "readwritedelete" (the stored value is in the tooltip) */}
+                            <div className="col-span-2">
+                              <span title={`${role.hint}${rawAccess ? ` — stored as: ${rawAccess}` : ''}`}
+                                className={`inline-flex cursor-help items-center rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${role.cls}`}>
+                                {role.label}
+                              </span>
                             </div>
 
-                            <div className="col-span-1 flex justify-center">
+                            <div className="col-span-2 flex justify-center">
                               {isVerified ? (
                                 <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20">
                                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                                  Verified
+                                  Approved
                                 </span>
                               ) : (
                                 <span title={PENDING_HINT} className="inline-flex cursor-help items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700 ring-1 ring-inset ring-amber-600/20">
                                   <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-500" />
-                                  Pending
+                                  Waiting
                                 </span>
                               )}
                             </div>
 
-                            <div className="col-span-2 truncate text-xs text-slate-500">
-                              {formatDate(usr.created)}
+                            <div className="col-span-1 truncate text-xs tabular-nums text-slate-500" title={formatDate(usr.created)}>
+                              {formatDay(usr.created)}
                             </div>
 
-                            <div className="col-span-2 flex items-center justify-center gap-1">
-                              <button onClick={(e) => { e.stopPropagation(); openEdit(usr); }} title="Edit user"
-                                className="rounded-lg p-1.5 text-slate-400 transition-all duration-200 hover:scale-110 hover:bg-sky-50 hover:text-sky-600">
-                                <Pencil className="h-4 w-4" />
-                              </button>
-                              <button onClick={(e) => { e.stopPropagation(); handleDelete(usr); }} title="Move to trash"
-                                className="rounded-lg p-1.5 text-slate-400 transition-all duration-200 hover:scale-110 hover:bg-rose-50/60 hover:text-rose-500">
-                                <Trash2 className="h-4 w-4" />
-                              </button>
+                            <div className="col-span-1 flex items-center justify-center">
+                              <RowMenu name={usr.name || ''} onEdit={() => openEdit(usr)} onDelete={() => handleDelete(usr)} />
                             </div>
                           </div>
 
@@ -1028,11 +1076,11 @@ export default function UsersPage() {
                                   <p className="line-clamp-2 text-sm font-semibold leading-snug text-slate-900">{usr.name || 'Unnamed'}</p>
                                   {isVerified ? (
                                     <span className="inline-flex flex-shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
-                                      <span className="h-1 w-1 rounded-full bg-emerald-500" />Verified
+                                      <span className="h-1 w-1 rounded-full bg-emerald-500" />Approved
                                     </span>
                                   ) : (
                                     <span title={PENDING_HINT} className="inline-flex flex-shrink-0 cursor-help items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
-                                      <span className="h-1 w-1 rounded-full bg-amber-500" />Pending
+                                      <span className="h-1 w-1 rounded-full bg-amber-500" />Waiting
                                     </span>
                                   )}
                                 </div>
@@ -1045,17 +1093,10 @@ export default function UsersPage() {
                                       <span className={`h-1 w-1 rounded-full ${cfg.dot}`} />{usr.department}
                                     </span>
                                   )}
-                                  {usr.permissions && <span>{usr.permissions}</span>}
+                                  <span className={`rounded-full px-2 py-0.5 font-semibold ring-1 ring-inset ${role.cls}`}>{role.label}</span>
                                 </div>
                                 <div className="mt-2.5 flex items-center gap-2">
-                                  <button onClick={(e) => { e.stopPropagation(); openEdit(usr); }}
-                                    className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-3 py-1.5 text-[11px] font-semibold text-sky-700 transition-colors hover:bg-sky-100 active:scale-95">
-                                    <Pencil className="h-3 w-3" /> Edit
-                                  </button>
-                                  <button onClick={(e) => { e.stopPropagation(); handleDelete(usr); }}
-                                    className="inline-flex items-center gap-1 rounded-full bg-rose-50/70 px-3 py-1.5 text-[11px] font-semibold text-rose-500 transition-colors hover:bg-rose-100 active:scale-95">
-                                    <Trash2 className="h-3 w-3" /> Delete
-                                  </button>
+                                  <RowMenu name={usr.name || ''} onEdit={() => openEdit(usr)} onDelete={() => handleDelete(usr)} />
                                 </div>
                               </div>
                               <ChevronRight className="mt-1 h-4 w-4 flex-shrink-0 text-slate-300" />
@@ -1069,8 +1110,8 @@ export default function UsersPage() {
               </div>
               </div>
 
-              {/* Pagination */}
-              {totalPages > 1 && (
+              {/* Pagination — the count always shows; page buttons only when there's more than one page */}
+              {totalItems > 0 && (
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3.5">
                   <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
                     <span>Rows per page</span>
@@ -1088,7 +1129,7 @@ export default function UsersPage() {
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-1">
+                  {totalPages > 1 && <div className="flex items-center gap-1">
                     <button
                       onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                       disabled={safePage === 1}
@@ -1124,7 +1165,7 @@ export default function UsersPage() {
                     >
                       <ChevronRight className="h-4 w-4" />
                     </button>
-                  </div>
+                  </div>}
                 </div>
               )}
             </div>
@@ -1140,7 +1181,7 @@ export default function UsersPage() {
         return (
           <div className="fixed inset-0 z-50">
             <div
-              className="usr-overlay absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
+              className="usr-overlay absolute inset-0 bg-slate-900/20"
               onClick={() => setSelectedUser(null)}
             />
 
@@ -1169,14 +1210,23 @@ export default function UsersPage() {
                         )}
                         {d.verified ? (
                           <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20">
-                            <CheckCircle2 className="h-3 w-3" /> Verified
+                            <CheckCircle2 className="h-3 w-3" /> Approved
                           </span>
                         ) : (
                           <span title={PENDING_HINT} className="inline-flex cursor-help items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700 ring-1 ring-inset ring-amber-600/20">
-                            <AlertCircle className="h-3 w-3" /> Pending
+                            <AlertCircle className="h-3 w-3" /> Waiting for approval
                           </span>
                         )}
+                        <span title={ROLE_BADGE[roleOf(d)].hint} className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${ROLE_BADGE[roleOf(d)].cls}`}>
+                          {ROLE_BADGE[roleOf(d)].label}
+                        </span>
                       </div>
+                      {d.email && d.emailVisibility !== false && (
+                        <a href={`mailto:${d.email}`}
+                          className="mt-3 inline-flex max-w-full items-center gap-1.5 rounded-full bg-royal-50 px-3 py-1.5 text-xs font-semibold text-royal-700 ring-1 ring-inset ring-royal-600/15 hover:bg-royal-100">
+                          <Mail className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">Email {d.email}</span>
+                        </a>
+                      )}
                     </div>
                   </div>
                   <button
@@ -1194,8 +1244,9 @@ export default function UsersPage() {
                 {[
                   { icon: Mail, tint: 'bg-emerald-50 text-emerald-600', label: 'Email', value: d.emailVisibility !== false ? (d.email || '—') : 'Email hidden', break: true },
                   { icon: Building2, tint: 'bg-sky-50 text-sky-600', label: 'Department', value: d.department || '—' },
-                  { icon: Shield, tint: 'bg-violet-50 text-violet-600', label: 'Permissions', value: d.permissions || '—' },
-                  { icon: KeyRound, tint: 'bg-amber-50 text-amber-600', label: 'Account Status', value: d.verified ? 'Verified' : 'Pending verification' },
+                  { icon: Shield, tint: 'bg-violet-50 text-violet-600', label: 'Access', value: `${ROLE_BADGE[roleOf(d)].label} — ${ROLE_BADGE[roleOf(d)].hint}` },
+                  { icon: Shield, tint: 'bg-slate-100 text-slate-600', label: 'Stored permissions', value: (Array.isArray(d.permissions) ? d.permissions.join(', ') : d.permissions) || '—' },
+                  { icon: KeyRound, tint: 'bg-amber-50 text-amber-600', label: 'Approval', value: d.verified ? 'Approved' : 'Waiting — approve in PocketBase (users → this user → Verified)' },
                   { icon: RefreshCw, tint: 'bg-slate-100 text-slate-600', label: 'Created', value: formatDate(d.created) },
                   { icon: RefreshCw, tint: 'bg-slate-100 text-slate-600', label: 'Last Updated', value: formatDate(d.updated) },
                   { icon: User, tint: 'bg-indigo-50 text-indigo-600', label: 'User ID', value: d.id, mono: true },
