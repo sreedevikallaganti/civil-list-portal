@@ -38,6 +38,21 @@ export function getRedirectUri(origin: string) {
   return process.env.GOOGLE_REDIRECT_URI || `${origin}/api/google/callback`;
 }
 
+/** The address people open the app at (e.g. https://meetings.brihaspathi.in), for Google's
+ *  return link. Behind a proxy (nginx, Cloudflare, a hosting panel) the request itself often
+ *  says http://localhost:3000, so: APP_URL if set, then the proxy's forwarded host, then the request. */
+export function publicOrigin(req: { headers: Headers; nextUrl: { origin: string } }): string {
+  const fromEnv = (process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || '').trim().replace(/\/+$/, '');
+  if (/^https?:\/\/[^/]+$/i.test(fromEnv)) return fromEnv;
+  const host = req.headers.get('x-forwarded-host')?.split(',')[0].trim();
+  if (host && /^[a-z0-9.-]+(:\d+)?$/i.test(host)) {
+    const proto = req.headers.get('x-forwarded-proto')?.split(',')[0].trim();
+    const local = /^(localhost|127\.|10\.|172\.|192\.168\.)/.test(host);
+    return `${proto === 'http' || proto === 'https' ? proto : local ? 'http' : 'https'}://${host}`;
+  }
+  return req.nextUrl.origin;
+}
+
 export function createOAuthClient(redirectUri?: string) {
   const { GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET } = process.env;
   if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET) {

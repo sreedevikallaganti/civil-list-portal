@@ -1,7 +1,7 @@
 // app/api/google/callback/route.ts — receives the OAuth code and stores the new refresh token
 import { NextRequest, NextResponse } from 'next/server';
 import { google } from 'googleapis';
-import { createOAuthClient, getRedirectUri, saveRefreshToken, verifyState } from '@/lib/googleAuth';
+import { createOAuthClient, getRedirectUri, publicOrigin, saveRefreshToken, verifyState } from '@/lib/googleAuth';
 import { getSender } from '@/lib/senders';
 import { CALLBACK_CSP, callbackHtml, oauthErrorText } from '@/lib/oauthPage';
 
@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const auth = createOAuthClient(getRedirectUri(req.nextUrl.origin));
+    const auth = createOAuthClient(getRedirectUri(publicOrigin(req)));
     const { tokens } = await auth.getToken(code);
     if (!tokens.refresh_token) {
       return page('No refresh token returned',

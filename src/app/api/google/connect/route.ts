@@ -1,7 +1,7 @@
 // app/api/google/connect/route.ts — returns Google's consent URL to (re)connect a sender account.
 // Admins may connect any sender; any other user only the sender that is their own email.
 import { NextRequest, NextResponse } from 'next/server';
-import { createOAuthClient, createState, getRedirectUri, GOOGLE_SCOPES } from '@/lib/googleAuth';
+import { createOAuthClient, createState, getRedirectUri, publicOrigin, GOOGLE_SCOPES } from '@/lib/googleAuth';
 import { requireGoogleOrg, requireUser } from '@/lib/serverAuth';
 import { roleOf } from '@/lib/roles';
 import { getSender } from '@/lib/senders';
@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Only an admin, or the owner of this account, can connect it' }, { status: 403 });
   }
 
-  const client = createOAuthClient(getRedirectUri(req.nextUrl.origin));
+  const client = createOAuthClient(getRedirectUri(publicOrigin(req)));
   const url = client.generateAuthUrl({
     access_type: 'offline', // → refresh token
     prompt: 'consent',      // → always return a fresh refresh token
