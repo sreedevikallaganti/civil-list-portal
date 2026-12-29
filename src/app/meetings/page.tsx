@@ -42,6 +42,7 @@ import { askAI } from '@/components/AssistantLauncher';
 import pb from '@/lib/pocketbase';
 import { collectionOf, serviceOf, toDirectoryOfficer } from '@/lib/officerDirectory';
 import { logActivity, meetingLabel } from '@/lib/activity';
+import MoreMenu from '@/components/meetings/MoreMenu';
 import SavedViews, { WHEN_OPTIONS, matchesWhen, type ViewFilters, type When } from '@/components/meetings/SavedViews';
 import CreateMeetingPanel from '@/components/CreateMeetingPanel';
 import {
@@ -88,7 +89,7 @@ import { travelIssues, type TravelIssue } from '@/lib/travelTime';
 /* ----------------------------- Global CSS / Animations ----------------------------- */
 
 import {
-  CustomStyles, STATUS_STYLES, STATUS_ORDER, getTypeConfig, PRIORITY_BADGE, STAT_CARDS, DIST_SEGMENTS, PER_PAGE_OPTIONS, DEFAULT_SORT, SORT_GROUPS, ALL_SORT_OPTIONS, PRIORITY_WEIGHT, getPaginationRange, dayTag, appendStatusHistory, AnimatedNumber, PopoverPos, popoverPosition, QuickStatusPopover, NotesPopover, CommandPalette, InlineUpdateStatusPanel,
+  CustomStyles, STATUS_STYLES, STATUS_ORDER, getTypeConfig, PRIORITY_BADGE, STAT_CARDS, PER_PAGE_OPTIONS, DEFAULT_SORT, SORT_GROUPS, PRIORITY_WEIGHT, getPaginationRange, dayTag, appendStatusHistory, AnimatedNumber, PopoverPos, popoverPosition, QuickStatusPopover, NotesPopover, CommandPalette, InlineUpdateStatusPanel,
 } from '@/components/meetings/meetingsPageParts';
 
 
@@ -193,11 +194,6 @@ const [notesPopover, setNotesPopover] = useState<{ id: string; pos: PopoverPos; 
   const showAi = editable && (aiEnabled === true || (aiEnabled === false && isAdmin));
   const viewOnly = () => { showToast('Your account is view-only — ask an admin for edit access.', 'error'); return false; };
 
-  const [distMounted, setDistMounted] = useState(false);
-  useEffect(() => {
-    const t = setTimeout(() => setDistMounted(true), 150);
-    return () => clearTimeout(t);
-  }, []);
 
 
   useEffect(() => { loadData(); }, []);
@@ -979,17 +975,11 @@ function openNotesPopover(e: React.MouseEvent, meeting: any, text: string) {
   const paginatedMeetings = filteredMeetings.slice(startIndex, endIndex);
   const paginationRange = getPaginationRange(currentPage, totalPages);
 
-  const activeSortLabel = ALL_SORT_OPTIONS.find((o) => o.value === sortBy)?.label ?? 'Newest Created';
 
   /* ------------------------------ Distribution ----------------------------- */
 
-  const totalAll = meetings.length || 1;
-  const distData = DIST_SEGMENTS
-    .map((s) => ({ ...s, count: statusCount(s.key) }))
-    .filter((s) => s.count > 0);
-
   function handleStatCardClick(key: string) {
-    setStatusFilter(key);
+    setStatusFilter((cur) => (cur === key ? 'all' : key)); // a second click shows every meeting again
     requestAnimationFrame(() => {
       tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
@@ -1074,7 +1064,7 @@ function openNotesPopover(e: React.MouseEvent, meeting: any, text: string) {
       <div className="relative mx-auto max-w-[1500px]">
 
         {/* ------------------------------- App bar ------------------------------ */}
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 pb-2 pt-6 sm:px-8 lg:px-10">
+        <div className="relative z-30 flex flex-wrap items-center justify-between gap-3 px-4 pb-2 pt-6 sm:px-8 lg:px-10">
           <div className="flex min-w-0 items-center gap-3">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
@@ -1088,35 +1078,14 @@ function openNotesPopover(e: React.MouseEvent, meeting: any, text: string) {
 
           <div className="flex flex-wrap items-center gap-2">
 
-            <button
-              onClick={() => setKeyPeopleOpen(true)}
-              data-tooltip="Your starred officers — last met, next meeting, history"
-              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-600 transition-colors hover:border-violet-200 hover:text-violet-600"
-            >
-              <Star className="h-3.5 w-3.5" /> Key persons
-              {keyPeopleCount > 0 && (
-                <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-slate-600">{keyPeopleCount}</span>
-              )}
-            </button>
-
-            <button
-              onClick={() => router.push('/follow-ups')}
-              data-tooltip="Follow-ups — overdue, due this week, booked and done"
-              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-600 transition-colors hover:border-violet-200 hover:text-violet-600"
-            >
-              <ClipboardList className="h-3.5 w-3.5" /> Follow-ups
-              {followUpsDue.total > 0 && (
-                <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${followUpsDue.overdue ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}`}>{followUpsDue.total}</span>
-              )}
-            </button>
-
-            <button
-              onClick={() => setDayBriefOpen(true)}
-              title="Printable prep sheet for a day"
-              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-600 transition-colors hover:border-violet-200 hover:text-violet-600"
-            >
-              <FileText className="h-3.5 w-3.5" /> Day brief
-            </button>
+            <MoreMenu
+              dot={followUpsDue.total > 0 ? (followUpsDue.overdue ? 'rose' : 'amber') : null}
+              items={[
+                { label: 'Key persons', hint: 'Starred officers: last met, next meeting', icon: Star, count: keyPeopleCount, onSelect: () => setKeyPeopleOpen(true) },
+                { label: 'Follow-ups', hint: 'Overdue, due this week, booked and done', icon: ClipboardList, count: followUpsDue.total, countTone: followUpsDue.overdue ? 'rose' : 'amber', onSelect: () => router.push('/follow-ups') },
+                { label: 'Day brief', hint: 'Printable prep sheet for a day', icon: FileText, onSelect: () => setDayBriefOpen(true) },
+              ]}
+            />
 
             <button
               onClick={() => setCommandPaletteOpen(true)}
@@ -1164,8 +1133,8 @@ function openNotesPopover(e: React.MouseEvent, meeting: any, text: string) {
           )}
 
           {/* ------------------------------ Status Stats ---------------------------- */}
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
-            {STAT_CARDS.map((stat, i) => {
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            {STAT_CARDS.filter((s) => s.key !== 'all').map((stat, i) => {
               const Icon = stat.icon;
               const count = stat.key === 'all' ? meetings.length : statusCount(stat.key);
               const active = statusFilter === stat.key;
@@ -1174,67 +1143,29 @@ function openNotesPopover(e: React.MouseEvent, meeting: any, text: string) {
                   key={stat.key}
                   onClick={() => handleStatCardClick(stat.key)}
                   style={{ animationDelay: `${120 + i * 70}ms` }}
-                  className={`anim-fade-up group relative w-full overflow-hidden rounded-2xl border border-stone-line bg-white p-5 text-left transition-all duration-300 hover:border-royal-200 hover:shadow-slate-900/[0.08] active:scale-[0.98] ${stat.card} ${
+                  className={`anim-fade-up group relative w-full overflow-hidden rounded-2xl border border-stone-line bg-white px-4 py-3.5 text-left transition-all duration-300 hover:border-royal-200 hover:shadow-slate-900/[0.08] active:scale-[0.98] ${stat.card} ${
                     active ? 'shadow-md shadow-slate-900/10 -translate-y-0.5' : ''
                   }`}
                 >
-                  <span aria-hidden className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-white/50 hidden transition-transform duration-300 group-hover:scale-125" />
-                  <div className="relative flex items-start justify-between">
-                    <p className="pt-1.5 text-sm font-semibold text-slate-600">{stat.label}</p>
-                    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/80 shadow-sm transition-transform duration-300 group-hover:scale-110 ${stat.iconTint}`}>
-                      <Icon className="h-5 w-5" />
+                  <div className="relative flex items-center justify-between gap-2">
+                    <p className="text-sm font-semibold text-slate-600">{stat.label}</p>
+                    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/80 shadow-sm transition-transform duration-300 group-hover:scale-110 ${stat.iconTint}`}>
+                      <Icon className="h-4 w-4" />
                     </span>
                   </div>
-                  <div className="relative mt-3 flex items-end justify-between gap-2">
-                    <span className="font-display text-[2rem] font-medium leading-none text-slate-900">
+                  <p className="relative mt-2 flex items-baseline gap-2">
+                    <span className="font-display text-[1.75rem] font-medium leading-none text-slate-900">
                       <AnimatedNumber value={count} />
                     </span>
-                    <span className="pb-1 text-[10px] font-semibold text-slate-500/80">
-                      {Math.round((count / totalAll) * 100)}% of total
-                    </span>
-                  </div>
-                  <p className="relative mt-1.5 text-xs font-medium text-slate-500/80">{stat.caption}</p>
+                    <span className="text-xs font-medium text-slate-500">{stat.caption}</span>
+                  </p>
                 </button>
               );
             })}
           </div>
 
-          {/* --------------------------- Distribution bar --------------------------- */}
-          {distData.length > 0 && (
-            <div className="anim-fade-up rounded-2xl bg-white px-5 py-4 shadow-sm ring-1 ring-slate-100" style={{ animationDelay: '420ms' }}>
-              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  <span className="h-1.5 w-1.5 rounded-full bg-gradient-to-r from-violet-400 to-indigo-400" />
-                  Status distribution
-                </div>
-                <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
-                  {distData.map((s) => (
-                    <span key={s.key} className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
-                      <span className={`h-2 w-2 rounded-full ${s.bar}`} />
-                      {s.label}
-                      <span className="tabular-nums text-slate-400">{s.count}</span>
-                    </span>
-                  ))}
-                </div>
-              </div>
-              <div className="flex h-2 w-full gap-1 overflow-hidden rounded-full bg-slate-100">
-                {distData.map((s, i) => (
-                  <div
-                    key={s.key}
-                    title={`${s.label}: ${s.count}`}
-                    className={`h-full rounded-full ${s.bar} transition-all duration-700 ease-out`}
-                    style={{
-                      width: distMounted ? `${(s.count / totalAll) * 100}%` : '0%',
-                      transitionDelay: `${i * 90}ms`,
-                    }}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
-
           {/* ------------------------------- Search Bar ----------------------------- */}
-          <div className="anim-fade-up rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-100 lg:p-5" style={{ animationDelay: '220ms' }}>
+          <div className="anim-fade-up relative z-20 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-100 lg:p-5" style={{ animationDelay: '220ms' }}>
             <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap lg:items-center">
 
               <div className="relative min-w-[180px] flex-1 lg:max-w-md">
@@ -1316,10 +1247,8 @@ function openNotesPopover(e: React.MouseEvent, meeting: any, text: string) {
                 </select>
                 <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               </div>
-            </div>
 
-            {/* one-click views (built-in + your own) */}
-            <div className="mt-2.5">
+              {/* one-click views (built-in + your own), in a dropdown */}
               <SavedViews
                 current={currentFilters}
                 defaultSort={DEFAULT_SORT}
@@ -1327,6 +1256,7 @@ function openNotesPopover(e: React.MouseEvent, meeting: any, text: string) {
                 countFor={(v) => meetings.filter((m) => matchesFilters(m, v)).length}
               />
             </div>
+
             {smartChips.length > 0 && (
               <p className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-slate-500">
                 Understood:
@@ -1344,13 +1274,11 @@ function openNotesPopover(e: React.MouseEvent, meeting: any, text: string) {
                   <CalendarDays className="h-4 w-4" />
                 </span>
                 <h3 className="text-sm font-bold text-slate-900">All Meetings</h3>
-                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold tabular-nums text-slate-500">
-                  {filteredMeetings.length}
-                </span>
-                <span className="hidden items-center gap-1 rounded-full bg-violet-50 px-2.5 py-1 text-[11px] font-bold text-violet-600 ring-1 ring-inset ring-violet-500/15 sm:inline-flex">
-                  <ArrowUpDown className="h-3 w-3" />
-                  {activeSortLabel}
-                </span>
+                {anyFilter && (
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold tabular-nums text-slate-500">
+                    {filteredMeetings.length} of {meetings.length}
+                  </span>
+                )}
 
                 <span className="inline-flex flex-wrap items-center gap-1.5">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-100 px-2.5 py-1 text-[11px] font-bold text-violet-800 ring-1 ring-inset ring-violet-500/30">

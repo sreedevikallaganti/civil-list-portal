@@ -1,11 +1,11 @@
 'use client';
 
-/* SavedViews — one-click filter presets above the meetings list, plus the person's own
-   saved combinations (kept in this browser). A view = search + status + type + priority +
+/* SavedViews — a "Views" dropdown in the filter bar: one-click filter presets, plus the person's
+   own saved combinations (kept in this browser). A view = search + status + type + priority +
    sort + "when" (a date / follow-up condition the plain filters can't express). */
 
-import { useEffect, useMemo, useState } from 'react';
-import { Bookmark, BookmarkPlus, Check, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Bookmark, BookmarkPlus, Check, ChevronDown, X } from 'lucide-react';
 import { readPref } from '@/lib/preferences';
 import { showToast } from '@/components/Toaster';
 
@@ -92,7 +92,17 @@ export default function SavedViews({ current, defaultSort, onApply, countFor }: 
   const [saved, setSaved] = useState<SavedView[]>([]);
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState('');
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
   useEffect(() => setSaved(readSaved()), []); // after mount — the server has no localStorage
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) { setOpen(false); setNaming(false); } };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !naming) setOpen(false); };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
+  }, [open, naming]);
 
   const norm = (v: ViewFilters): ViewFilters => ({ ...v, sort: v.sort || defaultSort, search: v.search.trim().toLowerCase() });
   const same = (a: ViewFilters, b: ViewFilters) => JSON.stringify(norm(a)) === JSON.stringify(norm(b));
@@ -122,54 +132,77 @@ export default function SavedViews({ current, defaultSort, onApply, countFor }: 
     if (v) showToast(`Removed view “${v.name}”`, 'success');
   };
 
-  return (
-    <div className="flex flex-wrap items-center gap-1 border-t border-slate-100 pt-2.5">
-      <span className="mr-0.5 inline-flex items-center gap-1 text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
-        <Bookmark className="h-3.5 w-3.5" /> Views
-      </span>
-      {views.map((v) => {
-        const on = v.id === activeId;
-        const n = countFor(v);
-        return (
-          <span key={v.id} className="group relative inline-flex">
-            <button
-              type="button"
-              onClick={() => apply(v)}
-              aria-pressed={on}
-              data-tooltip={v.hint || 'Your saved view'}
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-semibold ring-1 ring-inset transition-all active:scale-95 ${
-                on ? 'bg-slate-900 text-white ring-slate-900' : v.builtIn ? 'bg-white text-slate-600 ring-slate-200 hover:ring-violet-300 hover:text-violet-700' : 'bg-violet-50 text-violet-700 ring-violet-200 hover:ring-violet-400'
-              } ${!v.builtIn ? 'pr-7' : ''}`}
-            >
-              {v.name}
-              <span className={`rounded-full px-1.5 text-[10px] tabular-nums ${on ? 'bg-white/20' : 'bg-slate-100 text-slate-500'}`}>{n}</span>
-            </button>
-            {!v.builtIn && (
-              <button type="button" onClick={() => remove(v.id)} aria-label={`Remove view ${v.name}`}
-                className={`absolute right-1 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full ${on ? 'text-white/70 hover:bg-white/20' : 'text-violet-400 hover:bg-violet-100 hover:text-violet-700'}`}>
-                <X className="h-3 w-3" />
-              </button>
-            )}
-          </span>
-        );
-      })}
+  const active = views.find((v) => v.id === activeId);
+  const label = active && active.id !== 'all' ? active.name : 'Views';
 
-      {naming ? (
-        <form onSubmit={(e) => { e.preventDefault(); save(); }} className="inline-flex items-center gap-1">
-          <input autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={40}
-            onKeyDown={(e) => { if (e.key === 'Escape') { setNaming(false); setName(''); } }}
-            placeholder="Name this view" aria-label="View name"
-            className="h-7 w-40 rounded-full border border-violet-300 bg-white px-3 text-xs text-slate-900 focus:outline-none focus:ring-4 focus:ring-violet-500/10" />
-          <button type="submit" aria-label="Save view" className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-900 text-white"><Check className="h-3.5 w-3.5" /></button>
-          <button type="button" aria-label="Cancel" onClick={() => { setNaming(false); setName(''); }} className="flex h-7 w-7 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100"><X className="h-3.5 w-3.5" /></button>
-        </form>
-      ) : (
-        isCustomState && (
-          <button type="button" onClick={() => setNaming(true)} data-tooltip="Keep the current filters as a one-click view"
-            className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11.5px] font-semibold text-violet-600 hover:bg-violet-50">
-            <BookmarkPlus className="h-3.5 w-3.5" /> Save view
-          </button>
-        )
+  return (
+    <div ref={box} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        data-tooltip="Ready-made filters and your saved ones"
+        className={`inline-flex w-full items-center gap-2 rounded-full border py-2.5 pl-4 pr-3.5 text-sm font-medium transition-all duration-200 sm:w-auto ${
+          active && active.id !== 'all' ? 'border-royal-300 bg-royal-50 text-royal-800' : 'border-slate-200 bg-slate-50/80 text-slate-700 hover:border-slate-300 hover:bg-white'
+        }`}
+      >
+        <Bookmark className="h-4 w-4 text-slate-400" />
+        <span className="max-w-[10rem] truncate">{label}</span>
+        <ChevronDown className={`ml-auto h-4 w-4 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+
+      {open && (
+        <div role="menu" className="absolute right-0 z-40 mt-2 w-72 overflow-hidden rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-slate-900/10">
+          {views.map((v) => {
+            const on = v.id === activeId;
+            const n = countFor(v);
+            if (v.builtIn && v.id !== 'all' && n === 0 && !on) return null; // nothing in it: hide
+            return (
+              <div key={v.id} className={`group flex items-center rounded-xl ${on ? 'bg-royal-50' : 'hover:bg-slate-50'}`}>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => { apply(v); setOpen(false); }}
+                  className="flex min-w-0 flex-1 items-center gap-2.5 px-3 py-2 text-left"
+                >
+                  <span className="flex h-4 w-4 shrink-0 items-center justify-center text-royal-700">{on && <Check className="h-4 w-4" />}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className={`block truncate text-sm ${on ? 'font-semibold text-royal-800' : 'font-medium text-slate-800'}`}>{v.name}</span>
+                    <span className="block truncate text-[11px] text-slate-500">{v.hint || 'Your saved view'}</span>
+                  </span>
+                  {v.id !== 'all' && <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-slate-500">{n}</span>}
+                </button>
+                {!v.builtIn && (
+                  <button type="button" onClick={() => remove(v.id)} aria-label={`Remove view ${v.name}`}
+                    className="mr-1.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-400 hover:bg-rose-50 hover:text-rose-600">
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            );
+          })}
+
+          <div className="mt-1 border-t border-slate-100 pt-1.5">
+            {naming ? (
+              <form onSubmit={(e) => { e.preventDefault(); save(); setOpen(false); }} className="flex items-center gap-1 px-1.5 py-1">
+                <input autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={40}
+                  onKeyDown={(e) => { if (e.key === 'Escape') { setNaming(false); setName(''); } }}
+                  placeholder="Name this view" aria-label="View name"
+                  className="h-8 min-w-0 flex-1 rounded-full border border-royal-300 bg-white px-3 text-xs text-slate-900 focus:outline-none focus:ring-4 focus:ring-royal-500/10" />
+                <button type="submit" aria-label="Save view" className="flex h-8 w-8 items-center justify-center rounded-full bg-royal-700 text-white"><Check className="h-3.5 w-3.5" /></button>
+                <button type="button" aria-label="Cancel" onClick={() => { setNaming(false); setName(''); }} className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100"><X className="h-3.5 w-3.5" /></button>
+              </form>
+            ) : isCustomState ? (
+              <button type="button" onClick={() => setNaming(true)}
+                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-semibold text-royal-700 hover:bg-royal-50">
+                <BookmarkPlus className="h-4 w-4" /> Save current filters as a view
+              </button>
+            ) : (
+              <p className="px-3 py-2 text-[11px] text-slate-400">Change the filters to save them as your own view.</p>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );

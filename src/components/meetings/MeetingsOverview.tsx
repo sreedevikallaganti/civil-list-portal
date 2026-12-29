@@ -87,24 +87,23 @@ export function OverdueReview({
   const [open, setOpen] = useState(false);
   const n = meetings.length;
   return (
-    <div className="anim-fade-up overflow-hidden rounded-2xl border border-rose-200 bg-rose-50 shadow-sm">
-      <div className="flex items-center gap-3 px-4 py-3 sm:px-5">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-100 text-rose-600">
-          <AlertTriangle className="h-4 w-4" />
-        </span>
-        <p className="min-w-0 flex-1 text-sm font-semibold text-rose-800">
-          {n} meeting{n > 1 ? 's are' : ' is'} overdue — still marked Scheduled past their date.
+    <div className="anim-fade-up overflow-hidden rounded-xl border border-rose-200 bg-rose-50">
+      <div className="flex items-center gap-2.5 px-4 py-2">
+        <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
+        <p className="min-w-0 flex-1 truncate text-[13px] font-medium text-rose-800">
+          <b className="font-semibold">{n} meeting{n > 1 ? 's' : ''} overdue</b>
+          <span className="hidden sm:inline">: still marked Scheduled past {n > 1 ? 'their dates' : 'its date'}</span>
         </p>
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          className="shrink-0 rounded-full bg-rose-600 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-rose-700"
+          className="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold text-rose-700 underline-offset-2 transition-colors hover:bg-rose-100 hover:underline"
         >
-          {open ? 'Hide' : 'Review now'}
+          {open ? 'Hide' : 'Review'}
         </button>
-        <button type="button" onClick={onDismiss} aria-label="Dismiss" className="shrink-0 rounded-full p-1.5 text-rose-400 transition-colors hover:bg-rose-100 hover:text-rose-600">
-          <X className="h-4 w-4" />
+        <button type="button" onClick={onDismiss} aria-label="Dismiss" className="shrink-0 rounded-full p-1 text-rose-400 transition-colors hover:bg-rose-100 hover:text-rose-600">
+          <X className="h-3.5 w-3.5" />
         </button>
       </div>
       {open && (
